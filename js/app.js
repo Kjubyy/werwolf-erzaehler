@@ -9,6 +9,8 @@ import {
 import { SoundBoard, LEVELS, DEFAULT_LEVELS } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
 import { snapshot, fxEvents } from './fxevents.js';
+import { setPlayers, withPlayerFields } from './players.js';
+import { initDashboard } from './dashboard.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
@@ -42,6 +44,10 @@ function loadGame() {
     // Ältere Spielstände ohne Ereignis-Felder ergänzen
     if (![1, 2, 3].includes(parsed.eventEvery)) parsed.eventEvery = 1;
     if (!parsed.events || typeof parsed.events !== 'object' || Array.isArray(parsed.events)) parsed.events = {};
+    // Spielerverwaltung (optional): fehlende oder beschädigte Felder auffüllen
+    const valid = (p) => p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.dead === 'boolean';
+    if (Array.isArray(parsed.players) && !parsed.players.every(valid)) parsed.players = [];
+    Object.assign(parsed, withPlayerFields(parsed));
     if (!currentStep(parsed)) return null;
     return parsed;
   } catch { return null; }
@@ -65,17 +71,18 @@ function loadSetup() {
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
       atmo: typeof s.atmo === 'number' && s.atmo >= 0 && s.atmo <= 1 ? s.atmo : 0.7,
       fx: QUALITIES.includes(s.fx) ? s.fx : 'voll',
+      names: Array.isArray(s.names) ? s.names.filter((n) => typeof n === 'string').slice(0, 40) : [],
       levels: Object.fromEntries(LEVELS.map((k) => {
         const v = s.levels?.[k] ?? (k === 'atmo' ? s.atmo : undefined);
         return [k, typeof v === 'number' && v >= 0 && v <= 1 ? v : DEFAULT_LEVELS[k]];
       })),
     };
-  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: 'voll', levels: { ...DEFAULT_LEVELS } }; }
+  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: 'voll', names: [], levels: { ...DEFAULT_LEVELS } }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, cues: showCues, eventEvery, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, names: dash.namesForNewGame(), cues: showCues, eventEvery, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -499,6 +506,7 @@ function render(autoplay) {
     // Kurzer Übergang beim Schrittwechsel (bei reduzierter Bewegung abgeschaltet)
     // Neue Karte wird aufgedeckt (bei reduzierter Bewegung nur eingeblendet)
     const stage = document.querySelector('#play .stage');
+    stage.scrollTop = 0;
     stage.classList.remove('enter');
     void stage.offsetWidth;
     stage.classList.add('enter');
@@ -517,6 +525,7 @@ function render(autoplay) {
   setThemeColor();
 
   if (locked) {
+    dash.renderTrack(null);
     const w = winnerOf(game);
     const dead = roleState().filter((r) => game.dead.includes(r.id));
     $('phase').textContent = 'Spielende';
@@ -545,6 +554,7 @@ function render(autoplay) {
   $('cases').hidden = step.cases.length === 0;
   if (step.cases.length && changed) renderCases(step);
   renderEventPanel(step, changed);
+  dash.renderTrack(step);
   if (changed) $('announce').textContent = `${phaseName(step)} ${game.round}: ${step.label}`;
 
   const n = peekNext(game);
@@ -570,6 +580,7 @@ function go(state, autoplay) {
   game = state;
   saveGame();
   render(autoplay);
+  dash.refresh();
 }
 
 async function enterPlay() {
@@ -607,6 +618,7 @@ function renderMenu() {
   ));
   $('menu-sounds-title').hidden = menuSounds.length === 0;
   renderEventsMenu();
+  dash.renderMenu();
   $('cues-toggle').checked = showCues;
   $('btn-end-open').hidden = !!game.ended;
 }
@@ -699,7 +711,9 @@ $('btn-start').addEventListener('click', async () => {
   lastKey = null;
   lastChapter = null;
   fxPrev = { key: 'start', phase: 'day', ended: null }; // neues Spiel: die Nacht bricht sichtbar herein
-  go(createGame(mode, [...chosenByMode[mode]], { eventEvery }), true);
+  const names = dash.namesForNewGame();
+  const fresh = createGame(mode, [...chosenByMode[mode]], { eventEvery });
+  go(names.length ? setPlayers(fresh, names) : withPlayerFields(fresh), true);
   focusMain();
 });
 $('btn-resume').addEventListener('click', async () => {
@@ -805,7 +819,10 @@ document.addEventListener('keydown', (e) => {
 document.querySelectorAll('.tools button').forEach((b) => b.addEventListener('click', (e) => { if (e.detail > 0) b.blur(); }));
 
 // --- Init --------------------------------------------------------------------
+const dash = initDashboard({ getGame: () => game, go: (g) => go(g, false), art });
 const setup = loadSetup();
+dash.setNames(setup.names);
+$('player-names').addEventListener('change', saveSetup);
 setMode(setup.mode);
 setEventEvery(eventEvery);
 setVolume(setup.volume);

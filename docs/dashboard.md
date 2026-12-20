@@ -1,0 +1,27 @@
+# Erzähler-Dashboard (Phase 6, optional)
+
+Alles hier ist **optional**. Ohne Namen startet das Spiel wie bisher.
+
+## Datenmodell (`js/players.js`, rein, ohne DOM)
+
+| Feld | Inhalt |
+|---|---|
+| `game.players` | `[{id, name, role, dead}]`, Rolle `dorf` = Dorfbewohner |
+| `game.track` | `heal`, `poison` (Runde des Einsatzes), `protect {runde: id}`, `mayor`, `lovers[2]`, `charmed[]` |
+| `game.log` | Verlauf, jeder Eintrag mit Zustand **davor** → `undo()` stellt ihn wieder her |
+
+## Regeln, die die App übernimmt
+
+- Eine Rolle gilt als tot, wenn **alle** Spieler mit dieser Rolle tot sind (Werwölfe erst, wenn alle tot sind). Rollen ohne zugeordnete Spieler bleiben manuell.
+- Heiler: Die Person der letzten Nacht ist gesperrt (Regel: nicht zweimal hintereinander).
+- Hexe: je Trank einmal pro Spiel.
+
+## Was die App **nicht** tut
+
+Sie entscheidet nichts selbst. Folgen (Kummertod des Verliebten, Nachfolger des Bürgermeisters) erscheinen nur als **Vorschlag** mit Knopf.
+
+## Oberfläche (`js/dashboard.js`)
+
+- Start: Feld *Spieler (optional)*.
+- Spiel: Panel unter der Schrittkarte bei Heiler, Hexe, Amor, Flötenspieler, Bürgermeister-Wahl, Opfer, Abstimmung.
+- Menü: Spieler-Übersicht, Verlauf, *Rückgängig*.

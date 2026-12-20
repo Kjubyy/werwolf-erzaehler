@@ -48,6 +48,13 @@
         <p class="note">Ab dem zweiten Morgen. Für Einsteiger empfiehlt die Anleitung jeden 2. oder 3.</p>
       </div>
 
+      <details id="players-setup" class="setup players-setup">
+        <summary>Spieler eintragen <small>(optional)</small></summary>
+        <label for="player-names" class="note">Ein Name pro Zeile. Rollen, Bürgermeister, Verliebte usw. trägst du im Spiel unter Menü → Spieler ein.</label>
+        <textarea id="player-names" rows="5" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="Anna&#10;Ben&#10;Cem"></textarea>
+        <p class="note" id="player-count" role="status"></p>
+      </details>
+
       <div class="vols setup">
         <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-volume"/></svg> <span class="vol-text">Lautstärke</span>
           <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
@@ -108,11 +115,12 @@
             <p id="event-summary" role="status"></p>
             <button id="btn-event-edit" class="quiet">Angaben ändern</button>
           </div>
-          <details class="event-help">
+          <details class="event-help" id="event-help">
             <summary>Karte „Spiritismus“ gezogen?</summary>
             <p>Der Spieler links vom zuletzt Ausgeschiedenen wird Spiritist. Alle fassen sich an den Händen, er liest die Fragen der Karte laut vor und stellt dem <b>zuerst</b> Ausgeschiedenen <b>eine</b> davon. Antwort nur Ja oder Nein. <i>(Neumond-Anleitung S. 22)</i></p>
           </details>
         </div>
+        <div id="track-panel" hidden></div>
         <div id="end-recap" hidden></div>
         <div id="up-next"></div>
       </div>
@@ -194,6 +202,11 @@
       <h2 id="menu-title">Menü</h2>
       <button id="btn-close-x" class="icon" aria-label="Menü schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
     </div>
+    <h3 id="players-title">Spieler</h3>
+    <div id="players-summary" class="players-summary"></div>
+    <h3 id="log-title" hidden>Verlauf</h3>
+    <ol id="log-list" class="log-list" hidden></ol>
+    <button id="btn-undo" class="quiet" hidden>Letzten Eintrag rückgängig</button>
     <h3 id="dead-title">Tote Rollen</h3>
     <p class="note" id="dead-note">Abgehakte Rollen werden nachts nicht mehr&nbsp;aufgerufen.</p>
     <ul id="dead-list" class="checklist"></ul>
@@ -237,6 +250,21 @@
     </div>
   </dialog>
 
+  <dialog id="players-dialog" aria-labelledby="players-dialog-title">
+    <div class="dialog-head">
+      <h2 id="players-dialog-title">Spieler</h2>
+      <button class="icon" data-close aria-label="Spieler schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
+    </div>
+    <p class="note">Rolle nach dem Karten-Verteilen zuordnen. „Tot“ streicht die Rolle, sobald alle Spieler mit ihr tot sind.</p>
+    <ul id="players-list" class="players-list"></ul>
+    <form id="player-add" class="player-add">
+      <label for="player-add-name" class="sr-only">Neuer Spieler</label>
+      <input id="player-add-name" type="text" maxlength="24" autocomplete="off" placeholder="Neuer Spieler" />
+      <button type="submit">Hinzufügen</button>
+    </form>
+    <button class="primary" data-close>Fertig</button>
+  </dialog>
+
   <dialog id="end-dialog" aria-labelledby="end-title">
     <div class="dialog-head">
       <h2 id="end-title">Spiel beenden</h2>
@@ -267,6 +295,7 @@
       <li><b>Opfer verkünden:</b> Ist der Jäger ein Opfer, tippe auf <b>Jäger schießt</b>. Er schießt sofort.</li>
       <li><b>Ereignis ziehen</b> (Neumond, ab Tag 2): Der zuletzt Ausgeschiedene liest die oberste Karte vor. <b>Weiter</b> geht erst, wenn du <b>Karte vorgelesen &amp; erledigt</b> antippst. Zeitlich begrenzte und dauerhafte Ereignisse stehen im Menü.</li>
       <li><b>Was ist heute passiert?</b> Am Ende des Tages: Tippe nur die Fälle an, die passiert sind (Jäger, Sündenbock, Dorfdepp, Alter). Dann <b>Weiter</b> zur Nacht.</li>
+      <li><b>Spieler (optional):</b> Vor dem Start Namen eintragen, im Menü unter <b>Spieler</b> jedem seine Rolle zuordnen. Dann merkt sich die App Tränke, Schutz, Bürgermeister, Verliebte und Verzauberte, streicht tote Rollen selbst und schlägt Folgen vor (z. B. Kummertod). Der <b>Verlauf</b> im Menü lässt sich Schritt für Schritt rückgängig machen.</li>
       <li><b>Tote Rollen</b> im Menü abhaken oder oben auf die Rollenleiste tippen: Sie werden nachts übersprungen.</li>
       <li><b>Spiel beenden</b> im Menü: Sieger wählen. Ein Fehltipp lässt sich mit <b>Zurück ins Spiel</b> rückgängig machen, auch nach dem Neuladen.</li>
       <li><b>Tastatur / Klicker:</b> Leertaste, → oder Bild↓ weiter, ← oder Bild↑ zurück, R nochmal, M Menü.</li>
