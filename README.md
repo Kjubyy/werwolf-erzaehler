@@ -16,6 +16,8 @@ die App liefert Ablauf und Atmosphäre.
   Hilfe · Spiel beenden
 - **Sicher gegen Fehltipps:** Spielende und Neues Spiel mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar
 - **Für das Halbdunkel:** nachts gedimmte Farben, tagsüber warmer Dämmerungston
+- **Jede Bildschirmgröße:** Handy hochkant, Handy quer (Steuerung rechts), Tablet, Laptop und TV
+  (mit Ablauf-Übersicht der Runde als Seitenleiste)
 - **Tastatur & Klicker:** Leertaste/→/Bild↓ weiter, ←/Bild↑ zurück, R nochmal, M Menü
 - **Offline** nach dem ersten Öffnen, auch als App auf dem Home-Bildschirm. Der Spielstand bleibt beim Neuladen erhalten
 

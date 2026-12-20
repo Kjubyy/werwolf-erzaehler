@@ -89,6 +89,19 @@ const { chromium } = require('playwright');
   await page.reload();
   if (await page.isVisible('#btn-resume')) throw new Error('Beschädigter Spielstand wurde nicht verworfen');
 
+  // Layouts: Ablauf-Liste nur breit, kein Überlauf quer/breit
+  for (const [w, h, listVisible] of [[390, 844, false], [844, 390, false], [1280, 800, true], [1920, 1080, true]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate(() => localStorage.removeItem('werwolf-game'));
+    await page.goto(url);
+    await page.click('#btn-start');
+    await page.waitForFunction(() => document.getElementById('step-label').textContent !== '');
+    if ((await page.isVisible('#round-list')) !== listVisible) throw new Error(`Ablauf-Liste bei ${w}x${h} falsch`);
+    const over = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth);
+    if (over) throw new Error(`Spiel-Bildschirm läuft bei ${w}x${h} über`);
+    if (!(await page.isVisible('#btn-next'))) throw new Error(`Weiter fehlt bei ${w}x${h}`);
+  }
+
   await browser.close();
   if (errors.length) throw new Error(`Konsolenfehler:\n${errors.join('\n')}`);
   console.log('werwolf smoke ok');

@@ -19,6 +19,7 @@
       <p class="tagline">Für den Spielleiter von Düsterwald. Du sprichst, die App gibt Reihenfolge und Klang.</p>
     </header>
 
+    <div class="start-side">
     <div id="resume-box" hidden>
       <button id="btn-resume" class="primary">
         <span>Spiel fortsetzen</span>
@@ -32,13 +33,16 @@
       <button data-mode="neumond" aria-pressed="false">Mit Neumond</button>
     </div>
 
-    <h2>Rollen in dieser Runde</h2>
-    <div id="roles"></div>
-
     <label class="vol"><span aria-hidden="true">🔊</span> <span class="vol-text">Lautstärke</span>
       <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
 
     <button id="btn-start" class="primary">Spiel starten</button>
+    </div>
+
+    <div class="start-roles">
+      <h2>Rollen in dieser Runde</h2>
+      <div id="roles"></div>
+    </div>
   </section>
 
   <section id="play" class="screen">
@@ -83,6 +87,7 @@
       </div>
       <button id="btn-again" class="primary">Neues Spiel</button>
     </footer>
+    <aside id="round-list" aria-label="Ablauf dieser Runde"></aside>
   </section>
 
   <dialog id="menu" aria-labelledby="menu-title">

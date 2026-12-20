@@ -3,7 +3,7 @@ import { rolesForMode } from './roles.js';
 import { winnersFor } from './flow.js';
 import {
   createGame, currentStep, peekNext, next, prev, setDead, endGame,
-  resumeGame, canPrev, progress, isLastOfRound, skipOptional,
+  resumeGame, canPrev, progress, isLastOfRound, skipOptional, roundSteps,
 } from './game.js';
 import { SoundBoard } from './audio.js';
 
@@ -270,6 +270,30 @@ function renderDeadStrip() {
   $('dead-strip').setAttribute('aria-label', `Rollen im Spiel${dead.length ? `, tot: ${dead.join(', ')}` : ''}. Tippen zum Markieren.`);
 }
 
+// Ablauf der Runde als Liste (nur auf breiten Bildschirmen sichtbar)
+function renderRoundList() {
+  const box = $('round-list');
+  if (game.ended) return box.replaceChildren();
+  const list = roundSteps(game);
+  const nodes = [];
+  for (const phase of ['night', 'day']) {
+    const h = document.createElement('h3');
+    h.textContent = `${phase === 'night' ? 'Nacht' : 'Tag'} ${game.round}`;
+    const ol = document.createElement('ol');
+    for (const [i, st] of list.entries()) {
+      if (st.phase !== phase) continue;
+      const li = document.createElement('li');
+      li.append(iconText(st.icon, st.label));
+      if (i < game.index) li.className = 'past';
+      if (i === game.index) { li.className = 'now'; li.setAttribute('aria-current', 'step'); }
+      if (st.optional) li.classList.add('opt');
+      ol.append(li);
+    }
+    nodes.push(h, ol);
+  }
+  box.replaceChildren(...nodes);
+}
+
 let lastKey = null;
 function render(autoplay) {
   const locked = !!game.ended;
@@ -290,6 +314,7 @@ function render(autoplay) {
   $('mode-badge').hidden = game.mode !== 'neumond';
   renderDots();
   renderDeadStrip();
+  renderRoundList();
 
   if (locked) {
     const w = winnersFor(game.mode).find((x) => x.id === game.ended);
@@ -460,6 +485,8 @@ document.addEventListener('keydown', (e) => {
   const onButton = !!e.target.closest?.('button');
   const k = e.key;
   if ((k === ' ' || k === 'Enter') && onButton) return; // fokussierter Knopf reagiert selbst
+  // TV-Fernbedienung: In der Werkzeugleiste bewegen die Pfeile den Fokus zwischen den Knöpfen
+  if ((k === 'ArrowLeft' || k === 'ArrowRight') && e.target.closest?.('.tools')) return;
   if (game.ended) {
     if (k === 'm' || k === 'M') { e.preventDefault(); openMenu(); }
     return;
@@ -469,6 +496,10 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'r' || k === 'R') { e.preventDefault(); doRepeat(); }
   else if (k === 'm' || k === 'M') { e.preventDefault(); openMenu(); }
 });
+
+// Nach einem Maus-/Touch-Klick den Fokus von Werkzeugknöpfen nehmen, damit die Pfeiltasten wieder blättern.
+// Per Tastatur/Fernbedienung ausgelöste Klicks (detail = 0) behalten den Fokus.
+document.querySelectorAll('.tools button').forEach((b) => b.addEventListener('click', (e) => { if (e.detail > 0) b.blur(); }));
 
 // --- Init --------------------------------------------------------------------
 const setup = loadSetup();

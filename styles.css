@@ -69,7 +69,7 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 .note { margin: 0 0 6px; color: var(--muted); font-size: 0.9rem; }
 
 /* --- Start --------------------------------------------------------------- */
-#start { background: radial-gradient(120% 50% at 80% -10%, rgb(214 171 60 / 0.12), transparent 60%); }
+body:has(#start.active) { background: radial-gradient(90vmax 45vmax at 85% -10%, rgb(214 171 60 / 0.12), transparent 60%) var(--bg); }
 .masthead { padding-bottom: 4px; }
 .tagline { margin: 0; color: var(--muted); max-width: 34ch; line-height: 1.4; text-wrap: pretty; }
 #btn-resume { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 68px; }
@@ -94,7 +94,7 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 .vol { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
 .vol-text { color: var(--muted); }
 .vol input { flex: 1; min-height: 44px; accent-color: var(--accent); }
-#btn-start { margin-top: auto; min-height: 64px; font-size: 1.15rem; }
+#btn-start { min-height: 64px; font-size: 1.15rem; }
 
 /* --- Spiel --------------------------------------------------------------- */
 #play { gap: 10px; }
@@ -146,10 +146,94 @@ body.optional #step-icon { opacity: 0.6; border-style: dashed; border-color: var
 .tools button small { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
 #btn-next, #btn-again { min-height: 76px; font-size: 1.5rem; white-space: nowrap; }
 
-/* Große Bildschirme (Laptop, TV): mehr Platz, alles mitwachsen lassen */
-@media (min-width: 900px) {
-  #play { max-width: 1100px; }
-  #play footer, #play .playbar { max-width: 760px; width: 100%; margin: 0 auto; }
+/* Ablauf-Übersicht: nur auf breiten Bildschirmen */
+#round-list { display: none; }
+#round-list h3 { margin: 0 0 6px; font-family: var(--display); font-size: 1.3rem; color: var(--accent); }
+#round-list ol { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 2px; }
+#round-list li { padding: 6px 10px; border-radius: 10px; border: 1px solid transparent; }
+#round-list li.past { opacity: 0.45; }
+#round-list li.opt { color: var(--muted); font-style: italic; }
+#round-list li.now { border-color: var(--accent); color: var(--text); font-weight: 700; font-style: normal; }
+
+/* ===== Layouts nach Bildschirm ===================================== */
+
+/* Start auf dem Handy: Rollen vor Lautstärke und Start-Knopf */
+.start-side, .start-roles { display: contents; }
+.start-roles { order: 1; }
+.start-side .vol { order: 2; }
+#btn-start { order: 3; }
+
+/* Tablet hochkant: mehr Spalten, etwas breiter */
+@media (min-width: 700px) {
+  .screen { max-width: 760px; }
+  #roles .checklist { grid-template-columns: repeat(3, 1fr); }
+  dialog .checklist { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Handy quer: Bühne links, Steuerung rechts in Daumenreichweite */
+@media (orientation: landscape) and (max-height: 540px) {
+  #play.active {
+    display: grid; max-width: none; gap: 8px 20px;
+    grid-template-columns: 1fr minmax(240px, 38%);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "bar ctrl" "stage ctrl" "hint ctrl";
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  #play .playbar { grid-area: bar; gap: 4px; }
+  #play main { grid-area: stage; gap: 4px; }
+  #first-hint { grid-area: hint; }
+  #controls, #end-controls { grid-area: ctrl; align-self: center; }
+  .tools { grid-template-columns: repeat(2, 1fr); }
+  .tools-3 { grid-template-columns: repeat(3, 1fr); }
+  .tools button { min-height: 54px; }
+  #btn-next, #btn-again { min-height: 84px; }
+  #phase { font-size: 1.3rem; }
+  #dead-strip { min-height: 32px; padding: 0 4px; font-size: 1rem; }
+  #step-icon { font-size: clamp(3rem, 24vh, 7rem); }
+  #step-label { font-size: clamp(1.6rem, 11vh, 3rem); }
+  #step-hint, #up-next { font-size: 0.95rem; }
+  #opt-actions { flex-direction: row; gap: 8px; }
+  #opt-actions button { min-height: 44px; padding: 6px 12px; }
+}
+
+/* Breit und quer (Tablet quer, Laptop, TV): Bühne, Steuerung darunter, Ablauf als Seitenleiste */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
+  #start.active {
+    display: grid; max-width: 1100px; gap: 12px 40px; align-content: start;
+    grid-template-columns: minmax(300px, 380px) 1fr;
+    grid-template-areas: "head head" "side roles";
+  }
+  .masthead { grid-area: head; }
+  .start-side { grid-area: side; display: flex; flex-direction: column; gap: 14px; }
+  .start-roles { grid-area: roles; display: flex; flex-direction: column; gap: 10px; }
+  #btn-start { margin-top: 12px; }
+  #roles .checklist { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+
+  #play.active {
+    display: grid; max-width: 1400px; gap: 12px 40px; height: 100vh; height: 100dvh;
+    grid-template-columns: 1fr clamp(260px, 24vw, 420px);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "bar list" "stage list" "hint list" "ctrl list";
+  }
+  #play .playbar { grid-area: bar; }
+  #play main { grid-area: stage; }
+  #first-hint { grid-area: hint; }
+  #controls, #end-controls { grid-area: ctrl; width: 100%; max-width: 760px; justify-self: center; }
+  #round-list {
+    grid-area: list; display: block; overflow-y: auto; align-self: stretch; min-height: 0;
+    padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel);
+  }
+  #round-list:empty { display: none; }
+}
+
+/* Großer TV aus der Ferne: alles größer, Fokus deutlich sichtbar für die Fernbedienung */
+@media (min-width: 1600px) and (min-height: 800px) {
+  html { font-size: 125%; }
+  button:focus-visible { outline-width: 5px; outline-offset: 4px; }
+}
+@media (min-width: 2400px) {
+  html { font-size: 160%; }
 }
 
 /* --- Dialoge ------------------------------------------------------------- */
