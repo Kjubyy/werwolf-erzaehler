@@ -21,7 +21,7 @@ test('Nach dem letzten Tag-Schritt beginnt Runde 2 mit der Nacht', () => {
 });
 
 test('peekNext am Rundenende zeigt die nächste Nacht', () => {
-  const g = goTo(createGame('standard', STD), 'jaeger');
+  const g = goTo(createGame('standard', STD), 'sonderfaelle');
   assert.equal(peekNext(g).id, 'nacht');
   assert.equal(peekNext(createGame('standard', STD)).id, 'dieb');
 });
@@ -29,7 +29,7 @@ test('peekNext am Rundenende zeigt die nächste Nacht', () => {
 test('prev über die Rundengrenze zurück zum letzten Tag-Schritt', () => {
   const g = prev(times(createGame('standard', STD), 12, next));
   assert.equal(g.round, 1);
-  assert.equal(currentStep(g).id, 'jaeger');
+  assert.equal(currentStep(g).id, 'sonderfaelle');
 });
 
 test('prev am Spielanfang bleibt stehen', () => {
@@ -72,7 +72,7 @@ test('Funktionen verändern das Eingabeobjekt nicht', () => {
 });
 
 test('setDead des letzten Tagesschritts springt in die nächste Runde statt zurück', () => {
-  let g = goTo(createGame('standard', STD), 'jaeger');
+  let g = goTo(createGame('standard', STD), 'sonderfaelle');
   g = setDead(g, 'jaeger', true);
   assert.equal(g.round, 2);
   assert.equal(currentStep(g).id, 'nacht');
@@ -110,14 +110,4 @@ test('progress zählt innerhalb der Phase', async () => {
   assert.deepEqual(progress(g), { pos: 1, total: 2 });
   g = next(next(g));
   assert.deepEqual(progress(g), { pos: 1, total: 3 });
-});
-
-test('skipOptional springt von Sonderfällen direkt in die nächste Nacht', async () => {
-  const { createGame, next, skipOptional, currentStep, isLastOfRound } = await import('../js/game.js');
-  let g = createGame('standard', ['jaeger']);
-  while (currentStep(g).id !== 'jaeger') g = next(g);
-  assert.equal(isLastOfRound(g), true);
-  const s = skipOptional(g);
-  assert.equal(s.round, 2);
-  assert.equal(s.index, 0);
 });

@@ -69,13 +69,6 @@ export function isLastOfRound(g) {
   return g.index === steps(g).length - 1;
 }
 
-// Restliche optionale Sonderfälle des Tages überspringen und direkt die nächste Nacht beginnen.
-export function skipOptional(g) {
-  if (g.ended) return g;
-  const rest = steps(g).slice(g.index);
-  return rest.every((s) => s.optional) ? { ...g, round: g.round + 1, index: 0 } : next(g);
-}
-
 // Alle Schritte der aktuellen Runde (für die Ablauf-Übersicht auf großen Bildschirmen).
 export function roundSteps(g) {
   return steps(g);

@@ -1,5 +1,5 @@
 // Rollen des Basisspiels und der Erweiterung Neumond.
-// fixed: immer dabei (nicht abwählbar). canDie: kann im Menü als tot markiert werden (hat eigene Schritte).
+// fixed: immer dabei (nicht abwählbar). canDie: kann im Menü als tot markiert werden (hat eigene Schritte). note: Unterzeile beim Ankreuzen.
 export const ROLES = [
   { id: 'werwolf', name: 'Werwölfe', icon: '🐺', mode: 'standard', fixed: true },
   { id: 'seherin', name: 'Seherin', icon: '🔮', mode: 'standard', canDie: true },
@@ -7,7 +7,7 @@ export const ROLES = [
   { id: 'jaeger', name: 'Jäger', icon: '🏹', mode: 'standard', canDie: true },
   { id: 'amor', name: 'Amor', icon: '💘', mode: 'standard' },
   { id: 'dieb', name: 'Dieb', icon: '🃏', mode: 'standard' },
-  { id: 'maedchen', name: 'Mädchen', icon: '👧', mode: 'standard' },
+  { id: 'maedchen', name: 'Mädchen', icon: '👧', mode: 'standard', note: 'blinzelt bei den Werwölfen, kein eigener Schritt' },
   { id: 'hauptmann', name: 'Hauptmann', icon: '🎖️', mode: 'standard' },
   { id: 'heiler', name: 'Heiler', icon: '🩺', mode: 'neumond', canDie: true },
   { id: 'floetenspieler', name: 'Flötenspieler', icon: '🎶', mode: 'neumond', canDie: true },

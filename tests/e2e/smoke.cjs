@@ -59,10 +59,11 @@ const { chromium } = require('playwright');
   if (!(await page.isVisible('#menu'))) throw new Error('Menü schließt nach Sound-Button');
   expect(await text('#step-label'), labelBefore, 'Schritt nach Menü-Sound');
   await page.check('#dead-list input[value="seherin"]');
-  // Spielende braucht eine Bestätigung; Abbrechen lässt das Spiel laufen
+  // Spielende im eigenen Dialog, mit Bestätigung; Abbrechen lässt das Spiel laufen
+  await page.click('#btn-end-open');
   await page.click('#winners button:has-text("Dorf gewinnt")');
   await page.click('#confirm-no');
-  if (!(await page.isVisible('#menu'))) throw new Error('Menü nach Abbrechen geschlossen');
+  if (!(await page.isVisible('#end-dialog'))) throw new Error('Ende-Dialog nach Abbrechen geschlossen');
   expect(await text('#step-label'), labelBefore, 'Schritt nach abgebrochenem Spielende');
   await page.click('#winners button:has-text("Dorf gewinnt")');
   await page.click('#confirm-yes');
@@ -71,12 +72,26 @@ const { chromium } = require('playwright');
   expect(await text('#step-label'), 'Dorf gewinnt', 'Sieger');
   if (!(await text('#end-recap')).includes('Seherin')) throw new Error('Bilanz nennt die tote Seherin nicht');
   if (out) await page.screenshot({ path: `${out}/ende.png` });
+  // „Neues Spiel einrichten“ behält das beendete Spiel; nach Neuladen noch ansehbar und zurücknehmbar
+  await page.click('#btn-again');
+  if (!(await page.isVisible('#start'))) throw new Error('Start nach "Neues Spiel einrichten" fehlt');
+  await page.reload();
+  expect(await text('#resume-title'), 'Letztes Spiel ansehen', 'Beendetes Spiel auf dem Start');
+  await page.click('#btn-resume');
+  expect(await text('#phase'), 'Spielende', 'Beendetes Spiel geöffnet');
   // Spielende zurücknehmen
   await page.click('#btn-unend');
   expect(await text('#step-label'), labelBefore, 'Zurück ins Spiel');
   if ((await page.locator('#dead-strip .dead').count()) !== 1) throw new Error('Tote Seherin nicht in der Rollenleiste');
-  // Neues Spiel aus dem Menü braucht Bestätigung
+  // Sonderfälle: ein Schritt mit Knöpfen je Fall
+  while ((await text('#step-label')) !== 'Was ist heute passiert?') await page.click('#btn-next');
+  if ((await page.locator('#cases button').count()) !== 4) throw new Error('Sonderfall-Knöpfe fehlen');
+  await page.click('#cases button >> nth=0');
+  if ((await page.getAttribute('#cases button >> nth=0', 'aria-pressed')) !== 'true') throw new Error('Gespielter Fall nicht markiert');
+  expect(await text('#up-next'), 'Als Nächstes: 🌙 Nacht 2', 'Vorschau nach den Sonderfällen');
+  // Abbrechen ohne Sieger braucht Bestätigung
   await page.click('#btn-menu');
+  await page.click('#btn-end-open');
   await page.click('#btn-new');
   await page.click('#confirm-yes');
   await page.waitForSelector('#start.active', { timeout: 3000 }).catch(() => {});

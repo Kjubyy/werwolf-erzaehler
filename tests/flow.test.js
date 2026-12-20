@@ -44,25 +44,34 @@ test('Standard-Modus ignoriert Neumond-Rollen', () => {
 
 test('Tag 1 Standard', () => {
   assert.deepEqual(day({ mode: 'standard', roles: all('standard'), round: 1, dead: [] }),
-    ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'jaeger']);
+    ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'sonderfaelle']);
 });
 
 test('Neumond: Ereignis erst ab Tag 2, Hauptmann nur Tag 1', () => {
   assert.deepEqual(day({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] }),
-    ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'jaeger', 'suendenbock', 'dorfdepp', 'alter']);
+    ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'sonderfaelle']);
   assert.deepEqual(day({ mode: 'neumond', roles: all('neumond'), round: 2, dead: [] }),
-    ['morgen', 'opfer', 'ereignis', 'abstimmung', 'jaeger', 'suendenbock', 'dorfdepp', 'alter']);
+    ['morgen', 'opfer', 'ereignis', 'abstimmung', 'sonderfaelle']);
 });
 
-test('Jäger, Sündenbock, Dorfdepp, Alter sind optional, Rest nicht', () => {
+test('Sonderfälle: ein optionaler Schritt mit Jäger, Sündenbock, Dorfdepp, Alter', () => {
   const steps = buildRound({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] });
-  const optional = steps.filter((s) => s.optional).map((s) => s.id);
-  assert.deepEqual(optional, ['jaeger', 'suendenbock', 'dorfdepp', 'alter']);
+  const optional = steps.filter((s) => s.optional);
+  assert.deepEqual(optional.map((s) => s.id), ['sonderfaelle']);
+  assert.deepEqual(optional[0].cases.map((c) => c.id), ['jaeger', 'suendenbock', 'dorfdepp', 'alter']);
 });
 
-test('Jeder Schritt hat label, icon und sound', () => {
+test('Sonderfälle: tote Rollen fallen weg, ohne lebende Fälle kein Schritt', () => {
+  const s = buildRound({ mode: 'neumond', roles: all('neumond'), round: 2, dead: ['jaeger', 'alter'] }).find((x) => x.optional);
+  assert.deepEqual(s.cases.map((c) => c.id), ['suendenbock', 'dorfdepp']);
+  assert.ok(!buildRound({ mode: 'standard', roles: ['seherin'], round: 1, dead: [] }).some((x) => x.optional));
+});
+
+test('Jeder Schritt hat label, icon, Hinweis und sound (Sonderfälle: je Fall)', () => {
   for (const s of buildRound({ mode: 'neumond', roles: all('neumond'), round: 2, dead: [] })) {
-    assert.ok(s.label && s.icon && s.sound, s.id);
+    assert.ok(s.label && s.icon && s.cue, s.id);
+    if (s.optional) for (const c of s.cases) assert.ok(c.sound && c.label && c.hint, c.id);
+    else assert.ok(s.sound, s.id);
   }
 });
 
@@ -73,7 +82,7 @@ test('Sieger: Flötenspieler nur im Neumond-Modus', () => {
 
 test('SOUND_NAMES enthält alle Schritt-, Sieg- und Atmo-Sounds, ohne Duplikate', () => {
   const steps = buildRound({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] });
-  for (const s of steps) assert.ok(SOUND_NAMES.includes(s.sound), s.sound);
+  for (const s of steps) for (const n of s.optional ? s.cases.map((c) => c.sound) : [s.sound]) assert.ok(SOUND_NAMES.includes(n), n);
   for (const n of ['ereignis', 'sieg-dorf', 'sieg-werwoelfe', 'atmo-nacht', 'atmo-tag']) assert.ok(SOUND_NAMES.includes(n), n);
   assert.equal(new Set(SOUND_NAMES).size, SOUND_NAMES.length);
 });
