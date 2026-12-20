@@ -78,8 +78,16 @@ export const BEDS = {
 
 // Zufällige Einzel-Ereignisse je Phase, damit die Atmo nicht nach Schleife klingt.
 export const AMBIENT_EVENTS = {
-  night: ['ev-eule-1', 'ev-eule-2', 'ev-wolf-fern', 'ev-hund-fern', 'ev-wind', 'ev-donner'],
+  // Nacht: Eulen kommen am häufigsten (6 von 14), dazu Knacken und Rascheln im Unterholz
+  night: ['ev-eule-1', 'ev-eule-2', 'ev-eule-nah-1', 'ev-eule-nah-2', 'ev-eule-fern-1', 'ev-eule-fern-2',
+    'ev-unterholz-1', 'ev-unterholz-2', 'ev-unterholz-3', 'ev-fuchs', 'ev-wolf-fern', 'ev-hund-fern', 'ev-wind', 'ev-donner'],
   day: ['ev-kraehe', 'ev-huhn', 'ev-kuh', 'ev-pferd', 'ev-hahn-fern', 'ev-hund-fern'],
+};
+
+// Dauer-Schichten je Phase: Haupt-Atmo plus Natur-Schichten (level relativ, swell = träge Wind-Wellen).
+export const AMBIENT_LAYERS = {
+  night: { atmo: 'atmo-nacht', layers: [{ name: 'atmo-grillen', level: 1.4 }, { name: 'atmo-baeume', level: 1, swell: true }] },
+  day: { atmo: 'atmo-tag', layers: [{ name: 'atmo-baeume', level: 0.45, swell: true }] },
 };
 
 export const soundFor = (id) => VARIANTS[id] ?? id;
@@ -93,8 +101,7 @@ export const SOUND_NAMES = [...new Set([
   ...Object.values(AMBIENT_EVENTS).flat(),
   'sieg-dorf',
   'sieg-werwoelfe',
-  'atmo-nacht',
-  'atmo-tag',
+  ...Object.values(AMBIENT_LAYERS).flatMap((p) => [p.atmo, ...p.layers.map((l) => l.name)]),
 ])];
 
 function context({ mode, roles = [], round = 1, dead = [], eventEvery = 1 }) {

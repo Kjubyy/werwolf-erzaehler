@@ -30,3 +30,22 @@ test('Jeder Sound liegt als Datei vor und ist nicht leer', () => {
     assert.ok(statSync(f).size > 5000, `${n} zu klein`);
   }
 });
+
+test('fadeCurve: Gleiche-Leistung-Überblendung ohne Loch in der Mitte', async () => {
+  const { fadeCurve } = await import('../js/audio.js');
+  const up = fadeCurve(0, 1, 9), down = fadeCurve(1, 0, 9);
+  assert.equal(up[0], 0); assert.equal(up[8], 1);
+  assert.equal(down[0], 1); assert.ok(Math.abs(down[8]) < 1e-6);
+  const mid = up[4] ** 2 + down[4] ** 2; // Leistung in der Mitte
+  assert.ok(Math.abs(mid - 1) < 0.01, `Leistung ${mid}`);
+});
+
+test('Natur-Schichten: Nacht mit Grillen und Bäumen, Eulen am häufigsten', async () => {
+  const { AMBIENT_LAYERS, AMBIENT_EVENTS } = await import('../js/flow.js');
+  const n = AMBIENT_LAYERS.night.layers.map((l) => l.name);
+  assert.deepEqual(n, ['atmo-grillen', 'atmo-baeume']);
+  assert.ok(AMBIENT_LAYERS.night.layers.find((l) => l.name === 'atmo-baeume').swell);
+  const owls = AMBIENT_EVENTS.night.filter((e) => e.includes('eule')).length;
+  assert.ok(owls / AMBIENT_EVENTS.night.length > 0.4);
+  assert.ok(AMBIENT_EVENTS.night.some((e) => e.includes('unterholz')));
+});

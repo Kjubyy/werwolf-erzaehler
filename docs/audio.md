@@ -34,3 +34,17 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 
 - **Synchronisation mit Übergängen** (Nacht/Tag-Effekte): kommt mit den VFX in Phase 5. Die Engine meldet Start und Ende eines Rollen-Sounds schon über `onPlaying`.
 - Die neuen Sounds sind **nicht auf echten Lautsprechern gegengehört**, sondern nur gemessen (Lautheit, Spitzen, Spektrum).
+
+## Natur-Schichten und weiche Übergänge (nach dem Audit)
+
+| Was | Wie |
+|---|---|
+| **Nacht-Schichten** | `atmo-nacht` + `atmo-grillen` (Grillen, Frösche) + `atmo-baeume` (Wind in den Bäumen) laufen gleichzeitig |
+| **Träge Wind-Wellen** | `atmo-baeume` schwillt in zufälligen Wellen von 6–14 s zwischen 30 und 100 % an und ab |
+| **Tag** | `atmo-tag` (jetzt nahtlose Schleife) + leiser Wind in den Bäumen |
+| **Übergang Nacht ↔ Tag** | 7 s Überblendung mit gleicher Leistung (kein Loch in der Mitte), Spannungs-Bett 4 s |
+| **Ducking** | Hintergrund geht in 0,8 s weg und kommt in 3 s zurück |
+| **Nacht-Ereignisse** | 14 Stück, davon 6 Eulen (nah, fern, mit Flügelschlag), 3× Unterholz (Rascheln, Knacken), Fuchs; alle 6–18 s eins |
+| **Tag-Ereignisse** | wie bisher, alle 9–26 s |
+
+Festgelegt in `js/flow.js` (`AMBIENT_LAYERS`, `AMBIENT_EVENTS`), Klang-Steuerung in `js/audio.js`, Mischung in `tools/mix-sounds.py` (`natur`, `natur_events`).

@@ -567,7 +567,62 @@ def ereignis():
     m.render('ereignis', fout=1.4, lufs=-16.5)
 
 
-ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events, alter, heiler, floetenspieler, verzauberte, dorfdepp, ereignis]
+# ---------- Natur-Schichten (Audit): Grillen, Bäume, Eulen nah/fern, Unterholz ----------
+
+def xcat(*parts, xf=3.0):
+    """Teile mit Überblendung aneinanderhängen."""
+    x = int(xf * SR)
+    out = parts[0]
+    w = np.linspace(0, 1, x)[:, None]
+    for b in parts[1:]:
+        out = np.concatenate([out[:-x], out[-x:] * (1 - w) + b[:x] * w, b[x:]])
+    return out.astype(np.float32)
+
+
+def natur():
+    """Dauer-Schichten für die Nacht und nahtlose Tag-Atmo."""
+    grillen = xcat(load('night-320227-0.ogg'), load('night-320227-1.ogg'))
+    write('atmo-grillen', loopify(hp(grillen, 120), 3.0), lufs=-26, br='96k')
+    baeume = xcat(load('weather-windLight-181250-0.ogg'), load('weather-windLight-181254-0.ogg'), load('weather-windLight-181254-1.ogg'), xf=4.0)
+    write('atmo-baeume', loopify(hp(baeume, 280), 4.0), lufs=-27, br='96k')
+    write('atmo-tag', loopify(load('atmo-tag-src.mp3'), 3.0), lufs=-24.4, br='128k')
+
+
+def natur_events():
+    """Eulen (nah/fern), Rascheln und Knacken im Unterholz, Fuchs."""
+    def mix(length, items, t60=1.2, wet=0.2, lpf=None):
+        m = Mix(length)
+        for name, at, gain, *rest in items:
+            a = load(name)
+            if rest and rest[0]:
+                a = lp(a, rest[0])
+            m.add(fade(a, 0.005, 0.08), at, gain)
+        b = lp(m.buf, lpf) if lpf else m.buf
+        return reverb(b, t60, wet)[: int((length + t60 * 0.6) * SR)]
+
+    near = {
+        'ev-eule-nah-1': mix(4.0, [('owl-450214-0.ogg', 0.1, 0), ('owl-450214-1.ogg', 1.7, -1)], 1.4, 0.22),
+        'ev-eule-nah-2': mix(4.5, [('owl-558396-0.ogg', 0.1, 0), ('owl-558396-1.ogg', 1.0, 0), ('wings-651753-0.ogg', 2.7, -9)], 1.2, 0.18),
+    }
+    far = {
+        'ev-eule-fern-1': mix(4.5, [('owl-450214-1.ogg', 0.1, 0), ('owl-450214-1.ogg', 2.4, -2)], 2.6, 0.6, 2200),
+        'ev-eule-fern-2': mix(3.5, [('owl-558396-0.ogg', 0.1, 0), ('owl-558396-1.ogg', 1.1, 0)], 2.6, 0.6, 1800),
+        'ev-fuchs': mix(4.0, [('fox-546948-1.ogg', 0.1, 0), ('fox-546948-0.ogg', 2.0, -3)], 2.4, 0.55, 2600),
+    }
+    brush = {
+        'ev-unterholz-1': mix(2.6, [('foliage-any-106114-0.ogg', 0.2, -4), ('foliage-any-106114-1.ogg', 0.55, -5), ('foliage-any-106114-2.ogg', 0.85, -4), ('crunch-336633-0.ogg', 1.4, -2, 4000)], 1.5, 0.25),
+        'ev-unterholz-2': mix(2.4, [('crunch-192146-0.ogg', 0.3, -2, 2500), ('foliage-any-106114-1.ogg', 0.8, -8)], 2.0, 0.4),
+        'ev-unterholz-3': mix(3.2, [('foliage-any-106114-0.ogg', 0.2, -6), ('foliage-any-106114-2.ogg', 0.9, -6), ('foliage-any-106114-1.ogg', 1.5, -7), ('crunch-336633-0.ogg', 1.95, -4, 3500), ('foliage-any-106114-0.ogg', 2.4, -8)], 1.2, 0.25),
+    }
+    for k, a in near.items():
+        write(k, fade(a, 0.01, 0.6), lufs=-19, mono=True, br='64k', tp=-3)
+    for k, a in far.items():
+        write(k, fade(a, 0.01, 0.8), lufs=-25, mono=True, br='64k', tp=-3)
+    for k, a in brush.items():
+        write(k, fade(a, 0.01, 0.6), lufs=-22, mono=True, br='64k', tp=-3)
+
+
+ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events, alter, heiler, floetenspieler, verzauberte, dorfdepp, ereignis, natur, natur_events]
 
 if __name__ == '__main__':
     pick = set(sys.argv[2:])

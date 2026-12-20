@@ -1,12 +1,12 @@
 // Verbindet Oberfläche, Spielzustand und Audio.
 import { rolesForMode } from './roles.js';
-import { winnersFor, soundFor, AMBIENT_EVENTS } from './flow.js';
+import { winnersFor, soundFor, AMBIENT_EVENTS, AMBIENT_LAYERS } from './flow.js';
 import {
   createGame, currentStep, peekNext, next, prev, setDead, endGame,
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
   canNext, confirmEvent, endEvent, eventList,
 } from './game.js';
-import { SoundBoard, LEVELS, DEFAULT_LEVELS } from './audio.js';
+import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
 import { snapshot, fxEvents } from './fxevents.js';
 import { setPlayers, withPlayerFields } from './players.js';
@@ -571,9 +571,11 @@ function render(autoplay) {
   $('btn-next').disabled = blocked;
   $('btn-next').title = blocked ? 'Erst „Karte vorgelesen & erledigt“ antippen' : '';
 
-  audio.atmo(step.phase === 'night' ? 'atmo-nacht' : 'atmo-tag');
+  const amb = AMBIENT_LAYERS[step.phase];
+  audio.atmo(amb.atmo);
+  audio.layers(amb.layers);
   audio.bed(step.bed);
-  audio.ambience(AMBIENT_EVENTS[step.phase]);
+  audio.ambience(AMBIENT_EVENTS[step.phase], EVENT_GAP[step.phase]);
   if (autoplay && !step.optional) playSound(step.sound);
 }
 
@@ -682,7 +684,7 @@ function previewSound(kind) {
   const step = game && !game.ended ? currentStep(game) : null;
   const phase = step?.phase ?? 'night';
   if (kind === 'fx') return step && !step.optional ? step.sound : 'seherin';
-  if (kind === 'atmo') return phase === 'night' ? 'atmo-nacht' : 'atmo-tag';
+  if (kind === 'atmo') return AMBIENT_LAYERS[phase].atmo;
   if (kind === 'bed') return step?.bed ?? (phase === 'night' ? 'bett-wolf' : 'bett-dorf');
   return AMBIENT_EVENTS[phase];
 }

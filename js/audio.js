@@ -7,12 +7,15 @@
 //   Spannungs-Bett → bed ├→ duck ────────────────┴→ master → Ausgang
 //   Umgebungs-Ereignis → ev ┘
 // „duck“ senkt Atmo, Bett und Ereignisse ab, solange ein Rollen-Sound läuft.
-const FADE = 2; // Sekunden Überblendung zwischen Schleifen
+const FADE = 7; // Sekunden Überblendung der Atmo-Schichten (Nacht ↔ Tag: langsam und weich)
+const BED_FADE = 4; // Sekunden Überblendung des Spannungs-Betts
+const SWELL = [6, 14]; // Sekunden je Wind-Welle der Bäume (träge an- und abschwellen)
+const SWELL_RANGE = [0.3, 1]; // Lautstärke-Bereich der Wellen
 const ATMO_LEVEL = 0.5; // Pegel der Atmo-Schleife innerhalb ihrer Ebene
 const BED_LEVEL = 0.7; // Pegel des Spannungs-Betts innerhalb seiner Ebene
 const DUCK = 0.35; // Hintergrund-Pegel während ein Rollen-Sound läuft
 const FX_FADE = 0.25; // Sekunden Ausblenden, wenn ein Rollen-Sound abgebrochen wird
-const EVENT_GAP = [9, 26]; // Sekunden zwischen zwei Umgebungs-Ereignissen (zufällig)
+export const EVENT_GAP = { night: [6, 18], day: [9, 26] }; // Sekunden zwischen zwei Umgebungs-Ereignissen (zufällig)
 export const EVENT_COOLDOWN = 60; // dasselbe Ereignis frühestens nach so vielen Sekunden wieder
 export const EVENT_AFTER_FX = 4; // so lange nach einem Rollen-Sound kein Ereignis
 export const LEVELS = ['fx', 'atmo', 'bed', 'ev'];
@@ -27,21 +30,53 @@ export function pickEvent(names, last, now, { fxEnd = -Infinity, random = Math.r
   return free[Math.floor(random() * free.length)];
 }
 
-// Eine Schleife (Atmo oder Bett), die bei Wechseln weich überblendet.
+// Gleiche-Leistung-Kurve von a nach b (Sinus/Kosinus): kein Loch in der Mitte einer Überblendung.
+export function fadeCurve(a, b, n = 64) {
+  const c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const k = i / (n - 1);
+    c[i] = a + (b - a) * (b > a ? Math.sin((k * Math.PI) / 2) : 1 - Math.cos((k * Math.PI) / 2));
+  }
+  return c;
+}
+
+// Weiche Überblendung als Kette kurzer linearer Stücke entlang der Gleiche-Leistung-Kurve.
+// (Kein setValueCurveAtTime: das bricht ab, wenn eine neue Überblendung eine laufende unterbricht.)
+function glide(param, to, t, secs) {
+  param.cancelScheduledValues(t);
+  const from = param.value;
+  param.setValueAtTime(from, t);
+  const c = fadeCurve(from, to, 9);
+  for (let i = 1; i < c.length; i++) param.linearRampToValueAtTime(c[i], t + (secs * i) / (c.length - 1));
+}
+
+// Eine Schleife (Atmo-Schicht oder Bett), die bei Wechseln weich überblendet.
+// swell: Lautstärke wandert träge in zufälligen Wellen (Wind in den Bäumen).
 class LoopSlot {
-  constructor(board, level, kind) {
+  constructor(board, level, kind, fade = FADE) {
     this.board = board;
     this.level = level;
     this.kind = kind;
+    this.fade = fade;
+    this.swell = false;
     this.name = null;
     this.req = 0;
     this.node = null;
   }
 
-  async set(name) {
+  async set(name, { level = this.level, swell = false } = {}) {
     const b = this.board;
-    if (!b.ctx || name === this.name) return;
+    if (!b.ctx || (name === this.name && level === this.level && swell === this.swell)) return;
+    if (name === this.name && this.node) { // gleiche Datei, nur Pegel/Wellen ändern: sanft nachführen
+      this.level = level;
+      this.swell = swell;
+      glide(this.node.gain.gain, level, b.ctx.currentTime, this.fade);
+      this.startSwell();
+      return;
+    }
     this.name = name;
+    this.level = level;
+    this.swell = swell;
     const req = ++this.req;
     this.fadeOut();
     if (!name) return;
@@ -52,12 +87,30 @@ class LoopSlot {
     src.buffer = buf;
     src.loop = true;
     const gain = b.ctx.createGain();
+    const wave = b.ctx.createGain(); // eigene Stufe für die Wellen, damit Überblendung und Wellen sich nicht stören
     const t = b.ctx.currentTime;
     gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(this.level, t + FADE);
-    src.connect(gain).connect(this.bus());
+    glide(gain.gain, this.level, t, this.fade);
+    src.connect(wave).connect(gain).connect(this.bus());
     src.start(0, Math.random() * buf.duration); // zufälliger Einstieg: klingt nicht jedes Mal gleich
-    this.node = { src, gain };
+    this.node = { src, gain, wave };
+    this.startSwell();
+  }
+
+  startSwell() {
+    clearTimeout(this.swellTimer);
+    const node = this.node;
+    if (!node) return;
+    const ctx = this.board.ctx;
+    if (!this.swell) { glide(node.wave.gain, 1, ctx.currentTime, 3); return; }
+    const step = () => {
+      if (this.node !== node || !this.swell) return;
+      const secs = SWELL[0] + Math.random() * (SWELL[1] - SWELL[0]);
+      const to = SWELL_RANGE[0] + Math.random() * (SWELL_RANGE[1] - SWELL_RANGE[0]);
+      glide(node.wave.gain, to, ctx.currentTime, secs);
+      this.swellTimer = setTimeout(step, secs * 1000);
+    };
+    step();
   }
 
   bus() {
@@ -68,10 +121,9 @@ class LoopSlot {
     if (!this.node) return;
     const { src, gain } = this.node;
     const t = this.board.ctx.currentTime;
-    gain.gain.cancelScheduledValues(t);
-    gain.gain.setValueAtTime(gain.gain.value, t);
-    gain.gain.linearRampToValueAtTime(0, t + FADE);
-    src.stop(t + FADE);
+    clearTimeout(this.swellTimer);
+    glide(gain.gain, 0, t, this.fade);
+    src.stop(t + this.fade + 0.05);
     this.node = null;
   }
 
@@ -96,7 +148,9 @@ export class SoundBoard {
     this.fxGen = 0;
     this.lastVariant = new Map();
     this.atmoSlot = new LoopSlot(this, ATMO_LEVEL, 'atmo');
-    this.bedSlot = new LoopSlot(this, BED_LEVEL, 'bed');
+    this.layerSlots = [new LoopSlot(this, ATMO_LEVEL, 'atmo'), new LoopSlot(this, ATMO_LEVEL, 'atmo')]; // Natur-Schichten
+    this.bedSlot = new LoopSlot(this, BED_LEVEL, 'bed', BED_FADE);
+    this.eventGap = EVENT_GAP.day;
     this.events = [];
     this.eventTimer = null;
     this.eventLast = new Map();
@@ -201,7 +255,7 @@ export class SoundBoard {
     const g = this.duck.gain;
     g.cancelScheduledValues(t);
     g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(on ? DUCK : 1, t + (on ? 0.4 : 1.8));
+    g.linearRampToValueAtTime(on ? DUCK : 1, t + (on ? 0.8 : 3)); // sanft weg, träge zurück
   }
 
   async play(sound) {
@@ -293,22 +347,31 @@ export class SoundBoard {
     return this.atmoSlot.set(name);
   }
 
+  // Zusätzliche Natur-Schichten über der Atmo: [{ name, level, swell }]; fehlende Schichten blenden aus.
+  layers(list = []) {
+    return Promise.all(this.layerSlots.map((slot, i) => {
+      const l = list[i];
+      return l ? slot.set(l.name, { level: ATMO_LEVEL * (l.level ?? 1), swell: !!l.swell }) : slot.set(null);
+    }));
+  }
+
   // Spannungs-Bett über der Atmo (z. B. Bordun bei den Werwölfen); null blendet es aus.
   bed(name) {
     return this.bedSlot.set(name ?? null);
   }
 
   // Zufällige, leise Einzel-Ereignisse (Eule, ferner Hund …) streuen, damit die Atmo lebt.
-  ambience(names = []) {
+  ambience(names = [], gap = EVENT_GAP.day) {
     if (names.join('|') === this.events.join('|')) return;
     this.events = names;
+    this.eventGap = gap;
     clearTimeout(this.eventTimer);
     this.eventTimer = null;
     if (names.length) this.scheduleEvent();
   }
 
   scheduleEvent() {
-    const [lo, hi] = EVENT_GAP;
+    const [lo, hi] = this.eventGap;
     this.eventTimer = setTimeout(() => {
       this.playEvent();
       if (this.events.length) this.scheduleEvent();
@@ -341,6 +404,7 @@ export class SoundBoard {
   // Atmo, Bett und Ereignisse beenden.
   stopAtmo() {
     this.atmoSlot.stop();
+    this.layerSlots.forEach((s) => s.stop());
     this.bedSlot.stop();
     this.ambience([]);
   }

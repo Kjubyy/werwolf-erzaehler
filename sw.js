@@ -1,7 +1,7 @@
 // Offline-Cache für den Werwolf-Erzähler.
 // App-Shell: stale-while-revalidate. Sounds, Schrift und vendor/: nur aus dem Cache (ändern sich nie, Version über CACHE).
 // Bei Änderungen an Dateien CACHE hochzählen.
-const CACHE = 'werwolf-v16';
+const CACHE = 'werwolf-v17';
 const SHELL = [
   './',
   'index.html',
@@ -62,6 +62,16 @@ const SOUNDS = [
   'sounds/sieg-werwoelfe.mp3',
   'sounds/atmo-nacht.mp3',
   'sounds/atmo-tag.mp3',
+  'sounds/ev-eule-nah-1.mp3',
+  'sounds/ev-eule-nah-2.mp3',
+  'sounds/ev-eule-fern-1.mp3',
+  'sounds/ev-eule-fern-2.mp3',
+  'sounds/ev-unterholz-1.mp3',
+  'sounds/ev-unterholz-2.mp3',
+  'sounds/ev-unterholz-3.mp3',
+  'sounds/ev-fuchs.mp3',
+  'sounds/atmo-grillen.mp3',
+  'sounds/atmo-baeume.mp3',
 ];
 
 self.addEventListener('install', (e) => {
