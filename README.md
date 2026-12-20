@@ -11,14 +11,19 @@ die App liefert Ablauf und Atmosphäre.
   Ereignis-Phase ab Tag 2). Spielart, Rollenwahl und Lautstärke werden gemerkt
 - **Geführter Ablauf** in der offiziellen Reihenfolge: **Weiter** · Zurück · Nochmal · Ohne Ton,
   mit Fortschrittsbalken je Nacht/Tag und Anzeige, ob ein Sound gerade läuft
-- **Sonderfälle** (Jäger, Sündenbock, Dorfdepp, Alter) klar als optional markiert, mit einem Tipp überspringbar
+- **Erzähler-Tipps** unter jedem Schritt (im Menü abschaltbar)
+- **„Was ist heute passiert?“** am Ende des Tages: ein Knopf je Sonderfall (Jäger, Sündenbock, Dorfdepp, Alter),
+  nur antippen, was passiert ist
 - **Menü ☰:** tote Rollen markieren (oben in der Rollenleiste durchgestrichen) · Sonder-Sounds · Lautstärke ·
-  Hilfe · Spiel beenden
-- **Sicher gegen Fehltipps:** Spielende und Neues Spiel mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar
-- **Für das Halbdunkel:** nachts gedimmte Farben, tagsüber warmer Dämmerungston
+  Tipps an/aus · Hilfe · Spiel beenden (eigener Dialog)
+- **Sicher gegen Fehltipps:** Spielende und Abbrechen mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar,
+  auch nach dem Neuladen (*Letztes Spiel ansehen*)
+- **Für das Halbdunkel:** nachts gedimmte Farben und dunkler Hauptknopf, tagsüber warmer Dämmerungston mit
+  Sonnenaufgangs-Schein, Spielende in der Farbe des Siegers
 - **Jede Bildschirmgröße:** Handy hochkant, Handy quer (Steuerung rechts), Tablet, Laptop und TV
   (mit Ablauf-Übersicht der Runde als Seitenleiste)
 - **Tastatur & Klicker:** Leertaste/→/Bild↓ weiter, ←/Bild↑ zurück, R nochmal, M Menü
+- **TV-Fernbedienung:** ↓ zu den Knöpfen, ←/→ wählen, OK drücken, ↑ zurück
 - **Offline** nach dem ersten Öffnen, auch als App auf dem Home-Bildschirm. Der Spielstand bleibt beim Neuladen erhalten
 
 ## Auf dem Handy nutzen

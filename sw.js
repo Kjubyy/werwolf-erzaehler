@@ -1,4 +1,5 @@
-// Offline-Cache für den Werwolf-Erzähler: App-Shell + Sounds (stale-while-revalidate).
+// Offline-Cache für den Werwolf-Erzähler.
+// App-Shell: stale-while-revalidate. Sounds und Schrift: nur aus dem Cache (ändern sich nie, Version über CACHE).
 // Bei Änderungen an Dateien CACHE hochzählen.
 const CACHE = 'werwolf-v6';
 const SHELL = [
@@ -59,9 +60,10 @@ const SOUNDS = [
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE).then(async (c) => {
-      await c.addAll(SHELL);
+      // cache: 'reload' umgeht den HTTP-Cache, damit keine veralteten Dateien in die neue Version geraten.
+      await c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })));
       // Sounds einzeln: Eine fehlende Datei darf die Installation nicht abbrechen.
-      await Promise.all(SOUNDS.map((s) => c.add(s).catch(() => {})));
+      await Promise.all(SOUNDS.map((s) => c.add(new Request(s, { cache: 'reload' })).catch(() => {})));
     }),
   );
   self.skipWaiting();
@@ -82,6 +84,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(e.request);
+      const immutable = url.pathname.includes('/sounds/') || url.pathname.includes('/fonts/');
+      if (cached && immutable) return cached;
       const fresh = fetch(e.request)
         .then((res) => {
           if (res.ok) cache.put(e.request, res.clone());
