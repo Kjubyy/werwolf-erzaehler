@@ -5,6 +5,7 @@
   "description": "Web-App für den Erzähler bei Die Werwölfe von Düsterwald: geführter Ablauf mit Sounds.",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "serve": "python3 -m http.server 8080"
+    "serve": "python3 -m http.server 8080",
+    "e2e": "node tests/e2e/smoke.cjs http://localhost:8080/ && node tests/e2e/journeys.cjs http://localhost:8080/"
   }
 }

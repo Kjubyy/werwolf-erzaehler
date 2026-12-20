@@ -140,6 +140,9 @@ export class FxLayer {
     this.cursor = 0;
     this.alive = 0; // Zeitpunkt, bis zu dem Partikel sichtbar sind
     this.failed = false;
+    this.scale = 1; // sinkt automatisch, wenn das Gerät die Bilder nicht schafft
+    this.slow = 0; // gleitender Schnitt der Bildzeit (ms)
+    this.frames = 0;
     this.onVisible = () => (document.hidden ? this.stop() : this.kick());
   }
 
@@ -219,7 +222,7 @@ export class FxLayer {
   size() {
     if (!this.renderer) return;
     const w = innerWidth, h = innerHeight;
-    const dpr = Math.min(devicePixelRatio || 1, DPR[this.quality] ?? 1);
+    const dpr = Math.max(0.5, Math.min(devicePixelRatio || 1, DPR[this.quality] ?? 1) * this.scale);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.skyMat.uniforms.uRes.value.set(w, h);
@@ -373,6 +376,16 @@ export class FxLayer {
     this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 
+  // Langsames Gerät: Auflösung der Effekte schrittweise senken (nur Optik, nie die Spiellogik)
+  adapt(ms) {
+    if (!this.wasBusy || ms > 250) return; // nur laufende Übergänge zählen, keine Ruhe-Bilder oder Pausen
+    this.slow = this.frames ? this.slow * 0.9 + ms * 0.1 : ms;
+    if (++this.frames < 30 || this.slow < 40 || this.scale <= 0.5) return;
+    this.scale = Math.max(0.5, this.scale * 0.75);
+    this.frames = 0;
+    this.size();
+  }
+
   stop() {
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
@@ -381,8 +394,10 @@ export class FxLayer {
   frame(now) {
     this.raf = 0;
     if (!this.renderer) return;
-    const dt = Math.min(0.1, (now - this.last) / 1000) * this.speed;
+    const real = now - this.last;
+    const dt = Math.min(0.1, real / 1000) * this.speed;
     this.last = now;
+    this.adapt(real);
     this.clock += dt;
     this.tweens = this.tweens.filter((t) => {
       const k = (this.clock - t.start) / t.secs;
@@ -393,6 +408,7 @@ export class FxLayer {
     this.apply();
     this.renderer.render(this.scene, this.camera);
     const busy = this.tweens.length > 0 || this.clock < this.alive;
+    this.wasBusy = busy;
     if (busy) this.raf = requestAnimationFrame((t) => this.frame(t));
     else if (this.quality === 'voll' && !this.reduced) {
       // Ruhe: Wolken und Nebel driften mit wenigen Bildern pro Sekunde weiter
