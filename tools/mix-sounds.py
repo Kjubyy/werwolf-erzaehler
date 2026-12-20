@@ -622,7 +622,66 @@ def natur_events():
         write(k, fade(a, 0.01, 0.6), lufs=-22, mono=True, br='64k', tp=-3)
 
 
-ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events, alter, heiler, floetenspieler, verzauberte, dorfdepp, ereignis, natur, natur_events]
+# ---------- Sieges-Finale (Audit): je Partei ein eigener, längerer Abschluss ----------
+
+def sieg():
+    """Vier Finale à 10–13 s; bauen auf den bisherigen Siegen auf (Rohdateien *-src.mp3)."""
+    # Dorf: alter Fanfaren-Stoß, dann Horn-Fanfare in D-Dur, Glocken und warmer Schlussakkord
+    m = Mix(12.5)
+    m.add(load('sieg-dorf-src.mp3'), 0, -2)
+    h = Mix(7)
+    for n, t, d in [(62, 0.0, 0.3), (66, 0.32, 0.3), (69, 0.64, 0.3), (74, 0.96, 1.0), (71, 2.0, 0.3), (74, 2.32, 2.2)]:
+        h.add(brass(note(n), d), t, -6)
+        h.add(brass(note(n - 12), d), t, -13)
+    m.add(reverb(h.buf, 2.2, 0.3), 3.6, 0)
+    m.add(pad([note(50), note(57), note(62), note(66)], 6.5, 1600), 5.6, -10)
+    for i, n in enumerate([74, 78, 81, 86]):
+        m.add(glass(note(n), 3.2), 6.0 + i * 0.25, -15, -0.5 + i * 0.33)
+    m.buf = reverb(m.buf, 2.6, 0.25)[: len(m.buf)]
+    m.render('sieg-dorf', fout=2.5, lufs=-16.5, br='112k')
+
+    # Werwölfe: Heulen, Paukenschläge, dunkler Moll-Akkord und ein zweites, fernes Rudel
+    m = Mix(13)
+    m.add(load('sieg-werwoelfe-src.mp3'), 0, 0)
+    for i, t in enumerate([1.2, 2.0, 2.8, 5.6]):
+        m.add(drum(41 if i < 3 else 36, 2.2), t, -2 - i)
+    m.add(pad([note(38), note(45), note(50), note(53)], 8.5, 700, trem=0.25), 3.2, -8)
+    m.add(distant(load('sieg-werwoelfe-src.mp3'), 1500, 0.6), 6.4, -6, 0.4)
+    m.buf = reverb(m.buf, 3.0, 0.3)[: len(m.buf)]
+    m.render('sieg-werwoelfe', fout=3.0, lufs=-16.5, br='112k')
+
+    # Verliebte: Herzschlag, Harfen-Arpeggien F–B–C–F, Glas-Glöckchen, warmes Pad
+    m = Mix(11.5)
+    hb = lp(load('liebende.mp3', 0, 1.1, -4), 200)
+    for t in (0.0, 0.8):
+        m.add(hb, t, -4)
+    t = 1.6
+    for chord in ([53, 57, 60, 65], [58, 62, 65, 70], [60, 64, 67, 72], [53, 57, 60, 65, 69, 72]):
+        for k, n in enumerate(chord):
+            m.add(pluck(note(n + 12), 2.6, 0.45), t + k * 0.13, -6, -0.4 + k * 0.2)
+        t += 1.25
+    m.add(pad([note(53), note(57), note(60), note(65)], 7.5, 1300), 2.0, -11)
+    for i, n in enumerate([77, 81, 84]):
+        m.add(glass(note(n), 3.0), 7.0 + i * 0.3, -14, -0.3 + i * 0.3)
+    m.buf = reverb(m.buf, 2.4, 0.3)[: len(m.buf)]
+    m.render('sieg-verliebte', fout=2.5, lufs=-16.5, br='112k')
+
+    # Flötenspieler: triumphierende Flötenmelodie über Bordun, Schellen, Echo zum Schluss
+    m = Mix(11.5)
+    m.add(pad([note(38), note(45), note(50)], 11, 500, trem=0.6), 0, -11)
+    mel = [(62, 0.35), (65, 0.35), (69, 0.7), (67, 0.35), (69, 0.35), (70, 0.7), (69, 0.35), (67, 0.35), (65, 0.35), (63, 0.35), (62, 1.4), (74, 0.5), (72, 0.5), (69, 0.5), (62, 1.8)]
+    t = 0.4
+    for n, d in mel:
+        m.add(flute(note(n + 12), d * 1.05), t, -4, -0.1)
+        t += d * 0.95
+    for i in range(6):
+        m.add(bell(2300 + 160 * (i % 3), 0.5), 4.2 + i * 0.18, -14, -0.5 + (i % 3) * 0.5)
+    m.add(distant(flute(note(74), 1.6), 2000, 0.6), t + 0.2, -10, 0.5)
+    m.buf = reverb(m.buf, 2.6, 0.35)[: len(m.buf)]
+    m.render('sieg-floete', fout=2.5, lufs=-16.5, br='112k')
+
+
+ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events, alter, heiler, floetenspieler, verzauberte, dorfdepp, ereignis, natur, natur_events, sieg]
 
 if __name__ == '__main__':
     pick = set(sys.argv[2:])

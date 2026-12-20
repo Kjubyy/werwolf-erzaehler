@@ -54,7 +54,7 @@ void main() {
   float crater = smoothstep(0.35, 0.75, fbm((p - moonC) / r * 1.8 + 3.1));
   float limb = 0.72 + 0.28 * sqrt(max(0.0, 1.0 - (d / r) * (d / r))); // Rand dunkler: wirkt rund
   vec3 moonCol = mix(vec3(0.86, 0.81, 0.69), vec3(0.58, 0.54, 0.48), crater * 0.8) * limb;
-  moonCol = mix(moonCol, uTint, uTintAmt * 0.7);
+  moonCol = mix(moonCol, moonCol * uTint * 1.6, uTintAmt * 0.6); // eingefärbt, Krater bleiben sichtbar (Blutmond statt Scheibe)
   float halo = exp(-d / (r * 3.2)) * 0.55 + exp(-d / (r * 9.0)) * 0.18;
   // Mondlicht-Strahlen: radiale Streifen durch Rauschen, langsam drehend
   vec2 dir = p - moonC; float ang = atan(dir.y, dir.x);
@@ -252,8 +252,9 @@ export class FxLayer {
       pick = spots.map(([fx, fy]) => [fx * w, fy * h]).find(([x, y]) => ring(x, y, r * f));
       if (pick) break;
     }
-    // Kein Platz (z. B. sehr kleines Handy): kleiner Mond in der Ecke oben rechts
-    const [x, y, rr] = pick ? [...pick, r] : [w - 22, 22, 12];
+    // Kein Platz (z. B. Handy hochkant): Mond geht am oberen Rand auf, nur sein unterer Teil und der Schein sind zu sehen
+    const big = Math.max(30, r * 1.4);
+    const [x, y, rr] = pick ? [...pick, r] : [w * 0.78, -big * 0.35, big];
     this.skyMat.uniforms.uMoonPos.value.set(x, h - y);
     this.skyMat.uniforms.uMoonR.value = rr;
   }
@@ -321,8 +322,46 @@ export class FxLayer {
       this.tween('dawn', 0, d);
       this.tintTo(c, winner === 'werwoelfe' ? 0.85 : 0.6, 2.4); // Werwölfe: Blutmond
     }
-    this.burst(rect, c, 60, 0.4, 1.6);
-    this.burst(rect, c, 40, 1.4, 1.2);
+    this.burst(rect, c, 50, 0.4, 1.6);
+    // eigenes Finale je Partei
+    if (winner === 'werwoelfe') this.embers(c, 70, 5, 1); // Glut steigt auf
+    else if (winner === 'dorf') this.embers([1, 0.86, 0.55], 50, 5, 0.6); // Sonnenstaub
+    else if (winner === 'verliebte') { this.heart(rect, c, 56, 0.9); this.embers([1, 0.7, 0.8], 30, 5, 0.5); }
+    else if (winner === 'floete') this.spiral(rect, c, 70, 0.8);
+  }
+
+  // Funken, die über Sekunden vom unteren Rand aufsteigen (Glut, Sonnenstaub, Blüten)
+  embers(color, n, secs, speed = 1) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.4));
+    const w = innerWidth, h = innerHeight;
+    for (let k = 0; k < n; k++) {
+      this.spawn(Math.random() * w, h + 10, (Math.random() - 0.5) * 30, -(60 + Math.random() * 90) * speed, -8, 3 + Math.random() * 2.5, 6 + Math.random() * 10, 0.4 + Math.random() * 0.6, color, Math.random() * secs);
+    }
+  }
+
+  // Herzlinie um die Karte (Verliebte)
+  heart(rect, color, n, delay = 0) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.5));
+    const [cx, cy, w] = this.center(rect);
+    const s = (w * 0.75) / 32;
+    for (let k = 0; k < n; k++) {
+      const t = (k / n) * Math.PI * 2;
+      const x = 16 * Math.sin(t) ** 3, y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      this.spawn(cx + x * s, cy + y * s, x * 0.8, y * 0.8 - 10, -6, 2.6 + Math.random(), 9 + Math.random() * 8, 0.2, color, delay + (k / n) * 0.8);
+    }
+  }
+
+  // Spirale aus Funken, die sich wie eine Melodie ausbreitet (Flötenspieler)
+  spiral(rect, color, n, delay = 0) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.5));
+    const [cx, cy, w] = this.center(rect);
+    for (let k = 0; k < n; k++) {
+      const a = k * 0.42, r = 20 + k * (w * 0.9) / n;
+      this.spawn(cx + Math.cos(a) * r, cy + Math.sin(a) * r, -Math.sin(a) * 50, Math.cos(a) * 50 - 25, -10, 2.4 + Math.random(), 7 + Math.random() * 9, 0.9, color, delay + k * 0.03);
+    }
   }
 
   // --- Partikel (fester Pool, Ringpuffer) ----------------------------------

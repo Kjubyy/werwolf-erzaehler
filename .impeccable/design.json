@@ -30,7 +30,7 @@
           "#262f4c",
           "#4e5a80",
           "#7d87a8",
-          "#aaa5bb",
+          "#b2a994",
           "#efe6d2"
         ]
       },
@@ -166,7 +166,7 @@
       "refersTo": "button-tool",
       "description": "Icon über kleiner Beschriftung in der Werkzeugleiste.",
       "html": "<button class=\"ds-tool\"><span aria-hidden=\"true\">↻</span><small>Nochmal</small></button>",
-      "css": ".ds-tool { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; min-width: 88px; padding: 6px 4px; background: #151c33; color: #efe6d2; border: 1px solid #4e5a80; border-radius: 14px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-tool span { font-size: 1.35rem; line-height: 1; } .ds-tool small { font-size: 0.78rem; color: #aaa5bb; } .ds-tool:hover { border-color: #8d92ad; } .ds-tool:focus-visible { outline: 3px solid #e2b45a; outline-offset: 2px; } .ds-tool:active { transform: scale(0.98); }"
+      "css": ".ds-tool { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; min-width: 88px; padding: 6px 4px; background: #151c33; color: #efe6d2; border: 1px solid #4e5a80; border-radius: 14px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-tool span { font-size: 1.35rem; line-height: 1; } .ds-tool small { font-size: 0.78rem; color: #b2a994; } .ds-tool:hover { border-color: #8d92ad; } .ds-tool:focus-visible { outline: 3px solid #e2b45a; outline-offset: 2px; } .ds-tool:active { transform: scale(0.98); }"
     },
     {
       "name": "Gefahr-Knopf",
@@ -182,7 +182,7 @@
       "refersTo": "chip-roles",
       "description": "Pille mit lebenden und toten Rollen; öffnet das Menü.",
       "html": "<button class=\"ds-chip\"><small>Im Spiel</small> <span></span> <span class=\"dead\"></span> <span></span> <small></small></button>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; background: transparent; color: #aaa5bb; border: 1px solid #4e5a80; border-radius: 999px; font: 400 1.1rem system-ui, sans-serif; cursor: pointer; } .ds-chip small { font-size: 0.8rem; } .ds-chip .dead { opacity: 0.4; text-decoration: line-through; filter: grayscale(1); } .ds-chip:hover { border-color: #8d92ad; } .ds-chip:focus-visible { outline: 3px solid #e2b45a; outline-offset: 2px; } .ds-chip:active { transform: scale(0.98); }"
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; background: transparent; color: #b2a994; border: 1px solid #4e5a80; border-radius: 999px; font: 400 1.1rem system-ui, sans-serif; cursor: pointer; } .ds-chip small { font-size: 0.8rem; } .ds-chip .dead { opacity: 0.4; text-decoration: line-through; filter: grayscale(1); } .ds-chip:hover { border-color: #8d92ad; } .ds-chip:focus-visible { outline: 3px solid #e2b45a; outline-offset: 2px; } .ds-chip:active { transform: scale(0.98); }"
     },
     {
       "name": "Rollenkarte",
@@ -190,7 +190,7 @@
       "refersTo": "card-role",
       "description": "Rolle ankreuzen auf dem Start-Bildschirm.",
       "html": "<label class=\"ds-card\"><input type=\"checkbox\" checked /> <span aria-hidden=\"true\"></span> <span>Mädchen<small>kein eigener Schritt</small></span></label>",
-      "css": ".ds-card { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px; background: #151c33; color: #efe6d2; border: 1px solid #4e5a80; border-radius: 10px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-card input { width: 22px; height: 22px; accent-color: #e2b45a; } .ds-card small { display: block; font-size: 0.8rem; color: #aaa5bb; } .ds-card:hover { border-color: #8d92ad; } .ds-card:focus-within { outline: 3px solid #e2b45a; outline-offset: 2px; }"
+      "css": ".ds-card { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px; background: #151c33; color: #efe6d2; border: 1px solid #4e5a80; border-radius: 10px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-card input { width: 22px; height: 22px; accent-color: #e2b45a; } .ds-card small { display: block; font-size: 0.8rem; color: #b2a994; } .ds-card:hover { border-color: #8d92ad; } .ds-card:focus-within { outline: 3px solid #e2b45a; outline-offset: 2px; }"
     },
     {
       "name": "Schritt-Bühne",

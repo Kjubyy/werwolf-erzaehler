@@ -9,8 +9,8 @@ colors:
   nachtblau-linie: "#4e5a80"
   papierweiss: "#efe6d2"
   papierweiss-gedimmt: "#c4b9a2"
-  nebel: "#aaa5bb"
-  nebel-gedimmt: "#9590a8"
+  nebel: "#b2a994"
+  nebel-gedimmt: "#a0977f"
   morgenrot: "#2a1518"
   morgenrot-flaeche: "#3c2022"
   morgenrot-linie: "#976a5e"
@@ -20,6 +20,7 @@ colors:
   tinte: "#1d1505"
   bernstein-dunkel: "#2d2412"
   bernstein-schrift: "#e0c178"
+  bernstein-rand: "#b8913f"
   scherenschnitt: "#05070f"
   glutrot: "#e58a72"
   sieg-werwoelfe: "#1b0a0e"
@@ -127,7 +128,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Kerzengold** (#e2b45a), nachts gedimmt (#bf9446): Figuren, Kapitel, Fortschritt, Hauptknopf am Tag, Fokusring.
 - **Bernstein dunkel / Bernstein-Schrift** (#2d2412 / #e0c178): Hauptknopf in der Nacht und am Spielende.
 - **Nachtblau** (#0b1020), **Fläche** (#151c33), **Linie** (#4e5a80, ≥ 3:1).
-- **Papierweiß** (#efe6d2), nachts (#c4b9a2); **Nebel** (#aaa5bb), nachts (#9590a8) für Nebentexte.
+- **Papierweiß** (#efe6d2), nachts (#c4b9a2); **Nebel** (#b2a994), nachts (#a0977f) für Nebentexte: warmes Grau, kein Lila-Grau. **Bernstein-Rand** (#b8913f) umrandet nachts den Weiter-Knopf.
 - **Morgenrot** (#2a1518 / #3c2022 / #976a5e / #d9bcad), Akzent #f0ad6e, Schrift #f1e2d0: die Tag-Variante.
 - **Scherenschnitt** (#05070f): Silhouette des Dorfes. **Tinte** (#1d1505): Schrift auf goldenen Knöpfen.
 - **Glutrot** (#e58a72): zerstörerische Aktionen, Stumm-Hinweis.

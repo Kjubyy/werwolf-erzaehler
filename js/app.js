@@ -121,11 +121,15 @@ function art(id, cls = 'art') {
   return svg;
 }
 
+// Weiche Trennstellen in langen Rollen-Namen: umbrechen nur an der Wortfuge, nie „Sün-den-bock“
+const JOINTS = { Flötenspieler: 'Flöten\u00ADspieler', Sündenbock: 'Sünden\u00ADbock', Bürgermeister: 'Bürger\u00ADmeister', Dorfdepp: 'Dorf\u00ADdepp', Verzauberte: 'Ver\u00ADzauberte', Dorfbewohner: 'Dorf\u00ADbewohner' };
+const breakable = (s) => String(s).replace(/[A-Za-zÄÖÜäöüß]+/g, (w) => JOINTS[w] ?? w);
+
 function artText(id, text) {
   const frag = document.createDocumentFragment();
   const t = document.createElement('span');
   t.className = 'txt';
-  t.textContent = text;
+  t.textContent = breakable(text);
   frag.append(art(id), t);
   return frag;
 }
@@ -181,7 +185,7 @@ function checkItem({ value, icon, text, sub, checked, disabled, onChange }) {
   const emo = art(icon);
   const name = document.createElement('span');
   name.className = 'name';
-  name.textContent = text;
+  name.textContent = breakable(text);
   if (sub) {
     const small = document.createElement('small');
     small.textContent = sub;
@@ -334,7 +338,7 @@ function renderDeadStrip() {
   const strip = $('dead-strip');
   strip.hidden = roles.length === 0 || !!game.ended;
   const label = document.createElement('span');
-  label.className = 'strip-label';
+  label.className = 'strip-label sr-only'; // für Screenreader, sichtbar reicht die Leiste
   label.textContent = 'Im Spiel';
   const icons = roles.map((r) => {
     return art(r.art, game.dead.includes(r.id) ? 'art role dead' : 'art role');
@@ -556,6 +560,7 @@ function render(autoplay) {
   const blocked = !canNext(game);
   $('btn-skip').disabled = step.optional || blocked;
   $('btn-next').disabled = blocked;
+  $('btn-next').classList.toggle('locked', blocked);
   $('btn-next').title = blocked ? 'Erst „Karte vorgelesen & erledigt“ antippen' : '';
 
   const amb = AMBIENT_LAYERS[step.phase];

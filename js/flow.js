@@ -61,8 +61,8 @@ export const DAY = [
 const WINNERS = [
   { id: 'dorf', label: 'Dorf gewinnt', art: 'dorf', sound: 'sieg-dorf' },
   { id: 'werwoelfe', label: 'Werwölfe gewinnen', art: 'werwolf-sieg', sound: 'sieg-werwoelfe' },
-  { id: 'verliebte', label: 'Verliebte gewinnen', art: 'liebende', sound: 'sieg-dorf' },
-  { id: 'floete', label: 'Flötenspieler gewinnt', art: 'floete', sound: 'floetenspieler', neumond: true },
+  { id: 'verliebte', label: 'Verliebte gewinnen', art: 'liebende', sound: 'sieg-verliebte' },
+  { id: 'floete', label: 'Flötenspieler gewinnt', art: 'floete', sound: 'sieg-floete', neumond: true },
 ];
 
 // Schritte mit mehreren Sound-Varianten (eine wird zufällig gewählt).
@@ -99,8 +99,7 @@ export const SOUND_NAMES = [...new Set([
   ...Object.values(VARIANTS).flat(),
   ...Object.values(BEDS),
   ...Object.values(AMBIENT_EVENTS).flat(),
-  'sieg-dorf',
-  'sieg-werwoelfe',
+  ...WINNERS.map((w) => w.sound),
   ...Object.values(AMBIENT_LAYERS).flatMap((p) => [p.atmo, ...p.layers.map((l) => l.name)]),
 ])];
 
