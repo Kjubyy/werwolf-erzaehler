@@ -26,6 +26,9 @@ colors:
   sieg-dorf: "#1d1710"
   sieg-verliebte: "#1e0d1a"
   sieg-floete: "#0c1222"
+  schatten: "#000000"
+  sonne: "#f2a46a"
+  morgenschein: "#f0965a"
 typography:
   display:
     fontFamily: "Grenze Gotisch, Palatino Linotype, Palatino, Georgia, serif"
@@ -41,6 +44,10 @@ typography:
     fontFamily: "Grenze Gotisch, Palatino Linotype, Palatino, Georgia, serif"
     fontSize: "1.75rem"
     fontWeight: 700
+  lead:
+    fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "1.3rem"
+    fontWeight: 600
   book:
     fontFamily: "Iowan Old Style, Palatino Linotype, Palatino, Book Antiqua, Georgia, serif"
     fontSize: "1.12rem"
@@ -51,6 +58,10 @@ typography:
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.4
+  small:
+    fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "0.9rem"
+    lineHeight: 1.3
   label:
     fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "0.78rem"
@@ -128,6 +139,15 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Grenze Gotisch** (lokal, OFL): Schrittname (Display), App-Titel mit goldener Initiale (Headline), Kapitel und Dialog-Titel (Title), Hauptknöpfe.
 - **Buch-Serif kursiv** (Systemschriften Iowan/Palatino/Georgia): Erzähler-Tipps, Tagline, „Als Nächstes“, Ablauf-Liste, kleine Etiketten.
 - **Systemschrift**: Bedienung, Rollenkarten, Beschriftungen.
+
+## Spielkarten (Phase 4)
+- **Schrittkarte:** Jeder Schritt ist eine Spielkarte (5:7) mit Doppelrahmen, Eck-Rauten, Medaillon mit Figur und Namensband. Beim Schrittwechsel dreht sie sich von der Rückseite auf (0,6s), bei `prefers-reduced-motion` nur Einblenden.
+- **Liegende Karte:** Sonderfall- und Ereignis-Schritt zeigen eine flache, quer liegende Karte, damit Fall-Knöpfe bzw. Formular Platz haben.
+- **Rückseite:** schlicht, Doppellinie und Mond, kein Muster.
+- **Läuft ein Sound:** der innere Kartenrand glimmt (kein farbiger Außenschein).
+- **Kapitel-Banner** beim Wechsel Nacht/Tag (1,9s), blockiert nichts.
+- **Rollenwahl:** aufgedeckte Karte = dabei, gestrichelt und gedimmt = nicht dabei.
+- **Steuerung bleibt sichtbar:** Der Spiel-Bildschirm ist genau so hoch wie das Display; nur die Bühne scrollt, *Weiter* ist immer erreichbar.
 
 ## Bildsprache
 - **Figuren:** Scherenschnitte von game-icons.net (CC BY 3.0, Nachweis in `icons/LICENSES.md` und in der Hilfe), gebündelt in `icons/sprite.svg`, eingefärbt per `currentColor`. Neue Figuren nur aus derselben Quelle oder im selben Stil.

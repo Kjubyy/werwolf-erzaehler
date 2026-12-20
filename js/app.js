@@ -273,6 +273,7 @@ function goStart(openSetup = false) {
   audio.stopAtmo();
   releaseAwake();
   lastKey = null;
+  lastChapter = null;
   document.body.className = '';
   renderStart(openSetup);
   show('start');
@@ -449,6 +450,21 @@ function renderEventsMenu() {
   }));
 }
 
+// Kapitel-Banner bei jedem Wechsel zwischen Nacht und Tag (wie ein Ereignis-Banner im Spiel)
+let lastChapter = null;
+function showPhaseBanner(step) {
+  const key = step ? `${step.phase}:${game.round}` : null;
+  if (key === lastChapter) return;
+  lastChapter = key;
+  if (!key) return;
+  const banner = $('phase-banner');
+  banner.querySelector('.banner-text').textContent = chapter(step.phase, game.round);
+  banner.classList.toggle('day', step.phase === 'day');
+  banner.classList.remove('show');
+  void banner.offsetWidth;
+  banner.classList.add('show');
+}
+
 let lastKey = null;
 function render(autoplay) {
   const locked = !!game.ended;
@@ -471,10 +487,12 @@ function render(autoplay) {
   for (const w of winnersFor('neumond')) b.toggle(`win-${w.id}`, locked && game.ended === w.id);
   if (changed) {
     // Kurzer Übergang beim Schrittwechsel (bei reduzierter Bewegung abgeschaltet)
+    // Neue Karte wird aufgedeckt (bei reduzierter Bewegung nur eingeblendet)
     const stage = document.querySelector('#play .stage');
     stage.classList.remove('enter');
     void stage.offsetWidth;
     stage.classList.add('enter');
+    showPhaseBanner(locked ? null : step);
   }
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
@@ -652,12 +670,14 @@ $('btn-start').addEventListener('click', async () => {
   if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
   await enterPlay();
   lastKey = null;
+  lastChapter = null;
   go(createGame(mode, [...chosenByMode[mode]], { eventEvery }), true);
   focusMain();
 });
 $('btn-resume').addEventListener('click', async () => {
   await enterPlay();
   lastKey = null;
+  lastChapter = null;
   go(game, false);
   focusMain();
 });

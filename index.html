@@ -77,35 +77,47 @@
       <button id="dead-strip"></button>
     </header>
     <section class="stage">
-      <div id="step-icon" aria-hidden="true"></div>
-      <h2 id="step-label"></h2>
-      <p id="step-cue" hidden></p>
-      <div id="step-muted" role="status" hidden></div>
-      <div id="cases" hidden></div>
-      <div id="event-panel" hidden>
-        <div id="event-form">
-          <p class="event-q" id="event-kind-title">Wie wirkt die Karte? <small>(Symbol auf der Karte, optional)</small></p>
-          <div id="event-kind" class="seg seg3" role="group" aria-labelledby="event-kind-title">
-            <button data-kind="sofort" aria-pressed="false">Sofort</button>
-            <button data-kind="begrenzt" aria-pressed="false">Zeitlich begrenzt</button>
-            <button data-kind="dauerhaft" aria-pressed="false">Dauerhaft</button>
+      <div id="step-card" class="card">
+        <div class="card-inner">
+          <div class="card-face card-front">
+            <div id="step-icon" aria-hidden="true"></div>
+            <h2 id="step-label"></h2>
           </div>
-          <label class="event-title">Titel der Karte <small>(optional)</small>
-            <input id="event-title" type="text" maxlength="40" autocomplete="off" placeholder="z. B. Spiritismus" /></label>
-          <button id="btn-event-done" class="secondary">Karte vorgelesen &amp; erledigt</button>
+          <div class="card-face card-back" aria-hidden="true">
+            <svg class="art" focusable="false"><use href="icons/sprite.svg#nacht"/></svg>
+          </div>
         </div>
-        <div id="event-done" hidden>
-          <p id="event-summary" role="status"></p>
-          <button id="btn-event-edit" class="quiet">Angaben ändern</button>
-        </div>
-        <details class="event-help">
-          <summary>Karte „Spiritismus“ gezogen?</summary>
-          <p>Der Spieler links vom zuletzt Ausgeschiedenen wird Spiritist. Alle fassen sich an den Händen, er liest die Fragen der Karte laut vor und stellt dem <b>zuerst</b> Ausgeschiedenen <b>eine</b> davon. Antwort nur Ja oder Nein. <i>(Neumond-Anleitung S. 22)</i></p>
-        </details>
       </div>
-      <div id="end-recap" hidden></div>
-      <div id="up-next"></div>
+      <div class="stage-text">
+        <p id="step-cue" hidden></p>
+        <div id="step-muted" role="status" hidden></div>
+        <div id="cases" hidden></div>
+        <div id="event-panel" hidden>
+          <div id="event-form">
+            <p class="event-q" id="event-kind-title">Wie wirkt die Karte? <small>(Symbol auf der Karte, optional)</small></p>
+            <div id="event-kind" class="seg seg3" role="group" aria-labelledby="event-kind-title">
+              <button data-kind="sofort" aria-pressed="false">Sofort</button>
+              <button data-kind="begrenzt" aria-pressed="false">Zeitlich begrenzt</button>
+              <button data-kind="dauerhaft" aria-pressed="false">Dauerhaft</button>
+            </div>
+            <label class="event-title">Titel der Karte <small>(optional)</small>
+              <input id="event-title" type="text" maxlength="40" autocomplete="off" placeholder="z. B. Spiritismus" /></label>
+            <button id="btn-event-done" class="secondary">Karte vorgelesen &amp; erledigt</button>
+          </div>
+          <div id="event-done" hidden>
+            <p id="event-summary" role="status"></p>
+            <button id="btn-event-edit" class="quiet">Angaben ändern</button>
+          </div>
+          <details class="event-help">
+            <summary>Karte „Spiritismus“ gezogen?</summary>
+            <p>Der Spieler links vom zuletzt Ausgeschiedenen wird Spiritist. Alle fassen sich an den Händen, er liest die Fragen der Karte laut vor und stellt dem <b>zuerst</b> Ausgeschiedenen <b>eine</b> davon. Antwort nur Ja oder Nein. <i>(Neumond-Anleitung S. 22)</i></p>
+          </details>
+        </div>
+        <div id="end-recap" hidden></div>
+        <div id="up-next"></div>
+      </div>
     </section>
+    <div id="phase-banner" aria-hidden="true"><span class="banner-text"></span></div>
     <p id="announce" class="sr-only" aria-live="polite"></p>
     <p id="first-hint" hidden>
       <span><b>Weiter</b> spielt den nächsten Schritt mit Sound. Im <b>Menü</b>: tote Rollen, Sonder-Sounds, Spielende.

@@ -107,7 +107,7 @@ button.quiet { background: transparent; border-color: transparent; box-shadow: n
   text-underline-offset: 3px; min-height: 44px; }
 button.quiet.inline { min-height: 0; padding: 0 0 0 4px; font-size: inherit; }
 button.danger { background: transparent; border: 2px solid var(--danger); color: var(--danger); }
-button.icon { min-height: 44px; min-width: 44px; padding: 0; font-size: 1.2rem; display: grid; place-items: center; }
+button.icon { min-height: 44px; min-width: 44px; padding: 0; font-size: 1.3rem; display: grid; place-items: center; }
 button.icon svg.art { color: var(--muted); }
 a { color: var(--accent); }
 
@@ -135,13 +135,13 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 .masthead { text-align: center; padding: 8px 0 4px; display: flex; flex-direction: column; align-items: center; }
 .cover-art { width: clamp(84px, 24vw, 128px); height: auto; aspect-ratio: 1; color: var(--accent);
   filter: drop-shadow(0 0 24px var(--accent-glow)); margin-top: 6px; }
-.overline { margin: 10px 0 0; font-family: var(--book); font-style: italic; color: var(--muted); font-size: 0.95rem; letter-spacing: 0.04em; }
+.overline { margin: 10px 0 0; font-family: var(--book); font-style: italic; color: var(--muted); font-size: 1rem; letter-spacing: 0.04em; }
 .initial { color: var(--accent); font-size: 1.35em; line-height: 0.8; }
 .tagline { margin: 10px auto 0; color: var(--muted); max-width: 34ch; line-height: 1.45; text-wrap: pretty; font-family: var(--book); font-style: italic; }
 .help-link { padding: 0 8px; margin-top: 2px; }
 #resume-box { display: flex; flex-direction: column; gap: 4px; }
-#btn-resume { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 68px; font-size: 1.25rem; }
-#btn-resume small { font-family: var(--ui); font-weight: 500; font-size: 0.8rem; opacity: 0.85; letter-spacing: 0; }
+#btn-resume { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 68px; font-size: 1.3rem; }
+#btn-resume small { font-family: var(--ui); font-weight: 500; font-size: 0.78rem; opacity: 0.85; letter-spacing: 0; }
 #btn-setup { display: none; }
 #start.collapsed #btn-setup { display: block; }
 #start.collapsed .setup { display: none; }
@@ -150,7 +150,7 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 
-.group-title { margin: 8px 0 6px; font-size: 0.85rem; color: var(--muted); font-family: var(--book); font-style: italic; }
+.group-title { margin: 8px 0 6px; font-size: 0.9rem; color: var(--muted); font-family: var(--book); font-style: italic; }
 .checklist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .checklist li { display: flex; }
 .checklist label {
@@ -161,7 +161,7 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 .checklist svg.art { width: 30px; height: 30px; }
 .checklist label:has(input:not(:checked)) svg.art { color: var(--muted); opacity: 0.6; }
 .checklist .name { min-width: 0; hyphens: auto; overflow-wrap: break-word; line-height: 1.2; }
-.checklist .name small { display: block; color: var(--muted); font-size: 0.8rem; }
+.checklist .name small { display: block; color: var(--muted); font-size: 0.78rem; }
 
 .vols { display: grid; gap: 0; }
 .vol { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
@@ -180,7 +180,7 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 .mix-row button.preview { flex: none; }
 .switch { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); }
 .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
-#btn-start { min-height: 64px; font-size: 1.4rem; }
+#btn-start { min-height: 64px; font-size: 1.3rem; }
 
 /* --- Spiel: aufgeschlagene Seite ----------------------------------------- */
 #play { gap: 10px; padding-bottom: max(20px, env(safe-area-inset-bottom)); overflow: clip; } /* Umblättern ragt nicht über den Rand */
@@ -188,37 +188,28 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 .playbar-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 #phase { margin: 0; font-size: 1.75rem; color: var(--accent); }
 #count { font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-#mode-badge { font-size: 0.8rem; color: var(--muted); border: 1px solid var(--line); border-radius: var(--pill); padding: 2px 10px; font-family: var(--book); font-style: italic; }
+#mode-badge { font-size: 0.78rem; color: var(--on-accent); background: var(--accent); padding: 3px 14px; font-weight: 700; letter-spacing: 0.04em;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
 #dots { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-#dots li { flex: 1; max-width: 40px; height: 4px; border-radius: 2px; background: var(--line); }
+#dots li { flex: 1; max-width: 40px; height: 4px; border-radius: var(--pill); background: var(--line); }
 #dots li.done { background: color-mix(in srgb, var(--accent) 55%, var(--bg)); }
-#dots li.now { background: var(--accent); height: 8px; border-radius: 4px; }
+#dots li.now { background: var(--accent); height: 8px; border-radius: var(--pill); }
 
 #dead-strip {
   align-self: flex-start; max-width: 100%; min-height: 44px; padding: 4px 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-  font-size: 1.1rem; background: transparent; border: 1px solid var(--line); border-radius: var(--pill); box-shadow: none;
+  font-size: 1.12rem; background: color-mix(in srgb, var(--panel) 70%, transparent); border: 1px solid var(--line); border-radius: var(--radius-s); box-shadow: none;
 }
-#dead-strip .strip-label { font-size: 0.8rem; color: var(--muted); font-family: var(--book); font-style: italic; }
+#dead-strip .strip-label { font-size: 0.78rem; color: var(--muted); font-family: var(--book); font-style: italic; }
 #dead-strip svg.role { width: 24px; height: 24px; }
 #dead-strip svg.strip-edit { width: 16px; height: 16px; color: var(--muted); }
 #dead-strip svg.dead { color: var(--muted); opacity: 0.35; }
 
+/* Spiel-Bildschirm genau so hoch wie das Display: Weiter bleibt immer sichtbar, nur die Bühne scrollt bei Bedarf */
+#play.active { height: 100vh; height: 100dvh; }
 #play .stage {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px;
-  min-height: 0;
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; gap: 10px;
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
 }
-/* Vignette: Figur im Lichtkreis, wie eine Buchillustration */
-#step-icon {
-  width: clamp(130px, 34vmin, 260px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%;
-  border: 2px solid transparent; transition: border-color 0.3s;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 68%);
-}
-#step-icon svg.figure { width: 66%; height: 66%; fill: currentColor; color: var(--accent); filter: drop-shadow(0 0 18px var(--accent-glow)); }
-body.playing #step-icon { border-color: color-mix(in srgb, var(--accent) 70%, transparent); animation: pulse 1.6s ease-in-out infinite; }
-@keyframes pulse { 50% { border-color: transparent; } }
-#step-label { margin: 0; font-size: clamp(2.4rem, 7.5vmin, 4.6rem); line-height: 1.05; color: var(--text); text-wrap: balance; }
-#step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-style: italic; font-size: 1.12rem; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
-body.optional #step-icon { width: clamp(90px, 22vmin, 170px); border: 2px dashed var(--line); }
 #step-muted { color: var(--danger); font-size: 1rem; display: flex; align-items: center; gap: 6px; }
 #step-muted svg.art { color: var(--danger); }
 
@@ -228,15 +219,14 @@ body.optional #step-icon { width: clamp(90px, 22vmin, 170px); border: 2px dashed
 #cases button svg.art { width: 34px; height: 34px; }
 #cases button small { font-size: 0.78rem; color: var(--muted); }
 #cases button.played { border: 2px solid var(--accent); }
-#cases button.played::after { content: 'gespielt'; font-size: 0.72rem; color: var(--accent); font-variant: small-caps; letter-spacing: 0.06em; }
+#cases button.played::after { content: 'gespielt'; font-size: 0.78rem; color: var(--accent); font-variant: small-caps; letter-spacing: 0.06em; }
 body.optional #btn-repeat, body.optional #btn-skip { visibility: hidden; }
 
-#up-next, #end-recap { color: var(--muted); font-size: clamp(1rem, 2.6vmin, 1.4rem); font-family: var(--book); }
+#up-next, #end-recap { color: var(--muted); font-size: clamp(1rem, 2.6vmin, 1.3rem); font-family: var(--book); }
 #up-next { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
 #up-next svg.art { width: 1.2em; height: 1.2em; }
 #end-recap { line-height: 1.5; text-wrap: pretty; font-style: italic; }
 #end-recap small { font-size: 0.85em; }
-body.ended #step-icon { width: clamp(160px, 42vmin, 320px); }
 
 #first-hint {
   margin: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line);
@@ -251,12 +241,12 @@ body.ended #step-icon { width: clamp(160px, 42vmin, 320px); }
 }
 .tools button svg.art { width: 24px; height: 24px; color: var(--text); opacity: 0.85; }
 .tools button small { font-size: 0.78rem; color: var(--muted); text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
-#btn-next, #btn-again { min-height: 76px; min-width: 0; font-size: 1.7rem; line-height: 1.1; display: flex; align-items: center; justify-content: center; gap: 8px; }
+#btn-next, #btn-again { min-height: 76px; min-width: 0; font-size: 1.75rem; line-height: 1.1; display: flex; align-items: center; justify-content: center; gap: 8px; }
 #btn-next svg.next { width: 26px; height: 26px; }
 
 /* Ablauf-Übersicht: nur auf breiten Bildschirmen, wie ein Inhaltsverzeichnis */
 #round-list { display: none; }
-#round-list h3 { margin: 0 0 6px; font-family: var(--display); font-size: 1.35rem; color: var(--accent); font-weight: 700; }
+#round-list h3 { margin: 0 0 6px; font-family: var(--display); font-size: 1.3rem; color: var(--accent); font-weight: 700; }
 #round-list ol { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 2px; }
 #round-list li { padding: 6px 10px; border-radius: var(--radius-s); border: 1px solid transparent; display: flex; align-items: center; gap: 10px; font-family: var(--book); }
 #round-list li svg.art { width: 22px; height: 22px; }
@@ -270,27 +260,159 @@ body.ended #step-icon { width: clamp(160px, 42vmin, 320px); }
 .seg3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 #event-every-box .note { margin-top: 6px; }
-#events-badge { min-height: 32px; padding: 2px 8px; font-size: 0.85rem; color: var(--accent); }
-#event-panel { width: 100%; max-width: 520px; display: grid; gap: 10px; text-align: left; }
+#events-badge { min-height: 32px; padding: 2px 8px; font-size: 0.9rem; color: var(--accent); }
+#event-panel { width: 100%; max-width: 520px; flex: none; display: grid; gap: 10px; text-align: left; }
 #event-form, #event-done { display: grid; gap: 10px; }
-.event-q { margin: 0; color: var(--text); font-size: 0.95rem; }
+.event-q { margin: 0; color: var(--text); font-size: 1rem; }
 .event-q small, .event-title small { color: var(--muted); font-weight: 400; }
 #event-kind button { min-height: 48px; padding: 8px 6px; font-size: 0.9rem; line-height: 1.15; }
-.event-title { display: grid; gap: 6px; color: var(--text); font-size: 0.95rem; }
+.event-title { display: grid; gap: 6px; color: var(--text); font-size: 1rem; }
 .event-title input {
   font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-s);
   min-height: 48px; padding: 8px 12px;
 }
-#btn-event-done { min-height: 60px; font-size: 1.15rem; font-weight: 700; border-width: 2px; }
+#btn-event-done { min-height: 60px; font-size: 1.12rem; font-weight: 700; border-width: 2px; }
 #event-summary { margin: 0; padding: 12px 14px; border: 2px solid var(--accent); border-radius: var(--radius); color: var(--text); font-weight: 600; text-align: center; }
 #btn-event-edit { justify-self: center; }
 .event-help { color: var(--muted); font-size: 0.9rem; }
 .event-help summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--text); }
 .event-help p { margin: 0 0 6px; line-height: 1.45; }
-body.gate #step-icon { width: clamp(90px, 20vmin, 150px); }
 .events-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .events-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--bg); }
 .events-list li.over span { color: var(--muted); text-decoration: line-through; }
+/* ===== Spielkarten =================================================== */
+/* Karte im Spiel: Vorderseite mit Rahmen, Medaillon und Namensband; Rückseite mit Muster */
+#step-card {
+  --card-h: min(46vh, 110vw, 460px);
+  height: var(--card-h); aspect-ratio: 5 / 7; flex: none; perspective: 1400px;
+}
+.card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.card-face {
+  position: absolute; inset: 0; border-radius: var(--radius-l); overflow: hidden;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.card-front {
+  padding: 12% 8% 10%; justify-content: space-evenly;
+  background:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%),
+    linear-gradient(170deg, color-mix(in srgb, var(--panel) 92%, white 3%), var(--panel));
+  border: 2px solid color-mix(in srgb, var(--accent) 70%, var(--line));
+  box-shadow: inset 0 0 0 5px var(--panel), inset 0 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 18px 40px rgb(0 0 0 / 0.45);
+  transition: box-shadow 0.3s;
+}
+/* Eck-Ornamente */
+.card-front::before, .card-front::after {
+  content: ''; position: absolute; width: 12px; height: 12px; background: var(--accent); opacity: 0.8;
+  transform: rotate(45deg); top: 14px; left: 14px;
+}
+.card-front::after { top: auto; left: auto; bottom: 14px; right: 14px; }
+.card-back {
+  transform: rotateY(180deg);
+  border: 2px solid color-mix(in srgb, var(--accent) 60%, var(--line));
+  background: var(--bg);
+  box-shadow: inset 0 0 0 6px var(--bg), inset 0 0 0 7px color-mix(in srgb, var(--accent) 45%, transparent),
+    inset 0 0 0 14px var(--bg), inset 0 0 0 15px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.card-back svg.art { width: 34%; height: auto; aspect-ratio: 1; }
+
+/* Medaillon mit Figur */
+#step-icon {
+  width: 78%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; flex: none;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+}
+#step-icon svg.figure { width: 70%; height: 70%; fill: currentColor; color: var(--accent); filter: drop-shadow(0 0 16px var(--accent-glow)); }
+/* Namensband */
+#step-label {
+  margin: 0; width: 108%; padding: 0.35em 10% 0.4em; font-size: clamp(1.3rem, calc(var(--card-h) * 0.075), 2.4rem); line-height: 1.05;
+  color: var(--text); text-wrap: balance; text-align: center;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, var(--accent) 6%), var(--bg));
+  border-block: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+}
+/* Läuft ein Sound: der Kartenrand glimmt */
+body.playing #step-card .card-front { animation: glow 1.6s ease-in-out infinite; }
+@keyframes glow {
+  50% { box-shadow: inset 0 0 0 5px var(--panel), inset 0 0 0 6px var(--accent), inset 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent), 0 18px 40px rgb(0 0 0 / 0.45); }
+}
+#step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-style: italic; font-size: 1.12rem; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+.stage-text { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+
+/* Sonderfall- und Ereignis-Schritt: liegende Karte, darunter Fall-Karten bzw. Formular */
+body.optional #step-card, body.gate #step-card { height: auto; aspect-ratio: auto; width: min(100%, 520px); }
+body.optional .card-inner, body.gate .card-inner { height: auto; }
+body.optional .card-front, body.gate .card-front { position: relative; flex-direction: row; padding: 14px 18px; gap: 14px; }
+body.optional .card-front::before, body.gate .card-front::before, body.optional .card-front::after, body.gate .card-front::after { display: none; }
+body.optional #step-icon, body.gate #step-icon { width: 64px; }
+body.optional #step-label, body.gate #step-label { width: auto; flex: 1; font-size: 1.75rem; background: none; border: 0; clip-path: none; padding: 0; text-align: left; }
+body.optional .card-back, body.gate .card-back { display: none; }
+
+/* Spielende: Siegerkarte größer, Rand in der Siegerfarbe */
+body.ended #step-card { --card-h: min(52vh, 120vw, 520px); }
+
+/* Aufdecken: Karte dreht sich von der Rückseite auf die Vorderseite */
+#play .stage.enter .card-inner { animation: flip 0.6s var(--ease-out) both; }
+#play .stage.enter .stage-text { animation: rise 0.4s var(--ease-out) 0.25s both; }
+@keyframes flip { from { transform: rotateY(-180deg) scale(0.92); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+body.optional #play .stage.enter .card-inner, body.gate #play .stage.enter .card-inner { animation: rise 0.35s var(--ease-out) both; }
+
+/* Kapitel-Banner beim Wechsel Nacht/Tag */
+#phase-banner {
+  position: fixed; inset: 28% 0 auto; z-index: 5; display: grid; place-items: center; pointer-events: none; opacity: 0;
+}
+#phase-banner .banner-text {
+  font-family: var(--display); font-weight: 700; font-size: clamp(2.4rem, 7.5vmin, 4.6rem); color: var(--accent);
+  padding: 0.25em 1.4em 0.3em; text-shadow: 0 2px 0 rgb(0 0 0 / 0.6);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg) 92%, black) 18%, color-mix(in srgb, var(--bg) 92%, black) 82%, transparent);
+  border-block: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+#phase-banner.show { animation: banner 1.9s var(--ease-out) both; }
+@keyframes banner {
+  0% { opacity: 0; transform: scale(1.15); }
+  14% { opacity: 1; transform: none; }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+
+/* Rollenwahl als Karten: aufgedeckt = dabei, verdeckt = nicht dabei */
+#roles .checklist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#roles .checklist label {
+  position: relative; flex-direction: column; justify-content: flex-start; text-align: center; gap: 6px;
+  min-height: 132px; padding: 14px 6px 10px; border-radius: var(--radius);
+  border: 2px solid color-mix(in srgb, var(--accent) 65%, var(--line));
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), var(--panel);
+  box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent);
+  transition: transform 0.15s, border-color 0.2s, background 0.2s;
+}
+#roles .checklist input { position: absolute; opacity: 0; pointer-events: none; }
+#roles .checklist label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+#roles .checklist svg.art { width: 46px; height: 46px; }
+#roles .checklist .name { font-weight: 600; }
+#roles .checklist .name small { margin-top: 3px; line-height: 1.2; }
+/* Haken-Siegel oben rechts */
+#roles .checklist label::after {
+  content: ''; position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%231d1505' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat;
+}
+#roles .checklist label:has(input:not(:checked)) {
+  border-color: var(--line); box-shadow: none; color: var(--muted);
+  background: var(--bg); border-style: dashed;
+}
+#roles .checklist label:has(input:not(:checked))::after { background: transparent; border: 2px solid var(--line); }
+#roles .checklist label:has(input:not(:checked)) svg.art { color: var(--muted); opacity: 0.55; }
+#roles .checklist label:has(input:disabled) { cursor: default; }
+#roles .checklist label:active:not(:has(input:disabled)) { transform: scale(0.97); }
+
+/* Tote Rollen im Menü: abgehakt = Karte umgedreht und gestrichen */
+dialog .checklist label:has(input:checked) { border-color: var(--danger); }
+dialog .checklist label:has(input:checked) .name { text-decoration: line-through; color: var(--muted); }
+dialog .checklist label:has(input:checked) svg.art { color: var(--muted); opacity: 0.45; }
+
+/* Fokus für Fernbedienung: deutlich und leicht pulsierend */
+button:focus-visible { box-shadow: 0 0 0 6px var(--accent-glow); }
 
 /* ===== Dorf-Horizont (Scherenschnitt) ================================ */
 #horizon {
@@ -311,12 +433,6 @@ body.day #horizon .windows { opacity: 0.2; }
 body:has(#play.active) #horizon { opacity: 0.7; }
 
 /* ===== Bewegung ====================================================== */
-/* Schrittwechsel: die Seite wird umgeblättert */
-#play .stage.enter { animation: page 0.45s var(--ease-out) both; transform-origin: left center; }
-@keyframes page {
-  from { opacity: 0; transform: perspective(1400px) rotateY(-24deg) translateX(-12px); }
-  60% { opacity: 1; }
-}
 /* Sonnenaufgang: warmes Leuchten vom unteren Rand, sobald der Tag beginnt */
 #play::before {
   content: ''; position: fixed; inset: auto 0 0 0; height: 70vh; z-index: -1; pointer-events: none;
@@ -325,15 +441,14 @@ body:has(#play.active) #horizon { opacity: 0.7; }
 }
 body.day #play::before { opacity: 1; transform: none; }
 /* Spielende: Sieger erscheint größer */
-body.ended #play .stage.enter > #step-icon { animation: reveal 0.7s var(--ease-out) both; }
-@keyframes reveal { from { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   body, button, #play::before, #horizon * { transition: none !important; }
-  body.playing #step-icon { animation: none; }
-  #play .stage.enter { animation: fade 0.2s ease both; }
-  body.ended #play .stage.enter > #step-icon { animation: none; }
+  body.playing #step-card .card-front { animation: none; }
+  #play .stage.enter .card-inner, #play .stage.enter .stage-text { animation: fade 0.2s ease both; }
+  #phase-banner.show { animation: fade-banner 1.4s ease both; }
   @keyframes fade { from { opacity: 0; } }
+  @keyframes fade-banner { 0%, 100% { opacity: 0; } 15%, 75% { opacity: 1; } }
 }
 
 /* ===== Dialoge ======================================================= */
@@ -345,14 +460,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.75); }
 dialog > button { width: 100%; margin-top: 10px; }
 dialog .checklist label { background: var(--bg); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; }
-.dialog-head h2 { margin: 0; font-family: var(--display); font-size: 1.7rem; color: var(--accent); }
+.dialog-head h2 { margin: 0; font-family: var(--display); font-size: 1.75rem; color: var(--accent); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .grid2 button, .seg button { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .grid2 button:not(.primary):not(.danger) { background: var(--bg); }
 .menu-actions { margin-top: 14px; }
-#confirm p { font-size: 1.2rem; margin: 4px 0 16px; line-height: 1.4; }
+#confirm p { font-size: 1.3rem; margin: 4px 0 16px; line-height: 1.4; }
 .help-list { padding-left: 1.2em; line-height: 1.5; }
-.credits { margin-top: 10px; font-size: 0.8rem; }
+.credits { margin-top: 10px; font-size: 0.78rem; }
 .help-list li { margin-bottom: 8px; }
 
 /* ===== Layouts nach Bildschirm ======================================= */
@@ -393,13 +508,21 @@ dialog .checklist label { background: var(--bg); }
   #btn-next, #btn-again { min-height: 84px; }
   #phase { font-size: 1.3rem; }
   .flourish.small { display: none; }
-  #step-icon { width: clamp(70px, 30vh, 150px); }
+  #play .stage { flex-direction: row; gap: 18px; }
+  body.optional #play .stage, body.gate #play .stage { flex-direction: column; }
+  #step-card { --card-h: min(70vh, 270px); }
+  .stage-text { align-items: flex-start; text-align: left; }
+  body.optional .stage-text, body.gate .stage-text { align-items: center; }
+  body.gate #step-icon { width: 44px; }
+  body.gate #step-label { font-size: 1.3rem; }
+  body.gate .card-front { padding: 8px 14px; }
   body:has(#play.active) #horizon { display: none; } /* quer zu wenig Platz: Text bleibt lesbar */
   #horizon { height: clamp(48px, 18.33vw, 30vh); }
   #start { padding-bottom: 64px; }
-  body.optional #step-icon { display: none; }
-  #step-label { font-size: clamp(1.6rem, 10vh, 3rem); }
-  #step-cue, #up-next { font-size: 0.95rem; }
+  body.optional #step-icon { width: 44px; }
+  body.optional #step-label { font-size: 1.3rem; }
+  body.optional .card-front { padding: 8px 14px; }
+  #step-cue, #up-next { font-size: 1rem; }
   #cases { grid-template-columns: repeat(4, 1fr); }
   #cases button { min-height: 44px; padding: 6px; }
 }
@@ -425,9 +548,15 @@ dialog .checklist label { background: var(--bg); }
     grid-template-areas: "bar list" "stage list" "hint list" "ctrl list";
   }
   #play .playbar { grid-area: bar; }
-  #play .stage { grid-area: stage; overflow: hidden; }
-  #step-icon { width: min(30vmin, 26vh, 280px); }
-  body.ended #step-icon { width: min(36vmin, 32vh, 340px); }
+  #play .stage { grid-area: stage; }
+  #play .stage { flex-direction: row; gap: clamp(24px, 4vw, 64px); }
+  body.optional #play .stage, body.gate #play .stage { flex-direction: column; gap: 16px; }
+  #step-card { --card-h: min(56vh, 520px); }
+  body.ended #step-card { --card-h: min(60vh, 580px); }
+  .stage-text { align-items: flex-start; text-align: left; width: auto; max-width: 36ch; }
+  body.optional .stage-text { align-items: center; max-width: none; width: 100%; }
+  body.gate .stage-text { align-items: center; text-align: center; max-width: 520px; width: 100%; }
+  #up-next { justify-content: flex-start; }
   #first-hint { grid-area: hint; }
   #controls, #end-controls { grid-area: ctrl; width: 100%; max-width: 760px; justify-self: center; }
   #round-list {
