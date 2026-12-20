@@ -1,0 +1,79 @@
+// Offline-Cache für den Werwolf-Erzähler: App-Shell + Sounds (stale-while-revalidate).
+// Bei Änderungen an Dateien CACHE hochzählen.
+const CACHE = 'werwolf-v2';
+const SHELL = [
+  './',
+  'index.html',
+  'styles.css',
+  'manifest.webmanifest',
+  'icons/icon.svg',
+  'icons/icon-180.png',
+  'icons/icon-512.png',
+  'js/app.js',
+  'js/audio.js',
+  'js/flow.js',
+  'js/game.js',
+  'js/roles.js',
+];
+const SOUNDS = [
+  'sounds/nacht.mp3',
+  'sounds/dieb.mp3',
+  'sounds/amor.mp3',
+  'sounds/liebende.mp3',
+  'sounds/heiler.mp3',
+  'sounds/seherin.mp3',
+  'sounds/werwolf.mp3',
+  'sounds/hexe.mp3',
+  'sounds/floetenspieler.mp3',
+  'sounds/verzauberte.mp3',
+  'sounds/morgen.mp3',
+  'sounds/opfer.mp3',
+  'sounds/ereignis.mp3',
+  'sounds/hauptmann.mp3',
+  'sounds/abstimmung.mp3',
+  'sounds/jaeger.mp3',
+  'sounds/suendenbock.mp3',
+  'sounds/dorfdepp.mp3',
+  'sounds/alter.mp3',
+  'sounds/sieg-dorf.mp3',
+  'sounds/sieg-werwoelfe.mp3',
+  'sounds/atmo-nacht.mp3',
+  'sounds/atmo-tag.mp3',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(CACHE).then(async (c) => {
+      await c.addAll(SHELL);
+      // Sounds einzeln: Eine fehlende Datei darf die Installation nicht abbrechen.
+      await Promise.all(SOUNDS.map((s) => c.add(s).catch(() => {})));
+    }),
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k.startsWith('werwolf-') && k !== CACHE).map((k) => caches.delete(k))),
+    ),
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  e.respondWith(
+    caches.open(CACHE).then(async (cache) => {
+      const cached = await cache.match(e.request);
+      const fresh = fetch(e.request)
+        .then((res) => {
+          if (res.ok) cache.put(e.request, res.clone());
+          return res;
+        })
+        .catch(() => cached);
+      return cached || fresh;
+    }),
+  );
+});

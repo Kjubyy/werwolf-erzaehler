@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Werwolf-Erzähler</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <section id="start" class="screen active">
+    <h1>🐺 Werwolf-Erzähler</h1>
+    <div id="modes" class="seg">
+      <button data-mode="standard" aria-pressed="true">Standard</button>
+      <button data-mode="neumond" aria-pressed="false">Neumond</button>
+    </div>
+    <h2>Rollen</h2>
+    <ul id="roles" class="checklist"></ul>
+    <label class="vol">🔊 <input id="volume" aria-label="Lautstärke" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
+    <button id="btn-start" class="primary">Spiel starten</button>
+    <button id="btn-resume" class="secondary" hidden>Spiel fortsetzen</button>
+  </section>
+
+  <section id="play" class="screen">
+    <header>
+      <span id="phase"></span>
+      <button id="btn-menu" aria-label="Menü">☰</button>
+    </header>
+    <main>
+      <div id="step-icon"></div>
+      <div id="step-label" aria-live="polite"></div>
+      <div id="step-muted" hidden>🔇 Kein Sound</div>
+      <button id="btn-opt-play" class="secondary" hidden>Sound abspielen</button>
+      <div id="up-next"></div>
+    </main>
+    <footer>
+      <button id="btn-prev" aria-label="Zurück">↩️</button>
+      <button id="btn-repeat" aria-label="Sound wiederholen">🔁</button>
+      <button id="btn-skip" aria-label="Überspringen ohne Sound">⏭️</button>
+      <button id="btn-next" class="primary">▶️ Weiter</button>
+    </footer>
+  </section>
+
+  <dialog id="menu">
+    <h2>Tote Rollen</h2>
+    <ul id="dead-list" class="checklist"></ul>
+    <h2>Sounds</h2>
+    <div id="menu-sounds"></div>
+    <h2>Spiel beenden</h2>
+    <div id="winners"></div>
+    <button id="btn-new" class="secondary">Neues Spiel</button>
+    <button id="btn-close" class="primary">Schließen</button>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

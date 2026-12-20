@@ -1,0 +1,55 @@
+:root {
+  --bg: #0b0d17;
+  --panel: #161a2b;
+  --text: #e8e6f0;
+  --muted: #8b8aa3;
+  --accent: #c9a227;
+  --day-bg: #1d2333;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { transition: background 2s; }
+body.day { background: var(--day-bg); }
+button { font: inherit; color: inherit; border: 0; border-radius: 14px; padding: 14px 18px;
+  background: var(--panel); min-height: 52px; cursor: pointer; }
+button:disabled { opacity: 0.35; }
+button.primary { background: var(--accent); color: #1a1405; font-weight: 700; }
+button.secondary { background: transparent; border: 2px solid var(--muted); }
+
+.screen { display: none; min-height: 100%; padding: max(20px, env(safe-area-inset-top)) 20px
+  max(20px, env(safe-area-inset-bottom)); flex-direction: column; gap: 16px; max-width: 640px; margin: 0 auto; }
+.screen.active { display: flex; }
+
+h1 { margin: 8px 0; font-size: 1.8rem; }
+h2 { margin: 8px 0 0; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg button.on { background: var(--accent); color: #1a1405; font-weight: 700; }
+
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.checklist label { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--panel);
+  border-radius: 12px; font-size: 1.05rem; }
+.checklist input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+.vol { display: flex; align-items: center; gap: 12px; font-size: 1.3rem; }
+.vol input { flex: 1; accent-color: var(--accent); }
+
+#play header { display: flex; justify-content: space-between; align-items: center; }
+#phase { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+#btn-menu { font-size: 1.4rem; padding: 8px 16px; }
+#play main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 12px; }
+#step-icon { font-size: 7rem; line-height: 1; }
+#step-label { font-size: 2.2rem; font-weight: 700; }
+#step-muted, #up-next { color: var(--muted); font-size: 1.1rem; }
+#play footer { display: grid; grid-template-columns: 1fr 1fr 1fr 2fr; gap: 8px; }
+#play footer button { font-size: 1.4rem; min-height: 72px; }
+
+dialog { background: var(--panel); color: var(--text); border: 0; border-radius: 18px; padding: 20px;
+  width: min(92vw, 560px); }
+dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+dialog .checklist label { background: var(--bg); }
+#winners { display: grid; gap: 8px; margin-bottom: 16px; }
+dialog > button { width: 100%; margin-top: 8px; }

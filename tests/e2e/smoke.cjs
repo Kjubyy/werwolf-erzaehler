@@ -1,0 +1,68 @@
+// Browser-Smoke-Test für den Werwolf-Erzähler. Aufruf: node tests/e2e/smoke.cjs <url> [screenshot-ordner]
+// Fehlende Sound-Dateien (404 unter /sounds/) werden ignoriert, alle anderen Konsolenfehler lassen den Test scheitern.
+const { chromium } = require('playwright');
+
+(async () => {
+  const url = process.argv[2] || 'http://localhost:8080/';
+  const out = process.argv[3];
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: out ? 2 : 1 })).newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !(m.location().url || '').includes('/sounds/')) errors.push(m.text());
+  });
+  const text = (sel) => page.textContent(sel).then((t) => t.trim());
+  const expect = (actual, wanted, what) => { if (actual !== wanted) throw new Error(`${what}: "${actual}" statt "${wanted}"`); };
+
+  await page.goto(url);
+  await page.click('#modes button[data-mode="neumond"]');
+  const roleCount = await page.locator('#roles li').count();
+  expect(roleCount, 13, 'Rollen im Neumond-Modus');
+  if (out) await page.screenshot({ path: `${out}/start.png` });
+
+  await page.click('#btn-start');
+  expect(await text('#phase'), 'Nacht 1', 'Phase');
+  expect(await text('#step-label'), 'Nacht beginnt', 'Schritt');
+  expect(await text('#up-next'), 'Als Nächstes: 🃏 Dieb', 'Vorschau');
+
+  // Nacht 1 Neumond hat 10 Schritte → 10× Weiter = Morgen
+  for (let i = 0; i < 10; i++) await page.click('#btn-next');
+  expect(await text('#phase'), 'Tag 1', 'Phase nach der Nacht');
+  expect(await text('#step-label'), 'Morgen', 'Schritt nach der Nacht');
+  if (!(await page.evaluate(() => document.body.classList.contains('day')))) throw new Error('Tag-Klasse fehlt am Morgen');
+  if (out) await page.screenshot({ path: `${out}/tag.png` });
+
+  await page.click('#btn-prev');
+  expect(await text('#step-label'), 'Verzauberte', 'Zurück');
+
+  // Neu laden → Spiel fortsetzen
+  await page.reload();
+  if (await page.isHidden('#btn-resume')) throw new Error('"Spiel fortsetzen" fehlt nach Neuladen');
+  await page.click('#btn-resume');
+  expect(await text('#step-label'), 'Verzauberte', 'Fortgesetzter Schritt');
+
+  // Seherin als tot markieren, Spiel beenden
+  await page.click('#btn-menu');
+  // Sound-Buttons im Menü (Neumond, alle Rollen)
+  const sounds = page.locator('#menu-sounds');
+  if ((await sounds.locator('button:has-text("Jäger schießt")').count()) !== 1) throw new Error('Menü-Button "Jäger schießt" fehlt');
+  if ((await sounds.locator('button:has-text("Der Alte")').count()) !== 1) throw new Error('Menü-Button "Der Alte" fehlt');
+  const labelBefore = await text('#step-label');
+  await sounds.locator('button:has-text("Der Alte")').click();
+  if (!(await page.isVisible('#menu'))) throw new Error('Menü schließt nach Sound-Button');
+  expect(await text('#step-label'), labelBefore, 'Schritt nach Menü-Sound');
+  await page.check('#dead-list input[value="seherin"]');
+  await page.click('#winners button:has-text("Dorf gewinnt")');
+  expect(await text('#phase'), 'Spielende', 'Spielende');
+  expect(await text('#step-label'), 'Dorf gewinnt', 'Sieger');
+
+  // Beschädigter Spielstand wird verworfen
+  await page.evaluate(() => localStorage.setItem('werwolf-game', '{"mode":"neumond","roles":[],"dead":[],"round":1,"index":99,"ended":null}'));
+  await page.reload();
+  if (await page.isVisible('#btn-resume')) throw new Error('Beschädigter Spielstand wurde nicht verworfen');
+
+  await browser.close();
+  if (errors.length) throw new Error(`Konsolenfehler:\n${errors.join('\n')}`);
+  console.log('werwolf smoke ok');
+})().catch((e) => { console.error(e); process.exit(1); });
