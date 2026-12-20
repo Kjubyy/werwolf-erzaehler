@@ -33,8 +33,12 @@
       <button data-mode="neumond" aria-pressed="false">Mit Neumond</button>
     </div>
 
+    <div class="vols">
     <label class="vol"><span aria-hidden="true">🔊</span> <span class="vol-text">Lautstärke</span>
       <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
+    <label class="vol"><span aria-hidden="true">🌲</span> <span class="vol-text">Atmosphäre</span>
+      <input id="atmo-volume" type="range" min="0" max="1" step="0.05" value="0.7" /></label>
+    </div>
 
     <button id="btn-start" class="primary">Spiel starten</button>
     </div>
@@ -100,8 +104,12 @@
     <ul id="dead-list" class="checklist"></ul>
     <h3 id="menu-sounds-title">Sonder-Sounds</h3>
     <div id="menu-sounds" class="grid2"></div>
+    <div class="vols">
     <label class="vol"><span aria-hidden="true">🔊</span> <span class="vol-text">Lautstärke</span>
       <input id="menu-volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
+    <label class="vol"><span aria-hidden="true">🌲</span> <span class="vol-text">Atmosphäre</span>
+      <input id="menu-atmo-volume" type="range" min="0" max="1" step="0.05" value="0.7" /></label>
+    </div>
     <button id="btn-help" class="quiet">So funktioniert's</button>
     <button id="btn-close" class="primary">Zurück zum Spiel</button>
 

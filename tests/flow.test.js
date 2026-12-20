@@ -73,7 +73,7 @@ test('Sieger: Flötenspieler nur im Neumond-Modus', () => {
 
 test('SOUND_NAMES enthält alle Schritt-, Sieg- und Atmo-Sounds, ohne Duplikate', () => {
   const steps = buildRound({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] });
-  for (const s of steps) assert.ok(SOUND_NAMES.includes(s.sound), s.sound);
+  for (const s of steps) for (const n of [s.sound].flat()) assert.ok(SOUND_NAMES.includes(n), n);
   for (const n of ['ereignis', 'sieg-dorf', 'sieg-werwoelfe', 'atmo-nacht', 'atmo-tag']) assert.ok(SOUND_NAMES.includes(n), n);
   assert.equal(new Set(SOUND_NAMES).size, SOUND_NAMES.length);
 });

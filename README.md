@@ -31,6 +31,14 @@ Tipp: Für mehr Lautstärke das Handy mit einer **Bluetooth-Box** koppeln.
 ## Sounds
 Alle Sounds stehen unter **CC0** (gemeinfrei). Quelle und Nachweis je Datei: [`sounds/LICENSES.md`](sounds/LICENSES.md)
 
+Klang-Ebenen:
+- **Rollen-Sounds** je Schritt; der Jäger hat zwei Varianten (Gewehr oder Bogen), zufällig gewählt
+- **Atmo-Schleife** je Phase (Nacht: Grillen und Wind · Tag: Vögel)
+- **Atmo-Ereignisse:** zufällig verstreute, leise Einzelklänge (Eule, ferner Wolf, Hund, Donner · Hahn, Kuh, Pferd, Krähe)
+- **Spannungs-Betten** unter einzelnen Schritten (Werwölfe: Bordun mit Herzschlag · Diskussion: Dorfgemurmel)
+- **Ducking:** Atmo wird leiser, solange ein Rollen-Sound läuft; eigener Regler „Atmosphäre“
+- Gemischt mit [`tools/mix-sounds.py`](tools/mix-sounds.py) (ffmpeg + numpy, teils eigene Synthese)
+
 ## Schrift
 *Grenze Gotisch* (Omnibus-Type), lokal eingebunden, Lizenz: SIL Open Font License 1.1 ([`fonts/OFL.txt`](fonts/OFL.txt))
 

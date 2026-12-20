@@ -91,8 +91,9 @@ body:has(#start.active) { background: radial-gradient(90vmax 45vmax at 85% -10%,
 .checklist .name { min-width: 0; hyphens: auto; overflow-wrap: break-word; line-height: 1.2; }
 .checklist .name small { display: block; color: var(--muted); font-size: 0.8rem; }
 
-.vol { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
-.vol-text { color: var(--muted); }
+.vols { display: grid; gap: 0; }
+.vol { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
+.vol-text { color: var(--muted); min-width: 6.5em; }
 .vol input { flex: 1; min-height: 44px; accent-color: var(--accent); }
 #btn-start { min-height: 64px; font-size: 1.15rem; }
 
@@ -160,7 +161,7 @@ body.optional #step-icon { opacity: 0.6; border-style: dashed; border-color: var
 /* Start auf dem Handy: Rollen vor Lautstärke und Start-Knopf */
 .start-side, .start-roles { display: contents; }
 .start-roles { order: 1; }
-.start-side .vol { order: 2; }
+.start-side .vols { order: 2; }
 #btn-start { order: 3; }
 
 /* Tablet hochkant: mehr Spalten, etwas breiter */

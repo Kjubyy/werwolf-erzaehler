@@ -34,14 +34,36 @@ const WINNERS = [
   { id: 'floete', label: 'Flötenspieler gewinnt', icon: '🎶', sound: 'floetenspieler', neumond: true },
 ];
 
-export const SOUND_NAMES = [
+// Schritte mit mehreren Sound-Varianten (eine wird zufällig gewählt).
+export const VARIANTS = {
+  jaeger: ['jaeger', 'jaeger-2'], // Gewehrschuss oder Bogen
+};
+
+// Spannungs-Betten: leise Schleifen, die während eines Schritts über der Atmo liegen.
+export const BEDS = {
+  werwolf: 'bett-wolf',
+  abstimmung: 'bett-dorf',
+};
+
+// Zufällige Einzel-Ereignisse je Phase, damit die Atmo nicht nach Schleife klingt.
+export const AMBIENT_EVENTS = {
+  night: ['ev-eule-1', 'ev-eule-2', 'ev-wolf-fern', 'ev-hund-fern', 'ev-wind', 'ev-donner'],
+  day: ['ev-kraehe', 'ev-huhn', 'ev-kuh', 'ev-pferd', 'ev-hahn-fern', 'ev-hund-fern'],
+};
+
+export const soundFor = (id) => VARIANTS[id] ?? id;
+
+export const SOUND_NAMES = [...new Set([
   ...NIGHT.map((d) => d.id),
   ...DAY.map((d) => d.id),
+  ...Object.values(VARIANTS).flat(),
+  ...Object.values(BEDS),
+  ...Object.values(AMBIENT_EVENTS).flat(),
   'sieg-dorf',
   'sieg-werwoelfe',
   'atmo-nacht',
   'atmo-tag',
-];
+])];
 
 function context({ mode, roles = [], round = 1, dead = [] }) {
   const allowed = new Set(rolesForMode(mode).map((r) => r.id));
@@ -52,7 +74,7 @@ function context({ mode, roles = [], round = 1, dead = [] }) {
 function pick(defs, phase, c) {
   return defs
     .filter((d) => d.when(c))
-    .map(({ id, label, icon, optional, hint }) => ({ id, label, icon, phase, optional: !!optional, hint: hint ?? '', sound: id }));
+    .map(({ id, label, icon, optional, hint }) => ({ id, label, icon, phase, optional: !!optional, hint: hint ?? '', sound: soundFor(id), bed: BEDS[id] ?? null }));
 }
 
 export function buildRound(cfg) {
