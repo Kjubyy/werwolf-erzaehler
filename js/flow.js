@@ -19,7 +19,7 @@ const DAY = [
   { id: 'morgen', label: 'Morgen', icon: '🌅', when: () => true },
   { id: 'opfer', label: 'Opfer verkünden', icon: '💀', when: () => true },
   { id: 'ereignis', label: 'Ereignis ziehen', icon: '🌑', when: (c) => c.neumond && c.round >= 2 },
-  { id: 'hauptmann', label: 'Hauptmann-Wahl', icon: '🎖️', when: (c) => c.round === 1 && c.has('hauptmann') },
+  { id: 'hauptmann', label: 'Bürgermeister-Wahl', icon: '🎩', when: (c) => c.round === 1 && c.has('hauptmann') },
   { id: 'abstimmung', label: 'Diskussion & Abstimmung', icon: '⚖️', when: () => true },
   { id: 'jaeger', label: 'Jäger schießt', icon: '🏹', optional: true, hint: 'Nur falls der Jäger gestorben ist', when: (c) => c.alive('jaeger') },
   { id: 'suendenbock', label: 'Sündenbock', icon: '🐐', optional: true, hint: 'Nur bei Stimmengleichstand', when: (c) => c.alive('suendenbock') },

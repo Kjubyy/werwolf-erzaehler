@@ -47,7 +47,7 @@ test('Tag 1 Standard', () => {
     ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'jaeger']);
 });
 
-test('Neumond: Ereignis erst ab Tag 2, Hauptmann nur Tag 1', () => {
+test('Neumond: Ereignis erst ab Tag 2, Bürgermeister nur Tag 1', () => {
   assert.deepEqual(day({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] }),
     ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'jaeger', 'suendenbock', 'dorfdepp', 'alter']);
   assert.deepEqual(day({ mode: 'neumond', roles: all('neumond'), round: 2, dead: [] }),
