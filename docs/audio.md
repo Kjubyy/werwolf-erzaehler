@@ -1,0 +1,36 @@
+# Phase 3: Audio
+
+## 1. Prüfung der Sounds (vorher)
+
+Gemessen mit `ffmpeg ebur128` (integrierte Lautheit, True Peak) und Länge.
+
+| Befund | Sounds | Maßnahme |
+|---|---|---|
+| **Zu kurz / keine eigene Identität** | `alter` (0,7 s, nur Knarren), `heiler` (1,3 s Glockenspiel) | neu gemischt, 6–6,5 s |
+| **Geteilter Klang** | `ereignis` = derselbe Wind wie `nacht`; `verzauberte` = dasselbe Funkeln wie `hexe` | neu, eigener Klang |
+| **Passt nicht zur Stimmung** | `floetenspieler` (elektronische Flöte), `dorfdepp` (Partytröte) | Holzflöte, Narrenschellen + Horn |
+| **Hart abgeschnitten** | `floetenspieler` (Ende bei −44 dB) | neu mit Ausklang |
+| **Zu laut** | `werwolf` −14,2, `suendenbock` −14,7, `abstimmung` −15,1 LUFS | auf ca. −16,5 LUFS |
+| **Zu leise** | `morgen` −17,6, `opfer` −17,7 LUFS | auf ca. −16,5 LUFS |
+| **Spitzen fast an 0 dB** | `ev-wind` −0,3, `ev-donner` −1,3 dBTP | auf ≤ −3 dBTP |
+
+Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist bewusst leiser (−20 LUFS, frühere Entscheidung). Alle neuen Sounds stammen aus eigener Synthese (`tools/mix-sounds.py`, CC0), Nachweise stehen in `sounds/LICENSES.md`.
+
+## 2. Audio-Engine (`js/audio.js`)
+
+| Anforderung | Umsetzung |
+|---|---|
+| 4 getrennte Regler | Ebenen **Rollen** (`fx`), **Atmosphäre** (`atmo`), **Spannung** (`bed`), **Umgebung** (`ev`), jeweils mit eigenem Gain; dazu Gesamt-Lautstärke |
+| Ducking | Atmosphäre, Spannung und Umgebung werden auf 35 % abgesenkt, solange ein Rollen-Sound läuft |
+| Überblendungen | Schleifen 2 s; Rollen-Sound wird bei Weiter/Zurück in 0,25 s ausgeblendet statt abgeschnitten; Regler mit kurzer Rampe (kein Knacken) |
+| Zufällige Ereignisse mit Abklingzeit | `pickEvent`: dasselbe Ereignis frühestens nach 60 s; keins in den ersten 4 s nach einem Rollen-Sound; nie über einem Rollen-Sound oder einer Probe |
+| Phasen-Atmosphäre | Nacht: Grillen/Wind + Eule, Wolf, Donner …; Tag: Vögel + Hahn, Kuh, Pferd … |
+| Keine konkurrierenden Sounds | immer nur ein Rollen-Sound; eine Probe stoppt beim nächsten Rollen-Sound |
+| Mobil entsperren | stiller Puffer in der ersten Geste (iOS), `resume()` bei jeder Berührung und beim Zurückkehren in die App |
+| Probehören | Menü → *Klang-Mischung*: je Ebene ein Pfeil-Knopf, passend zur aktuellen Phase |
+| Gespeichert | Pegel aller Ebenen in `werwolf-setup.levels`; ältere Spielstände übernehmen den alten Atmosphäre-Wert |
+
+## 3. Offen
+
+- **Synchronisation mit Übergängen** (Nacht/Tag-Effekte): kommt mit den VFX in Phase 5. Die Engine meldet Start und Ende eines Rollen-Sounds schon über `onPlaying`.
+- Die neuen Sounds sind **nicht auf echten Lautsprechern gegengehört**, sondern nur gemessen (Lautheit, Spitzen, Spektrum).

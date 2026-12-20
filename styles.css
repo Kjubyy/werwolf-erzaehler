@@ -168,6 +168,16 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 .vol svg.art { color: var(--muted); width: 22px; height: 22px; }
 .vol-text { color: var(--muted); min-width: 6.5em; }
 .vol input { flex: 1; min-height: 44px; accent-color: var(--accent); }
+/* Klang-Mischung im Menü: Ebene | Regler | Probe */
+.mixer { margin: 4px 0 8px; }
+.mixer summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); }
+.mixer[open] summary { color: var(--text); }
+.mixer .note { margin: 0 0 4px; }
+.mix-row { gap: 8px; }
+.vol-label { display: flex; align-items: center; gap: 10px; }
+.mix-row .vol-text { min-width: 0; width: 6.6em; }
+.mix-row input { min-width: 0; }
+.mix-row button.preview { flex: none; }
 .switch { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); }
 .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
 #btn-start { min-height: 64px; font-size: 1.4rem; }

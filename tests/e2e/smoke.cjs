@@ -58,6 +58,15 @@ const { chromium } = require('playwright');
   await sounds.locator('button:has-text("Der Alte")').click();
   if (!(await page.isVisible('#menu'))) throw new Error('Menü schließt nach Sound-Button');
   expect(await text('#step-label'), labelBefore, 'Schritt nach Menü-Sound');
+  // Klang-Mischung: vier Regler mit Probe, Werte bleiben gespeichert
+  await page.click('.mixer summary');
+  if ((await page.locator('.mixer [data-level]').count()) !== 4) throw new Error('Klang-Mischung: nicht 4 Regler');
+  await page.fill('#menu-level-bed', '0.3');
+  await page.locator('#menu-level-bed').dispatchEvent('input');
+  for (const k of ['fx', 'atmo', 'bed', 'ev']) await page.click(`[data-preview="${k}"]`);
+  if (!(await page.isVisible('#menu'))) throw new Error('Menü schließt nach Probehören');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('werwolf-setup')).levels);
+  if (saved?.bed !== 0.3) throw new Error(`Pegel Spannung nicht gespeichert: ${JSON.stringify(saved)}`);
   await page.check('#dead-list input[value="seherin"]');
   // Spielende im eigenen Dialog, mit Bestätigung; Abbrechen lässt das Spiel laufen
   await page.click('#btn-end-open');

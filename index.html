@@ -193,9 +193,23 @@
     <div class="vols">
     <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-volume"/></svg> <span class="vol-text">Lautstärke</span>
       <input id="menu-volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
-    <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-atmo"/></svg> <span class="vol-text">Atmosphäre</span>
-      <input id="menu-atmo-volume" type="range" min="0" max="1" step="0.05" value="0.7" /></label>
     </div>
+    <details class="mixer">
+      <summary>Klang-Mischung</summary>
+      <p class="note">Jede Ebene einzeln einstellen. Der Pfeil spielt eine kurze Probe.</p>
+      <div class="vol mix-row"><label class="vol-label" for="menu-level-fx"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#seherin"/></svg> <span class="vol-text">Rollen</span></label>
+        <input id="menu-level-fx" data-level="fx" type="range" min="0" max="1" step="0.05" value="1" />
+        <button class="icon preview" data-preview="fx" aria-label="Probehören: Rollen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button></div>
+      <div class="vol mix-row"><label class="vol-label" for="menu-level-atmo"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-atmo"/></svg> <span class="vol-text">Atmosphäre</span></label>
+        <input id="menu-level-atmo" data-level="atmo" type="range" min="0" max="1" step="0.05" value="0.7" />
+        <button class="icon preview" data-preview="atmo" aria-label="Probehören: Atmosphäre"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button></div>
+      <div class="vol mix-row"><label class="vol-label" for="menu-level-bed"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#werwolf"/></svg> <span class="vol-text">Spannung</span></label>
+        <input id="menu-level-bed" data-level="bed" type="range" min="0" max="1" step="0.05" value="0.7" />
+        <button class="icon preview" data-preview="bed" aria-label="Probehören: Spannung"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button></div>
+      <div class="vol mix-row"><label class="vol-label" for="menu-level-ev"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#dorf"/></svg> <span class="vol-text">Umgebung</span></label>
+        <input id="menu-level-ev" data-level="ev" type="range" min="0" max="1" step="0.05" value="0.7" />
+        <button class="icon preview" data-preview="ev" aria-label="Probehören: Umgebung"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button></div>
+    </details>
     <label class="switch"><input id="cues-toggle" type="checkbox" checked /> Erzähler-Tipps unter jedem Schritt</label>
     <button class="quiet" data-help>So funktioniert's</button>
     <div class="grid2 menu-actions">

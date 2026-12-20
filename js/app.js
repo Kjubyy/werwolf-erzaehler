@@ -6,7 +6,7 @@ import {
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
   canNext, confirmEvent, endEvent, eventList,
 } from './game.js';
-import { SoundBoard } from './audio.js';
+import { SoundBoard, LEVELS, DEFAULT_LEVELS } from './audio.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
@@ -55,13 +55,17 @@ function loadSetup() {
       mode: s.mode === 'neumond' ? 'neumond' : 'standard',
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
       atmo: typeof s.atmo === 'number' && s.atmo >= 0 && s.atmo <= 1 ? s.atmo : 0.7,
+      levels: Object.fromEntries(LEVELS.map((k) => {
+        const v = s.levels?.[k] ?? (k === 'atmo' ? s.atmo : undefined);
+        return [k, typeof v === 'number' && v >= 0 && v <= 1 ? v : DEFAULT_LEVELS[k]];
+      })),
     };
-  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7 }; }
+  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, levels: { ...DEFAULT_LEVELS } }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, cues: showCues, eventEvery, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, cues: showCues, eventEvery, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -86,6 +90,8 @@ function releaseAwake() {
   try { wakeLock?.release?.().catch?.(() => {}); } catch { /* bereits freigegeben */ }
   wakeLock = null;
 }
+// Mobile Browser setzen den Ton nach Unterbrechungen aus; jede Berührung stößt ihn wieder an.
+document.addEventListener('pointerdown', () => audio.resume(), { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   audio.resume();
@@ -613,14 +619,34 @@ $('cues-toggle').addEventListener('change', (e) => {
   if (game) render(false);
 });
 
-function setAtmoVolume(v) {
-  audio.setAtmoVolume(v);
-  $('atmo-volume').value = v;
-  $('menu-atmo-volume').value = v;
+// Klang-Mischung: vier Ebenen mit eigenem Regler; „Atmosphäre“ gibt es auch auf dem Start-Bildschirm.
+function setLevel(kind, v) {
+  audio.setLevel(kind, v);
+  const ids = [`menu-level-${kind}`, ...(kind === 'atmo' ? ['atmo-volume'] : [])];
+  for (const id of ids) {
+    $(id).value = v;
+    $(id).setAttribute('aria-valuetext', `${Math.round(v * 100)} Prozent`);
+  }
   saveSetup();
 }
-$('atmo-volume').addEventListener('input', (e) => setAtmoVolume(Number(e.target.value)));
-$('menu-atmo-volume').addEventListener('input', (e) => setAtmoVolume(Number(e.target.value)));
+$('atmo-volume').addEventListener('input', (e) => setLevel('atmo', Number(e.target.value)));
+document.querySelectorAll('[data-level]').forEach((el) =>
+  el.addEventListener('input', (e) => setLevel(el.dataset.level, Number(e.target.value))));
+
+// Probe je Ebene: passend zur aktuellen Phase, sonst ein typischer Klang.
+function previewSound(kind) {
+  const step = game && !game.ended ? currentStep(game) : null;
+  const phase = step?.phase ?? 'night';
+  if (kind === 'fx') return step && !step.optional ? step.sound : 'seherin';
+  if (kind === 'atmo') return phase === 'night' ? 'atmo-nacht' : 'atmo-tag';
+  if (kind === 'bed') return step?.bed ?? (phase === 'night' ? 'bett-wolf' : 'bett-dorf');
+  return AMBIENT_EVENTS[phase];
+}
+document.querySelectorAll('[data-preview]').forEach((b) =>
+  b.addEventListener('click', async () => {
+    try { await audio.unlock(); } catch { return; }
+    audio.preview(b.dataset.preview, previewSound(b.dataset.preview));
+  }));
 
 $('btn-start').addEventListener('click', async () => {
   if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
@@ -734,7 +760,7 @@ const setup = loadSetup();
 setMode(setup.mode);
 setEventEvery(eventEvery);
 setVolume(setup.volume);
-setAtmoVolume(setup.atmo);
+for (const k of LEVELS) setLevel(k, setup.levels[k]);
 game = loadGame();
 renderStart();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

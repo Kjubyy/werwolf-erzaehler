@@ -8,7 +8,7 @@ import subprocess, sys, os
 import numpy as np
 
 SR = 44100
-RAW = os.path.join(os.path.dirname(__file__), 'raw')
+RAW = os.environ.get('RAW') or os.path.join(os.path.dirname(__file__), 'raw')
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), 'out')
 os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(7)
@@ -422,7 +422,152 @@ def events():
         write(k, fade(a, 0.01, 0.5), lufs=-22, mono=True, br='64k', tp=-3)
 
 
-ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events]
+# ---------- Neumond (Phase 3): eigene Synthese, nur bestehende CC0-Sounds als Rohmaterial ----------
+
+def flute(freq, dur, vib=5.2, breath=0.04):
+    """Holzflöte: fast reiner Sinus mit leisen Obertönen, Anblas-Rauschen, verzögertes Vibrato."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    v = 1 + 0.006 * np.sin(2 * np.pi * vib * t) * np.clip((t - 0.25) / 0.4, 0, 1)
+    ph = 2 * np.pi * np.cumsum(freq * v) / SR
+    sig = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.06 * np.sin(3 * ph)
+    noise = rng.standard_normal(n)
+    nb = lp(lp(np.stack([noise, noise], 1).astype(np.float32), freq * 2.5), freq * 2.5)[:, 0]
+    nb = hp(np.stack([nb, nb], 1).astype(np.float32), freq * 0.8)[:, 0]
+    chiff = np.exp(-t / 0.04)
+    sig = sig + nb / (np.abs(nb).max() + 1e-9) * (breath + 0.25 * chiff)
+    env = np.clip(t / 0.07, 0, 1) * np.clip((dur - t) / 0.12, 0, 1)
+    s = np.stack([sig, sig], 1) * env[:, None]
+    return (s / (np.abs(s).max() + 1e-9)).astype(np.float32)
+
+
+def bell(freq, dur=0.6):
+    """Kleines Schellenglöckchen: hohe, unharmonische Teiltöne, kurzer Ausklang."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    sig = sum(a * np.sin(2 * np.pi * freq * m * t) * np.exp(-t / d) for m, a, d in [(1, 1, 0.18), (2.4, 0.5, 0.1), (4.1, 0.3, 0.05), (6.3, 0.15, 0.03)])
+    s = np.stack([sig, sig], 1) * np.clip(t / 0.002, 0, 1)[:, None]
+    return (s / np.abs(s).max()).astype(np.float32)
+
+
+def glide(f0, f1, dur, vib=6.0):
+    """Horn mit Tonhöhen-Rutsch (für das „Wah-wah“ des Dorfdeppen)."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = np.geomspace(f0, f1, n) * (1 + 0.012 * np.sin(2 * np.pi * vib * t))
+    ph = np.cumsum(f) / SR
+    saw = 2 * (ph % 1) - 1 + 0.4 * (2 * ((ph * 1.003) % 1) - 1)
+    env = np.clip(t / 0.04, 0, 1) * np.clip((dur - t) / 0.12, 0, 1)
+    s = np.stack([saw, saw], 1) * env[:, None]
+    s = lp(s.astype(np.float32), 1400)
+    return (s / (np.abs(s).max() + 1e-9)).astype(np.float32)
+
+
+def tick(dur=0.09, hz=2500):
+    """Uhr-Ticken: kurzes, gefiltertes Holzklicken."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    s = rng.standard_normal((n, 2)) * np.exp(-t / 0.008)[:, None]
+    s = lp(hp(s.astype(np.float32), hz * 0.5), hz)
+    return (s / np.abs(s).max()).astype(np.float32)
+
+
+def drum(freq=55, dur=1.6):
+    """Tiefe Pauke: Sinus mit Tonhöhen-Abfall und Fell-Rauschen."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = freq * (1 + 0.6 * np.exp(-t / 0.05))
+    sig = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.5)
+    sig += 0.3 * rng.standard_normal(n) * np.exp(-t / 0.03)
+    s = lp(np.stack([sig, sig], 1).astype(np.float32), 900)
+    return (s / np.abs(s).max()).astype(np.float32)
+
+
+def reverse(a):
+    return a[::-1].copy()
+
+
+def alter():
+    """Der Alte: Schaukelstuhl knarrt, Standuhr tickt, tiefer, warmer Bordun (der Alte überlebt den ersten Angriff)."""
+    m = Mix(6.5)
+    m.add(pad([note(38), note(45), note(50)], 6.3, 500), 0, -9)
+    creak = load('alter.mp3')
+    m.add(creak, 0.4, -6, -0.4)
+    m.add(load('alter.mp3', rate=0.9), 2.4, -8, 0.3)
+    for i in range(8):
+        m.add(tick(hz=2800 if i % 2 else 2100), 0.6 + i * 0.62, -14, 0.15 if i % 2 else -0.15)
+    m.add(glass(note(62), 3.5), 4.2, -20, 0.2)  # Uhrschlag, sanft
+    m.buf = reverb(m.buf, 1.8, 0.25)[: len(m.buf)]
+    m.render('alter', fout=1.5, lufs=-16.5)
+
+
+def heiler():
+    """Heiler: warmes Dur-Arpeggio auf Klangschalen, weicher Akkord, das alte Glockenspiel als Funkeln."""
+    m = Mix(6)
+    m.add(pad([note(53), note(57), note(60), note(65)], 5.8, 1400), 0, -10)
+    for i, n in enumerate([65, 69, 72, 77]):
+        m.add(glass(note(n), 3.0), 0.3 + i * 0.45, -9, -0.5 + i * 0.33)
+    m.add(load('heiler.mp3'), 2.6, -12, 0.2)
+    m.add(noise_swell(3.0, 5000, 0.3), 1.6, -30)
+    m.buf = reverb(m.buf, 2.6, 0.35)[: len(m.buf)]
+    m.render('heiler', fout=1.8, lufs=-16.5)
+
+
+def floetenspieler():
+    """Flötenspieler: hypnotische Holzflöten-Melodie in d-phrygisch über einem leisen Bordun."""
+    m = Mix(7)
+    m.add(pad([note(38), note(45)], 6.8, 400, trem=0.8), 0, -12)
+    mel = [(62, 0.5), (63, 0.5), (65, 0.9), (63, 0.4), (62, 0.4), (60, 0.4), (62, 1.3), (69, 0.45), (67, 0.45), (65, 0.45), (63, 0.4), (62, 1.6)]
+    t = 0.3
+    for n, d in mel:
+        m.add(flute(note(n + 12), d * 1.05), t, -4, -0.1)
+        t += d * 0.92
+    m.buf = reverb(m.buf, 2.4, 0.35)[: len(m.buf)]
+    m.render('floetenspieler', fout=1.6, lufs=-16.5)
+
+
+def verzauberte():
+    """Verzauberte: das Flötenmotiv fern als Echo, rückwärts anschwellendes Funkeln, Glas-Akkord."""
+    m = Mix(6)
+    m.add(reverse(fade(load('verzauberte.mp3'), 0.01, 0.4)), 0, -8)
+    t = 1.0
+    for n, d in [(74, 0.45), (75, 0.45), (77, 0.8), (74, 1.2)]:
+        m.add(distant(flute(note(n + 12), d), 3000, 0.6), t, -10, 0.4)
+        t += d * 0.9
+    for i, n in enumerate([62, 65, 69]):
+        m.add(glass(note(n + 12), 3.2), 2.2 + i * 0.12, -14, -0.4 + i * 0.4)
+    m.add(pad([note(50), note(53), note(57)], 5.6, 900, trem=0.5), 0.2, -14)
+    m.buf = reverb(m.buf, 3.0, 0.4)[: len(m.buf)]
+    m.render('verzauberte', fout=1.6, lufs=-16.5)
+
+
+def dorfdepp():
+    """Dorfdepp: Narrenschellen und ein mittelalterliches Horn, das traurig nach unten rutscht."""
+    m = Mix(4.2)
+    for i in range(7):
+        m.add(bell(2300 + 180 * (i % 3), 0.5), 0.05 + i * 0.09, -10, -0.5 + (i % 3) * 0.5)
+    m.add(glide(note(58), note(57), 0.45), 0.9, -4)
+    m.add(glide(note(57), note(56), 0.45), 1.45, -4)
+    m.add(glide(note(56), note(49), 1.3), 2.0, -3)
+    for i in range(3):
+        m.add(bell(2100 + 200 * i, 0.4), 3.4 + i * 0.12, -16, 0.4)
+    m.buf = reverb(m.buf, 1.2, 0.2)[: len(m.buf)]
+    m.render('dorfdepp', fout=0.6, lufs=-16.5)
+
+
+def ereignis():
+    """Ereignis: Karte wird umgedreht (Rauschen), Paukenschlag, geheimnisvoller verminderter Akkord."""
+    m = Mix(5.5)
+    m.add(fade(hp(noise_swell(0.35, 6000), 1500), 0.01, 0.05), 0.15, -12, 0.2)
+    m.add(drum(49, 2.0), 0.45, -3)
+    m.add(pad([note(47), note(50), note(53), note(56)], 4.8, 1000, trem=0.4), 0.5, -9)
+    for i, n in enumerate([71, 74, 77]):
+        m.add(glass(note(n), 2.6), 0.9 + i * 0.35, -16, -0.4 + i * 0.4)
+    m.buf = reverb(m.buf, 2.4, 0.35)[: len(m.buf)]
+    m.render('ereignis', fout=1.4, lufs=-16.5)
+
+
+ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events, alter, heiler, floetenspieler, verzauberte, dorfdepp, ereignis]
 
 if __name__ == '__main__':
     pick = set(sys.argv[2:])
