@@ -255,6 +255,33 @@ body.ended #step-icon { width: clamp(160px, 42vmin, 320px); }
 #round-list li.opt { font-style: italic; }
 #round-list li.now { border-color: var(--accent); color: var(--text); font-weight: 700; font-style: normal; }
 
+
+/* --- Ereigniskarte (Neumond) --------------------------------------------- */
+.seg3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+#event-every-box .note { margin-top: 6px; }
+#events-badge { min-height: 32px; padding: 2px 8px; font-size: 0.85rem; color: var(--accent); }
+#event-panel { width: 100%; max-width: 520px; display: grid; gap: 10px; text-align: left; }
+#event-form, #event-done { display: grid; gap: 10px; }
+.event-q { margin: 0; color: var(--text); font-size: 0.95rem; }
+.event-q small, .event-title small { color: var(--muted); font-weight: 400; }
+#event-kind button { min-height: 48px; padding: 8px 6px; font-size: 0.9rem; line-height: 1.15; }
+.event-title { display: grid; gap: 6px; color: var(--text); font-size: 0.95rem; }
+.event-title input {
+  font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-s);
+  min-height: 48px; padding: 8px 12px;
+}
+#btn-event-done { min-height: 60px; font-size: 1.15rem; font-weight: 700; border-width: 2px; }
+#event-summary { margin: 0; padding: 12px 14px; border: 2px solid var(--accent); border-radius: var(--radius); color: var(--text); font-weight: 600; text-align: center; }
+#btn-event-edit { justify-self: center; }
+.event-help { color: var(--muted); font-size: 0.9rem; }
+.event-help summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--text); }
+.event-help p { margin: 0 0 6px; line-height: 1.45; }
+body.gate #step-icon { width: clamp(90px, 20vmin, 150px); }
+.events-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.events-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--bg); }
+.events-list li.over span { color: var(--muted); text-decoration: line-through; }
+
 /* ===== Dorf-Horizont (Scherenschnitt) ================================ */
 #horizon {
   position: fixed; inset: auto 0 0 0; height: clamp(64px, 18.33vw, 22vh); z-index: -1; pointer-events: none;

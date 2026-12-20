@@ -1,4 +1,4 @@
-# Phase 1: Regelabgleich
+# Regelabgleich (Phase 1 + 2)
 
 **Quelle:** Anleitung „Neumond – Erweiterung N°1“ (Pro Ludo, deutsch, 32 S.), vom Nutzer bereitgestellt. Seitenzahlen beziehen sich auf dieses Heft.
 **Nicht vorhanden:** Regelheft des Basisspiels, Texte der 36 Ereigniskarten. Regeln, die nur dort stehen, sind als *unbelegt* markiert und werden **nicht** als Regel umgesetzt.
@@ -83,10 +83,11 @@ Legende: ✅ stimmt · 🔧 korrigiert in Phase 1 · ⚠️ offen / unbelegt · 
 
 | Anforderung | Umsetzung (Phase 2) |
 |---|---|
-| Ereignis-Phase ab Tag 2, nur Neumond | ✅ vorhanden, Position nach „Opfer verkünden“ |
-| Nicht versehentlich überspringbar | Phase 2: eigener Schritt mit Bestätigung „Karte vorgelesen & erledigt“ |
-| Effektart festhalten | Phase 2: Auswahl sofort / zeitlich begrenzt / dauerhaft, Liste aktiver Ereignisse (ohne Kartentext, optional mit eigenem Titel) |
-| Option „nur jeden 2./3. Morgen“ | Phase 2: Einstellung im Start |
+| Ereignis-Phase ab Tag 2, nur Neumond | ✅ nach „Opfer verkünden“ |
+| Nicht versehentlich überspringbar | ✅ Weiter, Pfeiltaste und „Ohne Ton“ gesperrt bis „Karte vorgelesen & erledigt“ |
+| Zurück / Neuladen / keine Doppelungen | ✅ Bestätigung je Tag gespeichert, bleibt bei Zurück und Neuladen, wird nie doppelt angelegt |
+| Effektart festhalten | ✅ sofort / zeitlich begrenzt / dauerhaft, optional eigener Titel; begrenzte und dauerhafte Karten erscheinen als „N Ereignisse aktiv“ und im Menü, dort „beendet“ |
+| Option „nur jeden 2./3. Morgen“ | ✅ Einstellung im Start (nur Neumond) |
 | Kartentexte | ⚠️ liegen nicht vor → **keine** Effekte im Code, der echte Kartenstapel bleibt die Quelle |
 
 ## 4. Varianten (S. 5–20) ➖
@@ -104,17 +105,20 @@ Optionale Spielweisen, nicht Teil des Standardablaufs. Nicht umgesetzt, nur doku
 | 7 | Die schwarze Pest (S. 18–19) | Geheimvariante ohne Werwölfe |
 | 8 | Lykanthropische Faszination (S. 20) | Opfer werden fasziniert statt gefressen |
 
-## 5. Unbelegt (Basisspiel-Regelheft fehlt) ⚠️
+## 5. Basisspiel (Regelheft hochgeladen) ✅
 
-Diese Punkte stehen vermutlich im Basisspiel-Heft. Bis zum Beleg **keine Ablaufänderung**:
+Die früher unbelegten Punkte B1–B6 sind jetzt mit dem Basisspiel-Heft belegt und in Phase 2 als **Hinweise** umgesetzt. Die App entscheidet weiterhin nichts selbst.
 
-| # | Punkt | Vorschlag nach Beleg |
-|---|---|---|
-| B1 | Jäger schießt sofort bei seinem Tod, also auch morgens nach einem Nachtopfer | Jäger-Fall auch nach „Opfer verkünden“ anbieten |
-| B2 | Hauptmann/Bürgermeister bestimmt bei seinem Tod einen Nachfolger | Hinweis im Opfer-/Abstimmungs-Schritt |
-| B3 | Liebende: stirbt einer, stirbt der andere aus Kummer | Hinweis im Opfer-/Abstimmungs-Schritt |
-| B4 | Hexe: je ein Heil- und ein Gifttrank pro Spiel | Tränke-Zähler im Dashboard (Phase 6) |
-| B5 | Dieb: Pflicht zum Tausch, wenn beide Restkarten Werwölfe sind | Hinweis im Dieb-Tipp |
-| B6 | Siegbedingungen Dorf / Werwölfe / Liebende | Hilfetexte; Sieger wählt weiterhin der Erzähler |
+| # | Regel | Beleg | Umsetzung |
+|---|---|---|---|
+| B1 | Jäger schießt sofort bei seinem Tod, auch nachts getötet | S. 5, 15 | Jäger-Fall auch bei „Opfer verkünden“ |
+| B2 | Hauptmann/Bürgermeister ernennt bei seinem Tod einen Nachfolger; seine Stimme entscheidet bei Gleichstand | S. 8, 17 | Hinweis bei Opfer und Abstimmung |
+| B3 | Liebende: stirbt einer, stirbt der andere sofort mit; Amor darf sich selbst wählen | S. 6, 15 | Hinweis bei Opfer, Amor-Tipp |
+| B4 | Hexe: je ein Trank pro Spiel, beide auch in derselben Nacht | S. 7 | Hexe-Tipp; Tränke-Zähler folgt in Phase 6 |
+| B5 | Dieb muss tauschen, wenn beide Restkarten Werwölfe sind | S. 9 | Dieb-Tipp |
+| B6 | Sieg Dorf / Werwölfe / Liebende | S. 18 | Sieger wählt weiterhin der Erzähler |
+| B7 | Mädchen darf bei den Werwölfen blinzeln | S. 8 | Werwolf-Tipp, wenn Mädchen im Spiel |
+| B8 | Gleichstand ohne Sündenbock: neu abstimmen, wieder Gleichstand: niemand stirbt | S. 17 | Abstimmungs-Tipp je nach Rollen |
+| B9 | Nachtreihenfolge Basisspiel | S. 13, 24 | ✅ stimmt mit `flow.js` überein |
 
-Hinweis: S. 15 (Erntefest) nennt den „Hauptmann“; die App heißt ihn seit dem Sound-Design „Bürgermeister“ (gleiche Rolle).
+Hinweis: Das Heft nennt den „Hauptmann“; die App heißt ihn seit dem Sound-Design „Bürgermeister“ (gleiche Rolle).

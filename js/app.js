@@ -4,6 +4,7 @@ import { winnersFor, soundFor, AMBIENT_EVENTS } from './flow.js';
 import {
   createGame, currentStep, peekNext, next, prev, setDead, endGame,
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
+  canNext, confirmEvent, endEvent, eventList,
 } from './game.js';
 import { SoundBoard } from './audio.js';
 
@@ -16,6 +17,7 @@ const audio = new SoundBoard('sounds/');
 let mode = 'standard';
 let chosenByMode = {}; // gemerkte Rollenwahl je Spielart
 let showCues = true; // Erzähler-Tipps unter jedem Schritt
+let eventEvery = 1; // Ereigniskarte jeden (1), jeden 2. oder 3. Morgen
 let game = null;
 
 // --- Speichern ---------------------------------------------------------
@@ -28,6 +30,9 @@ function loadGame() {
     if (!Array.isArray(parsed.roles) || !Array.isArray(parsed.dead)) return null;
     if (parsed.mode !== 'standard' && parsed.mode !== 'neumond') return null;
     if (parsed.ended !== null && !winnersFor(parsed.mode).some((w) => w.id === parsed.ended)) return null;
+    // Ältere Spielstände ohne Ereignis-Felder ergänzen
+    if (![1, 2, 3].includes(parsed.eventEvery)) parsed.eventEvery = 1;
+    if (!parsed.events || typeof parsed.events !== 'object' || Array.isArray(parsed.events)) parsed.events = {};
     if (!currentStep(parsed)) return null;
     return parsed;
   } catch { return null; }
@@ -45,6 +50,7 @@ function loadSetup() {
       if (Array.isArray(s.chosen?.[m])) chosenByMode[m] = new Set(s.chosen[m].filter((id) => valid(m).has(id)));
     }
     showCues = s.cues !== false;
+    eventEvery = [1, 2, 3].includes(s.eventEvery) ? s.eventEvery : 1;
     return {
       mode: s.mode === 'neumond' ? 'neumond' : 'standard',
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
@@ -55,7 +61,7 @@ function loadSetup() {
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, cues: showCues, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, cues: showCues, eventEvery, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -221,9 +227,21 @@ function setMode(m) {
     b.classList.toggle('on', b.dataset.mode === m);
     b.setAttribute('aria-pressed', String(b.dataset.mode === m));
   });
+  $('event-every-box').hidden = m !== 'neumond';
   renderRoles();
   saveSetup();
 }
+
+function setEventEvery(n) {
+  eventEvery = n;
+  document.querySelectorAll('#event-every button').forEach((b) => {
+    const on = Number(b.dataset.every) === n;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  saveSetup();
+}
+document.querySelectorAll('#event-every button').forEach((b) => b.addEventListener('click', () => setEventEvery(Number(b.dataset.every))));
 
 function renderStart(openSetup = false) {
   const has = !!game;
@@ -353,6 +371,78 @@ function renderCases(step) {
   }));
 }
 
+// --- Ereigniskarte ------------------------------------------------------------
+const KIND_LABEL = { sofort: 'Sofort', begrenzt: 'Zeitlich begrenzt', dauerhaft: 'Dauerhaft' };
+let eventKind = null; // Auswahl im Formular, bis bestätigt
+let eventEditing = false;
+
+function setEventKind(k) {
+  eventKind = eventKind === k ? null : k; // erneutes Antippen hebt die Auswahl auf
+  document.querySelectorAll('#event-kind button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === eventKind)));
+}
+document.querySelectorAll('#event-kind button').forEach((b) => b.addEventListener('click', () => setEventKind(b.dataset.kind)));
+
+const eventText = (e) => [e.title || 'Ereigniskarte', e.kind ? KIND_LABEL[e.kind] : null].filter(Boolean).join(' · ');
+
+function renderEventPanel(step, changed) {
+  const panel = $('event-panel');
+  panel.hidden = !step.gate;
+  if (!step.gate) return;
+  const saved = game.events[game.round];
+  if (changed) {
+    eventEditing = false;
+    eventKind = saved?.kind ?? null;
+    document.querySelectorAll('#event-kind button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === eventKind)));
+    $('event-title').value = saved?.title ?? '';
+  }
+  const done = !!saved && !eventEditing;
+  $('event-form').hidden = done;
+  $('event-done').hidden = !done;
+  if (saved) $('event-summary').textContent = `Erledigt: ${eventText(saved)}`;
+}
+
+$('btn-event-done').addEventListener('click', () => {
+  eventEditing = false;
+  go(confirmEvent(game, { kind: eventKind, title: $('event-title').value }), false);
+  $('announce').textContent = 'Ereigniskarte erledigt. Weiter ist frei.';
+  $('btn-next').focus();
+});
+$('btn-event-edit').addEventListener('click', () => {
+  eventEditing = true;
+  renderEventPanel(currentStep(game), false);
+  $('event-title').focus();
+});
+
+function renderEventsBadge() {
+  const active = eventList(game).filter((e) => e.active);
+  const badge = $('events-badge');
+  badge.hidden = game.mode !== 'neumond' || active.length === 0 || !!game.ended;
+  badge.textContent = active.length === 1 ? '1 Ereignis aktiv' : `${active.length} Ereignisse aktiv`;
+}
+
+function renderEventsMenu() {
+  const list = eventList(game);
+  $('events-title').hidden = list.length === 0;
+  $('events-list').hidden = list.length === 0;
+  $('events-list').replaceChildren(...list.map((e) => {
+    const li = document.createElement('li');
+    const t = document.createElement('span');
+    t.textContent = `Tag ${e.round}: ${eventText(e)}`;
+    li.append(t);
+    if (e.active) {
+      const b = document.createElement('button');
+      b.className = 'quiet';
+      b.textContent = 'beendet';
+      b.setAttribute('aria-label', `Ereignis von Tag ${e.round} als beendet markieren`);
+      b.addEventListener('click', () => { go(endEvent(game, e.round), false); renderEventsMenu(); });
+      li.append(b);
+    } else if (e.kind && e.kind !== 'sofort') {
+      li.classList.add('over');
+    }
+    return li;
+  }));
+}
+
 let lastKey = null;
 function render(autoplay) {
   const locked = !!game.ended;
@@ -370,6 +460,7 @@ function render(autoplay) {
   b.toggle('day', !locked && step.phase === 'day');
   b.toggle('night', locked || step.phase === 'night'); // Ende bleibt gedimmt
   b.toggle('optional', !locked && step.optional);
+  b.toggle('gate', !locked && step.gate);
   b.toggle('ended', locked);
   for (const w of winnersFor('neumond')) b.toggle(`win-${w.id}`, locked && game.ended === w.id);
   if (changed) {
@@ -384,6 +475,7 @@ function render(autoplay) {
   $('mode-badge').hidden = game.mode !== 'neumond';
   renderDots();
   renderDeadStrip();
+  renderEventsBadge();
   renderRoundList();
   setThemeColor();
 
@@ -395,6 +487,7 @@ function render(autoplay) {
     $('step-label').textContent = w.label;
     $('step-cue').hidden = true;
     $('cases').hidden = true;
+    $('event-panel').hidden = true;
     $('up-next').textContent = '';
     const recap = [`Nach ${nights(game.round)}.`];
     if (dead.length) recap.push(` Gefallen: ${dead.map((r) => r.name).join(', ')}.`);
@@ -412,8 +505,9 @@ function render(autoplay) {
   $('step-label').textContent = step.label;
   $('step-cue').hidden = !(showCues && step.cue);
   $('step-cue').textContent = step.cue;
-  $('cases').hidden = !step.optional;
-  if (step.optional && changed) renderCases(step);
+  $('cases').hidden = step.cases.length === 0;
+  if (step.cases.length && changed) renderCases(step);
+  renderEventPanel(step, changed);
   if (changed) $('announce').textContent = `${phaseName(step)} ${game.round}: ${step.label}`;
 
   const n = peekNext(game);
@@ -423,7 +517,11 @@ function render(autoplay) {
   $('btn-prev').disabled = !canPrev(game);
   // Auf dem Sonderfall-Schritt spielen die Fall-Knöpfe den Ton; „Nochmal“ und „Ohne Ton“ entfallen.
   $('btn-repeat').disabled = step.optional;
-  $('btn-skip').disabled = step.optional;
+  // Pflicht-Schritt (Ereigniskarte): Weiter erst nach der Bestätigung
+  const blocked = !canNext(game);
+  $('btn-skip').disabled = step.optional || blocked;
+  $('btn-next').disabled = blocked;
+  $('btn-next').title = blocked ? 'Erst „Karte vorgelesen & erledigt“ antippen' : '';
 
   audio.atmo(step.phase === 'night' ? 'atmo-nacht' : 'atmo-tag');
   audio.bed(step.bed);
@@ -471,6 +569,7 @@ function renderMenu() {
     }),
   ));
   $('menu-sounds-title').hidden = menuSounds.length === 0;
+  renderEventsMenu();
   $('cues-toggle').checked = showCues;
   $('btn-end-open').hidden = !!game.ended;
 }
@@ -527,7 +626,7 @@ $('btn-start').addEventListener('click', async () => {
   if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
   await enterPlay();
   lastKey = null;
-  go(createGame(mode, [...chosenByMode[mode]]), true);
+  go(createGame(mode, [...chosenByMode[mode]], { eventEvery }), true);
   focusMain();
 });
 $('btn-resume').addEventListener('click', async () => {
@@ -541,7 +640,11 @@ $('btn-setup').addEventListener('click', () => {
   $('modes').querySelector('button.on')?.focus();
 });
 
-const doNext = () => { audio.resume(); go(next(game), true); };
+const doNext = () => {
+  if (!canNext(game)) { $('btn-event-done').focus(); return; }
+  audio.resume();
+  go(next(game), true);
+};
 const doPrev = () => { if (!canPrev(game)) return; audio.resume(); go(prev(game), false); };
 const doRepeat = () => {
   audio.resume();
@@ -557,6 +660,8 @@ $('btn-repeat').addEventListener('click', doRepeat);
 $('btn-menu').addEventListener('click', openMenu);
 $('btn-end-menu').addEventListener('click', openMenu);
 $('dead-strip').addEventListener('click', openMenu);
+$('events-badge').addEventListener('click', openMenu);
+$('event-title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('btn-event-done').click(); } });
 $('btn-close').addEventListener('click', () => $('menu').close());
 $('btn-close-x').addEventListener('click', () => $('menu').close());
 $('btn-end-open').addEventListener('click', () => { renderEndDialog(); $('end-dialog').showModal(); });
@@ -627,6 +732,7 @@ document.querySelectorAll('.tools button').forEach((b) => b.addEventListener('cl
 // --- Init --------------------------------------------------------------------
 const setup = loadSetup();
 setMode(setup.mode);
+setEventEvery(eventEvery);
 setVolume(setup.volume);
 setAtmoVolume(setup.atmo);
 game = loadGame();

@@ -89,6 +89,33 @@ const { chromium } = require('playwright');
   await page.click('#cases button >> nth=0');
   if ((await page.getAttribute('#cases button >> nth=0', 'aria-pressed')) !== 'true') throw new Error('Gespielter Fall nicht markiert');
   expect(await text('#up-next'), 'Als Nächstes: Nacht 2', 'Vorschau nach den Sonderfällen');
+
+  // Tag 2 (Neumond): Jäger am Morgen, Ereigniskarte sperrt Weiter bis zur Bestätigung, übersteht Neuladen
+  while ((await text('#step-label')) !== 'Opfer verkünden') await page.click('#btn-next');
+  if ((await page.locator('#cases button:has-text("Jäger schießt")').count()) !== 1) throw new Error('Jäger fehlt am Morgen');
+  await page.click('#btn-next');
+  expect(await text('#step-label'), 'Ereignis ziehen', 'Ereignis an Tag 2');
+  if (!(await page.isDisabled('#btn-next'))) throw new Error('Weiter beim Ereignis nicht gesperrt');
+  await page.keyboard.press('ArrowRight');
+  expect(await text('#step-label'), 'Ereignis ziehen', 'Pfeiltaste überspringt das Ereignis nicht');
+  await page.click('#event-kind button[data-kind="dauerhaft"]');
+  await page.fill('#event-title', 'Testkarte');
+  await page.click('#btn-event-done');
+  if (await page.isDisabled('#btn-next')) throw new Error('Weiter nach Bestätigung noch gesperrt');
+  if (!(await text('#event-summary')).includes('Testkarte · Dauerhaft')) throw new Error('Ereignis-Zusammenfassung fehlt');
+  expect(await text('#events-badge'), '1 Ereignis aktiv', 'Ereignis-Anzeige');
+  await page.reload();
+  await page.click('#btn-resume');
+  expect(await text('#step-label'), 'Ereignis ziehen', 'Ereignis nach Neuladen');
+  if (await page.isDisabled('#btn-next')) throw new Error('Bestätigung nach Neuladen verloren');
+  await page.click('#btn-next');
+  await page.click('#btn-prev');
+  if (!(await page.isVisible('#event-done'))) throw new Error('Bestätigung nach Zurück verloren');
+  await page.click('#events-badge');
+  if ((await page.locator('#events-list li').count()) !== 1) throw new Error('Ereignis fehlt im Menü');
+  await page.click('#events-list button:has-text("beendet")');
+  await page.click('#btn-close');
+  if (await page.isVisible('#events-badge')) throw new Error('Beendetes Ereignis noch aktiv angezeigt');
   // Abbrechen ohne Sieger braucht Bestätigung
   await page.click('#btn-menu');
   await page.click('#btn-end-open');

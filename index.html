@@ -38,6 +38,15 @@
         <button data-mode="standard" aria-pressed="true">Basisspiel</button>
         <button data-mode="neumond" aria-pressed="false">Mit Neumond</button>
       </div>
+      <div id="event-every-box" class="setup" hidden>
+        <h2 id="event-every-title">Ereigniskarte ziehen</h2>
+        <div id="event-every" class="seg seg3" role="group" aria-labelledby="event-every-title">
+          <button data-every="1" aria-pressed="true">Jeden Morgen</button>
+          <button data-every="2" aria-pressed="false">Jeden 2.</button>
+          <button data-every="3" aria-pressed="false">Jeden 3.</button>
+        </div>
+        <p class="note">Ab dem zweiten Morgen. Für Einsteiger empfiehlt die Anleitung jeden 2. oder 3.</p>
+      </div>
 
       <div class="vols setup">
         <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-volume"/></svg> <span class="vol-text">Lautstärke</span>
@@ -61,6 +70,7 @@
         <h1 id="phase"></h1>
         <span id="count" aria-hidden="true"></span>
         <span id="mode-badge" hidden>Neumond</span>
+        <button id="events-badge" class="quiet" hidden></button>
       </div>
       <div class="flourish small" aria-hidden="true"></div>
       <ol id="dots" aria-hidden="true"></ol>
@@ -72,6 +82,27 @@
       <p id="step-cue" hidden></p>
       <div id="step-muted" role="status" hidden></div>
       <div id="cases" hidden></div>
+      <div id="event-panel" hidden>
+        <div id="event-form">
+          <p class="event-q" id="event-kind-title">Wie wirkt die Karte? <small>(Symbol auf der Karte, optional)</small></p>
+          <div id="event-kind" class="seg seg3" role="group" aria-labelledby="event-kind-title">
+            <button data-kind="sofort" aria-pressed="false">Sofort</button>
+            <button data-kind="begrenzt" aria-pressed="false">Zeitlich begrenzt</button>
+            <button data-kind="dauerhaft" aria-pressed="false">Dauerhaft</button>
+          </div>
+          <label class="event-title">Titel der Karte <small>(optional)</small>
+            <input id="event-title" type="text" maxlength="40" autocomplete="off" placeholder="z. B. Spiritismus" /></label>
+          <button id="btn-event-done" class="secondary">Karte vorgelesen &amp; erledigt</button>
+        </div>
+        <div id="event-done" hidden>
+          <p id="event-summary" role="status"></p>
+          <button id="btn-event-edit" class="quiet">Angaben ändern</button>
+        </div>
+        <details class="event-help">
+          <summary>Karte „Spiritismus“ gezogen?</summary>
+          <p>Der Spieler links vom zuletzt Ausgeschiedenen wird Spiritist. Alle fassen sich an den Händen, er liest die Fragen der Karte laut vor und stellt dem <b>zuerst</b> Ausgeschiedenen <b>eine</b> davon. Antwort nur Ja oder Nein. <i>(Neumond-Anleitung S. 22)</i></p>
+        </details>
+      </div>
       <div id="end-recap" hidden></div>
       <div id="up-next"></div>
     </section>
@@ -156,6 +187,8 @@
     <ul id="dead-list" class="checklist"></ul>
     <h3 id="menu-sounds-title">Sonder-Sounds</h3>
     <div id="menu-sounds" class="grid2"></div>
+    <h3 id="events-title" hidden>Ereignisse</h3>
+    <ul id="events-list" class="events-list" hidden></ul>
     <h3>Einstellungen</h3>
     <div class="vols">
     <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-volume"/></svg> <span class="vol-text">Lautstärke</span>
@@ -198,6 +231,8 @@
     <ul class="help-list">
       <li><b>Weiter</b> geht zum nächsten Schritt und spielt seinen Sound. Du sprichst den Text selbst, unter jedem Schritt steht ein kurzer Tipp.</li>
       <li><b>Zurück</b> geht einen Schritt zurück, ohne Ton. <b>Nochmal</b> wiederholt den Sound. <b>Ohne Ton</b> geht weiter, ohne Sound.</li>
+      <li><b>Opfer verkünden:</b> Ist der Jäger ein Opfer, tippe auf <b>Jäger schießt</b>. Er schießt sofort.</li>
+      <li><b>Ereignis ziehen</b> (Neumond, ab Tag 2): Der zuletzt Ausgeschiedene liest die oberste Karte vor. <b>Weiter</b> geht erst, wenn du <b>Karte vorgelesen &amp; erledigt</b> antippst. Zeitlich begrenzte und dauerhafte Ereignisse stehen im Menü.</li>
       <li><b>Was ist heute passiert?</b> Am Ende des Tages: Tippe nur die Fälle an, die passiert sind (Jäger, Sündenbock, Dorfdepp, Alter). Dann <b>Weiter</b> zur Nacht.</li>
       <li><b>Tote Rollen</b> im Menü abhaken oder oben auf die Rollenleiste tippen: Sie werden nachts übersprungen.</li>
       <li><b>Spiel beenden</b> im Menü: Sieger wählen. Ein Fehltipp lässt sich mit <b>Zurück ins Spiel</b> rückgängig machen, auch nach dem Neuladen.</li>

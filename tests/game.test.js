@@ -111,3 +111,39 @@ test('progress zählt innerhalb der Phase', async () => {
   g = next(next(g));
   assert.deepEqual(progress(g), { pos: 1, total: 3 });
 });
+
+test('Ereignis: Weiter gesperrt bis zur Bestätigung, ohne Doppel-Einträge, übersteht Zurück', async () => {
+  const { createGame, next, prev, canNext, confirmEvent, currentStep, endEvent, eventList } = await import('../js/game.js');
+  const { rolesForMode } = await import('../js/roles.js');
+  let g = createGame('neumond', rolesForMode('neumond').map((r) => r.id));
+  while (!(g.round === 2 && currentStep(g).id === 'ereignis')) g = next(g);
+  assert.equal(canNext(g), false);
+  assert.equal(next(g), g, 'next darf nicht weitergehen');
+  g = confirmEvent(g, { kind: 'dauerhaft', title: '  Vollmond  ' });
+  g = confirmEvent(g, { kind: 'dauerhaft', title: 'Vollmond' }); // nochmal: kein Duplikat
+  assert.equal(eventList(g).length, 1);
+  assert.deepEqual(g.events[2], { kind: 'dauerhaft', title: 'Vollmond', active: true });
+  assert.equal(canNext(g), true);
+  const after = next(g);
+  assert.notEqual(currentStep(after).id, 'ereignis');
+  assert.equal(canNext(prev(after)), true, 'nach Zurück bleibt die Bestätigung erhalten');
+  assert.equal(endEvent(g, 2).events[2].active, false);
+});
+
+test('Ereignis: Unbekannte Effektart wird verworfen, sofort ist nicht aktiv', async () => {
+  const { createGame, next, confirmEvent, currentStep } = await import('../js/game.js');
+  const { rolesForMode } = await import('../js/roles.js');
+  let g = createGame('neumond', rolesForMode('neumond').map((r) => r.id));
+  assert.equal(confirmEvent(g, { kind: 'sofort' }), g, 'außerhalb des Ereignis-Schritts keine Wirkung');
+  while (currentStep(g).id !== 'ereignis') g = next(g);
+  assert.deepEqual(confirmEvent(g, { kind: 'quatsch' }).events[g.round], { kind: null, title: '', active: false });
+  assert.equal(confirmEvent(g, { kind: 'sofort' }).events[g.round].active, false);
+});
+
+test('Ereignis: Einsteiger-Option jeden 2. Morgen', async () => {
+  const { buildRound } = await import('../js/flow.js');
+  const { rolesForMode } = await import('../js/roles.js');
+  const roles = rolesForMode('neumond').map((r) => r.id);
+  const has = (round) => buildRound({ mode: 'neumond', roles, round, dead: [], eventEvery: 2 }).some((s) => s.id === 'ereignis');
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(has), [false, true, false, true, false, true]);
+});

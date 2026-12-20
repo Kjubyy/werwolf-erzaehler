@@ -5,20 +5,20 @@ import { rolesForMode } from './roles.js';
 // cue: kurzer Hinweis für den Erzähler (eigene Worte, abschaltbar im Menü).
 export const NIGHT = [
   { id: 'nacht', label: 'Nacht beginnt', art: 'nacht', cue: 'Alle schließen die Augen.', when: () => true },
-  { id: 'dieb', label: 'Dieb', art: 'dieb', cue: 'Der Dieb darf seine Karte gegen eine übrige tauschen.', when: (c) => c.round === 1 && c.has('dieb') },
-  { id: 'amor', label: 'Amor', art: 'amor', cue: 'Amor zeigt auf zwei Spieler, die sich verlieben.', when: (c) => c.round === 1 && c.has('amor') },
+  { id: 'dieb', label: 'Dieb', art: 'dieb', cue: 'Der Dieb darf seine Karte gegen eine der zwei übrigen tauschen. Sind beide Werwölfe, muss er tauschen.', when: (c) => c.round === 1 && c.has('dieb') },
+  { id: 'amor', label: 'Amor', art: 'amor', cue: 'Amor zeigt auf zwei Spieler, die sich verlieben. Er darf sich selbst wählen.', when: (c) => c.round === 1 && c.has('amor') },
   { id: 'liebende', label: 'Liebende', art: 'liebende', cue: 'Die Verliebten erkennen sich und schließen die Augen wieder.', when: (c) => c.round === 1 && c.has('amor') },
   { id: 'heiler', label: 'Heiler', art: 'heiler', cue: 'Der Heiler zeigt, wen er heute Nacht schützt. Sich selbst ist erlaubt, nicht zweimal hintereinander dieselbe Person.', when: (c) => c.alive('heiler') },
   { id: 'seherin', label: 'Seherin', art: 'seherin', cue: 'Die Seherin zeigt auf einen Spieler und sieht seine Karte.', when: (c) => c.alive('seherin') },
-  { id: 'werwolf', label: 'Werwölfe', art: 'werwolf', cue: 'Die Werwölfe einigen sich leise auf ein Opfer.', when: () => true },
-  { id: 'hexe', label: 'Hexe', art: 'hexe', cue: 'Zeig der Hexe das Opfer. Sie darf heilen oder vergiften.', when: (c) => c.alive('hexe') },
+  { id: 'werwolf', label: 'Werwölfe', art: 'werwolf', cue: (c) => `Die Werwölfe einigen sich leise auf ein Opfer.${c.has('maedchen') ? ' Das Mädchen darf blinzeln.' : ''}`, when: () => true },
+  { id: 'hexe', label: 'Hexe', art: 'hexe', cue: 'Zeig der Hexe das Opfer. Sie darf heilen und/oder vergiften: je ein Trank pro Spiel, beide auch in derselben Nacht.', when: (c) => c.alive('hexe') },
   { id: 'floetenspieler', label: 'Flötenspieler', art: 'floete', cue: 'Der Flötenspieler verzaubert zwei Spieler.', when: (c) => c.alive('floetenspieler') },
   { id: 'verzauberte', label: 'Verzauberte', art: 'verzauberte', cue: 'Alle Verzauberten öffnen kurz die Augen und erkennen sich.', when: (c) => c.alive('floetenspieler') },
 ];
 
 // Sonderfälle am Ende des Tages: ein gemeinsamer Schritt, Sound nur bei Bedarf.
 export const CASES = [
-  { id: 'jaeger', label: 'Jäger schießt', art: 'jaeger', hint: 'falls der Jäger gestorben ist' },
+  { id: 'jaeger', label: 'Jäger schießt', art: 'jaeger', hint: 'falls das Dorf den Jäger verurteilt hat. Er schießt sofort' },
   { id: 'suendenbock', label: 'Sündenbock', art: 'suendenbock', hint: 'bei Stimmengleichstand. Er bestimmt, wer morgen abstimmen darf' },
   { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', art: 'dorfdepp', hint: 'falls das Dorf ihn verurteilt hat. Begnadigt, ohne Stimme, keine neue Abstimmung' },
   { id: 'alter', label: 'Der Alte stirbt', art: 'alter', hint: 'falls Dorf, Hexe oder Jäger ihn getötet haben. Alle verlieren ihre Fähigkeiten' },
@@ -26,10 +26,31 @@ export const CASES = [
 
 export const DAY = [
   { id: 'morgen', label: 'Morgen', art: 'morgen', cue: 'Alle öffnen die Augen.', when: () => true },
-  { id: 'opfer', label: 'Opfer verkünden', art: 'opfer', cue: 'Sag, wer in der Nacht gestorben ist. Die Karte wird aufgedeckt.', when: () => true },
-  { id: 'ereignis', label: 'Ereignis ziehen', art: 'ereignis', cue: 'Der zuletzt ausgeschiedene Spieler zieht die oberste Ereigniskarte und liest sie laut vor.', when: (c) => c.neumond && c.round >= 2 },
+  {
+    id: 'opfer', label: 'Opfer verkünden', art: 'opfer', when: () => true,
+    cue: (c) => [
+      'Nenne die Opfer von Werwölfen und Hexe, ihre Karten werden aufgedeckt.',
+      c.has('amor') ? 'Ein Verliebter stirbt: Der andere stirbt mit.' : '',
+      c.has('hauptmann') ? 'Der Bürgermeister stirbt: Er ernennt einen Nachfolger.' : '',
+    ].filter(Boolean).join(' '),
+    // Basisspiel S. 15: Ist der Jäger ein Opfer, schießt er sofort.
+    cases: [{ id: 'jaeger', hint: 'falls der Jäger ein Opfer ist. Er schießt sofort' }],
+  },
+  {
+    // Neumond S. 21: an jedem Morgen außer dem ersten (für Einsteiger jeden 2. oder 3.). gate: Weiter erst nach Bestätigung.
+    id: 'ereignis', label: 'Ereignis ziehen', art: 'ereignis', gate: true,
+    cue: 'Der zuletzt ausgeschiedene Spieler zieht die oberste Ereigniskarte und liest sie laut vor.',
+    when: (c) => c.neumond && c.round >= 2 && (c.round - 2) % c.eventEvery === 0,
+  },
   { id: 'hauptmann', label: 'Bürgermeister-Wahl', art: 'buergermeister', cue: 'Das Dorf wählt einen Bürgermeister. Seine Stimme zählt doppelt.', when: (c) => c.round === 1 && c.has('hauptmann') },
-  { id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', cue: 'Das Dorf diskutiert und stimmt ab, wer sterben soll.', when: () => true },
+  {
+    id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', when: () => true,
+    // Basisspiel S. 17, Neumond S. 26: Gleichstand
+    cue: (c) => `Das Dorf diskutiert und stimmt ab, wer stirbt. Gleichstand: ${
+      c.alive('suendenbock') ? 'Der Sündenbock stirbt.'
+        : c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
+          : 'Neu abstimmen. Wieder Gleichstand: Niemand stirbt.'}`,
+  },
   {
     id: 'sonderfaelle', label: 'Was ist heute passiert?', art: 'glocke', optional: true,
     cue: 'Spiel nur die Sounds der Fälle, die wirklich passiert sind.',
@@ -76,20 +97,26 @@ export const SOUND_NAMES = [...new Set([
   'atmo-tag',
 ])];
 
-function context({ mode, roles = [], round = 1, dead = [] }) {
+function context({ mode, roles = [], round = 1, dead = [], eventEvery = 1 }) {
   const allowed = new Set(rolesForMode(mode).map((r) => r.id));
   const has = (id) => allowed.has(id) && roles.includes(id);
-  return { neumond: mode === 'neumond', round, has, alive: (id) => has(id) && !dead.includes(id) };
+  return { neumond: mode === 'neumond', round, eventEvery, has, alive: (id) => has(id) && !dead.includes(id) };
 }
+
+const caseItem = (c, hint) => ({ id: c.id, label: c.label, art: c.art, hint: hint ?? c.hint, sound: soundFor(c.id) });
 
 function pick(defs, phase, c) {
   return defs
     .filter((d) => d.when(c))
-    .map(({ id, label, art, optional, cue }) => ({
-      id, label, art, phase, cue: cue ?? '', optional: !!optional,
+    .map(({ id, label, art, optional, cue, gate, cases }) => ({
+      id, label, art, phase, optional: !!optional, gate: !!gate,
+      cue: (typeof cue === 'function' ? cue(c) : cue) ?? '',
       sound: optional ? null : soundFor(id),
       bed: BEDS[id] ?? null,
-      cases: optional ? CASES.filter((x) => c.alive(x.id)).map(({ id: cid, label: l, art: a, hint }) => ({ id: cid, label: l, art: a, hint, sound: soundFor(cid) })) : [],
+      // Fall-Knöpfe: im Sonderfall-Schritt alle lebenden Fälle, sonst die am Schritt genannten
+      cases: optional
+        ? CASES.filter((x) => c.alive(x.id)).map((x) => caseItem(x))
+        : (cases ?? []).filter((x) => c.alive(x.id)).map((x) => caseItem(CASES.find((k) => k.id === x.id), x.hint)),
     }));
 }
 

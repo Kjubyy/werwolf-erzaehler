@@ -106,3 +106,23 @@ test('Regeln Neumond: Ereignis an jedem Morgen außer dem ersten, direkt nach de
     if (round >= 2) assert.equal(ids[ids.indexOf('opfer') + 1], 'ereignis');
   }
 });
+
+// Belegt im Basisspiel-Heft (docs/regeln.md)
+test('Regeln Basisspiel: Hinweise und Jäger am Morgen', () => {
+  const r = (mode, roles, dead = []) => buildRound({ mode, roles, round: 1, dead });
+  const get = (list, id) => list.find((s) => s.id === id);
+  const std = r('standard', all('standard'));
+  assert.match(get(std, 'dieb').cue, /muss er tauschen/); // S. 9
+  assert.match(get(std, 'hexe').cue, /je ein Trank pro Spiel/); // S. 7
+  assert.match(get(std, 'werwolf').cue, /Mädchen/); // S. 8
+  assert.match(get(std, 'opfer').cue, /Verliebter/); // S. 6, 15
+  assert.match(get(std, 'opfer').cue, /Nachfolger/); // S. 8, 15
+  assert.deepEqual(get(std, 'opfer').cases.map((c) => c.id), ['jaeger']); // S. 5, 15
+  assert.match(get(std, 'abstimmung').cue, /Bürgermeisters entscheidet/); // S. 17
+  const ohne = r('standard', ['werwolf', 'seherin']);
+  assert.doesNotMatch(get(ohne, 'werwolf').cue, /Mädchen/);
+  assert.deepEqual(get(ohne, 'opfer').cases, []);
+  assert.match(get(ohne, 'abstimmung').cue, /Neu abstimmen/);
+  assert.match(get(r('neumond', all('neumond')), 'abstimmung').cue, /Sündenbock stirbt/); // Neumond S. 26
+  assert.deepEqual(get(r('standard', all('standard'), ['jaeger']), 'opfer').cases, [], 'toter Jäger schießt nicht');
+});
