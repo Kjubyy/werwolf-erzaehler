@@ -3,19 +3,23 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#090b12" />
+  <meta name="theme-color" content="#0b1020" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Werwolf-Erzähler</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="preload" href="fonts/grenze-gotisch-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="icons/sprite.svg" as="image" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main id="start" class="screen active">
     <header class="masthead">
-      <h1><span aria-hidden="true">🐺</span> Werwolf-Erzähler</h1>
+      <svg class="cover-art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#werwolf"/></svg>
+      <p class="overline">Die Werwölfe von Düsterwald</p>
+      <h1><span class="initial">W</span>erwolf-Erzähler</h1>
+      <div class="flourish" aria-hidden="true"></div>
       <p class="tagline">Für den Spielleiter von Düsterwald. Du sprichst, die App gibt Reihenfolge und Klang.</p>
       <button class="quiet help-link" data-help>So funktioniert's</button>
     </header>
@@ -35,7 +39,7 @@
         <button data-mode="neumond" aria-pressed="false">Mit Neumond</button>
       </div>
 
-      <label class="vol setup"><span aria-hidden="true">🔊</span> <span class="vol-text">Lautstärke</span>
+      <label class="vol setup"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-volume"/></svg> <span class="vol-text">Lautstärke</span>
         <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
 
       <button id="btn-start" class="primary setup">Spiel starten</button>
@@ -54,6 +58,7 @@
         <span id="count" aria-hidden="true"></span>
         <span id="mode-badge" hidden>Neumond</span>
       </div>
+      <div class="flourish small" aria-hidden="true"></div>
       <ol id="dots" aria-hidden="true"></ol>
       <button id="dead-strip"></button>
     </header>
@@ -74,18 +79,18 @@
     </p>
     <footer id="controls">
       <div class="tools">
-        <button id="btn-menu"><span aria-hidden="true">☰</span><small>Menü</small></button>
-        <button id="btn-prev"><span aria-hidden="true">↩︎</span><small>Zurück</small></button>
-        <button id="btn-repeat"><span aria-hidden="true">↻</span><small>Nochmal</small></button>
-        <button id="btn-skip"><span aria-hidden="true">⇥</span><small>Ohne Ton</small></button>
+        <button id="btn-menu"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-menu"/></svg><small>Menü</small></button>
+        <button id="btn-prev"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-back"/></svg><small>Zurück</small></button>
+        <button id="btn-repeat"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg><small>Nochmal</small></button>
+        <button id="btn-skip"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-skip"/></svg><small>Ohne Ton</small></button>
       </div>
-      <button id="btn-next" class="primary">Weiter <span aria-hidden="true">▸</span></button>
+      <button id="btn-next" class="primary">Weiter <svg class="art next" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button>
     </footer>
     <footer id="end-controls" hidden>
       <div class="tools">
-        <button id="btn-end-menu"><span aria-hidden="true">☰</span><small>Menü</small></button>
-        <button id="btn-unend"><span aria-hidden="true">↩︎</span><small>Zurück ins Spiel</small></button>
-        <button id="btn-end-repeat"><span aria-hidden="true">↻</span><small>Nochmal</small></button>
+        <button id="btn-end-menu"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-menu"/></svg><small>Menü</small></button>
+        <button id="btn-unend"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-back"/></svg><small>Zurück ins Spiel</small></button>
+        <button id="btn-end-repeat"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg><small>Nochmal</small></button>
         <span class="tool-gap" aria-hidden="true"></span>
       </div>
       <button id="btn-again" class="primary">Neues Spiel einrichten</button>
@@ -93,10 +98,54 @@
     <aside id="round-list" aria-label="Ablauf dieser Runde"></aside>
   </main>
 
+  <div id="horizon" aria-hidden="true">
+    <svg viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" focusable="false">
+      <g class="sky">
+        <circle class="moon" cx="800" cy="112" r="26"/>
+        <circle class="moon-cut" cx="812" cy="104" r="22"/>
+        <circle class="sun" cx="600" cy="205" r="70"/>
+        <g class="stars"><circle cx="140" cy="40" r="1.6"/><circle cx="300" cy="80" r="1.2"/><circle cx="520" cy="30" r="1.4"/><circle cx="760" cy="56" r="1.1"/><circle cx="1080" cy="34" r="1.5"/><circle cx="1150" cy="96" r="1"/><circle cx="60" cy="110" r="1"/></g>
+      </g>
+      <path class="hill far" d="M0 170 C160 140 300 150 420 158 S700 136 860 150 1100 138 1200 150 V220 H0Z"/>
+      <g class="village">
+        <path d="M0 220V176l18-10 12 6 14-14 16 12v-8l18 12 10-6 14 14v38Z"/>
+        <path d="M150 220v-48l26-24 26 24v48Z M164 150l12-14 12 14Z"/>
+        <path d="M210 220v-36l20-18 20 18v36Z"/>
+        <path d="M262 220v-56h8v-10l18-16 18 16v66Z"/>
+        <path d="M330 220v-40l24-22 24 22v40Z"/>
+        <path d="M520 220v-70h-6l24-22 24 22h-6v70Z M532 150v-40l6-58 6 58v40Z"/>
+        <path d="M566 220v-34l22-20 22 20v34Z"/>
+        <path d="M616 220v-46l26-24 26 24v46Z"/>
+        <path d="M676 220v-30l18-16 18 16v30Z"/>
+        <path d="M880 220v-44l24-22 24 22v44Z"/>
+        <path d="M934 220v-56l30-26 30 26v56Z"/>
+        <path d="M1002 220v-34l18-16 18 16v34Z"/>
+      </g>
+      <g class="windows">
+        <rect x="170" y="182" width="6" height="8"/><rect x="186" y="182" width="6" height="8"/>
+        <rect x="284" y="176" width="6" height="8"/><rect x="348" y="188" width="6" height="8"/>
+        <rect x="535" y="168" width="6" height="10"/><rect x="636" y="184" width="6" height="8"/>
+        <rect x="954" y="178" width="6" height="8"/><rect x="972" y="178" width="6" height="8"/>
+      </g>
+      <g class="firs">
+        <path d="M100 220l14-34h-8l12-26h-6l12-28 12 28h-6l12 26h-8l14 34Z"/>
+        <path d="M400 220l12-30h-7l10-22h-5l10-24 10 24h-5l10 22h-7l12 30Z"/>
+        <path d="M450 220l16-40h-9l13-30h-7l14-32 14 32h-7l13 30h-9l16 40Z"/>
+        <path d="M730 220l14-36h-8l12-26h-6l12-28 12 28h-6l12 26h-8l14 36Z"/>
+        <path d="M780 220l10-26h-6l9-20h-5l9-22 9 22h-5l9 20h-6l10 26Z"/>
+        <path d="M820 220l14-38h-8l12-28h-6l12-30 12 30h-6l12 28h-8l14 38Z"/>
+        <path d="M1060 220l16-42h-9l13-30h-7l14-34 14 34h-7l13 30h-9l16 42Z"/>
+        <path d="M1120 220l12-30h-7l10-22h-5l10-24 10 24h-5l10 22h-7l12 30Z"/>
+        <path d="M1160 220l14-36h-8l12-26h-6l12-28 12 28h-6l12 26h-8l14 36Z"/>
+      </g>
+      <path class="ground" d="M0 210 C300 202 600 214 900 204 S1150 208 1200 206 V220 H0Z"/>
+    </svg>
+  </div>
+
   <dialog id="menu" aria-labelledby="menu-title">
     <div class="dialog-head">
       <h2 id="menu-title">Menü</h2>
-      <button id="btn-close-x" class="icon" aria-label="Menü schließen">✕</button>
+      <button id="btn-close-x" class="icon" aria-label="Menü schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
     </div>
     <h3 id="dead-title">Tote Rollen</h3>
     <p class="note" id="dead-note">Abgehakte Rollen werden nachts nicht mehr&nbsp;aufgerufen.</p>
@@ -104,7 +153,7 @@
     <h3 id="menu-sounds-title">Sonder-Sounds</h3>
     <div id="menu-sounds" class="grid2"></div>
     <h3>Einstellungen</h3>
-    <label class="vol"><span aria-hidden="true">🔊</span> <span class="vol-text">Lautstärke</span>
+    <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-volume"/></svg> <span class="vol-text">Lautstärke</span>
       <input id="menu-volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
     <label class="switch"><input id="cues-toggle" type="checkbox" checked /> Erzähler-Tipps unter jedem Schritt</label>
     <button class="quiet" data-help>So funktioniert's</button>
@@ -117,7 +166,7 @@
   <dialog id="end-dialog" aria-labelledby="end-title">
     <div class="dialog-head">
       <h2 id="end-title">Spiel beenden</h2>
-      <button class="icon" data-close aria-label="Schließen">✕</button>
+      <button class="icon" data-close aria-label="Schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
     </div>
     <p class="note">Wer hat gewonnen? Ein Fehltipp lässt sich danach mit „Zurück ins Spiel“ zurücknehmen.</p>
     <div id="winners" class="grid2"></div>
@@ -136,7 +185,7 @@
   <dialog id="help" aria-labelledby="help-title">
     <div class="dialog-head">
       <h2 id="help-title">So funktioniert's</h2>
-      <button class="icon" data-close aria-label="Hilfe schließen">✕</button>
+      <button class="icon" data-close aria-label="Hilfe schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
     </div>
     <ul class="help-list">
       <li><b>Weiter</b> geht zum nächsten Schritt und spielt seinen Sound. Du sprichst den Text selbst, unter jedem Schritt steht ein kurzer Tipp.</li>
@@ -147,6 +196,7 @@
       <li><b>Tastatur / Klicker:</b> Leertaste, → oder Bild↓ weiter, ← oder Bild↑ zurück, R nochmal, M Menü.</li>
       <li><b>TV-Fernbedienung:</b> → weiter, ← zurück. ↓ springt zu den Knöpfen, dort mit ←/→ wählen und OK drücken, ↑ zurück.</li>
     </ul>
+    <p class="note credits">Figuren: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> von Lorc, Delapouite, DarkZaitzev und Skoll, Lizenz <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Schrift: Grenze Gotisch (OFL).</p>
     <button class="primary" data-close>Verstanden</button>
   </dialog>
 

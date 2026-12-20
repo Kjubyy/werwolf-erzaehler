@@ -22,19 +22,19 @@ const { chromium } = require('playwright');
   if (out) await page.screenshot({ path: `${out}/start.png` });
 
   await page.click('#btn-start');
-  expect(await text('#phase'), 'Nacht 1', 'Phase');
+  expect(await text('#phase'), 'Die erste Nacht', 'Phase');
   if (!(await page.isDisabled('#btn-prev'))) throw new Error('Zurück am ersten Schritt nicht gesperrt');
   if (await page.isHidden('#first-hint')) throw new Error('Erst-Hinweis fehlt');
   await page.click('#btn-hint-ok');
   expect(await text('#step-label'), 'Nacht beginnt', 'Schritt');
-  expect(await text('#up-next'), 'Als Nächstes: 🃏 Dieb', 'Vorschau');
+  expect(await text('#up-next'), 'Als Nächstes: Dieb', 'Vorschau');
 
   // Nacht 1 Neumond hat 10 Schritte → 9× Weiter + 1× Tastatur = Morgen
   for (let i = 0; i < 9; i++) await page.click('#btn-next');
-  expect(await text('#up-next'), 'Als Nächstes: 🌅 Morgen', 'Vorschau vor dem Morgen');
+  expect(await text('#up-next'), 'Als Nächstes: Morgen', 'Vorschau vor dem Morgen');
   await page.locator('body').focus();
   await page.keyboard.press('ArrowRight');
-  expect(await text('#phase'), 'Tag 1', 'Phase nach der Nacht');
+  expect(await text('#phase'), 'Der erste Tag', 'Phase nach der Nacht');
   expect(await text('#step-label'), 'Morgen', 'Schritt nach der Nacht');
   if (!(await page.evaluate(() => document.body.classList.contains('day')))) throw new Error('Tag-Klasse fehlt am Morgen');
   if (out) await page.screenshot({ path: `${out}/tag.png` });
@@ -88,7 +88,7 @@ const { chromium } = require('playwright');
   if ((await page.locator('#cases button').count()) !== 4) throw new Error('Sonderfall-Knöpfe fehlen');
   await page.click('#cases button >> nth=0');
   if ((await page.getAttribute('#cases button >> nth=0', 'aria-pressed')) !== 'true') throw new Error('Gespielter Fall nicht markiert');
-  expect(await text('#up-next'), 'Als Nächstes: 🌙 Nacht 2', 'Vorschau nach den Sonderfällen');
+  expect(await text('#up-next'), 'Als Nächstes: Nacht 2', 'Vorschau nach den Sonderfällen');
   // Abbrechen ohne Sieger braucht Bestätigung
   await page.click('#btn-menu');
   await page.click('#btn-end-open');

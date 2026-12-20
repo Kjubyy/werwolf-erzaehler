@@ -3,45 +3,45 @@
 import { rolesForMode } from './roles.js';
 
 // cue: kurzer Hinweis für den Erzähler (eigene Worte, abschaltbar im Menü).
-const NIGHT = [
-  { id: 'nacht', label: 'Nacht beginnt', icon: '🌙', cue: 'Alle schließen die Augen.', when: () => true },
-  { id: 'dieb', label: 'Dieb', icon: '🃏', cue: 'Der Dieb darf seine Karte gegen eine übrige tauschen.', when: (c) => c.round === 1 && c.has('dieb') },
-  { id: 'amor', label: 'Amor', icon: '💘', cue: 'Amor zeigt auf zwei Spieler, die sich verlieben.', when: (c) => c.round === 1 && c.has('amor') },
-  { id: 'liebende', label: 'Liebende', icon: '💑', cue: 'Die Verliebten erkennen sich und schließen die Augen wieder.', when: (c) => c.round === 1 && c.has('amor') },
-  { id: 'heiler', label: 'Heiler', icon: '🩺', cue: 'Der Heiler zeigt, wen er heute Nacht schützt.', when: (c) => c.alive('heiler') },
-  { id: 'seherin', label: 'Seherin', icon: '🔮', cue: 'Die Seherin zeigt auf einen Spieler und sieht seine Karte.', when: (c) => c.alive('seherin') },
-  { id: 'werwolf', label: 'Werwölfe', icon: '🐺', cue: 'Die Werwölfe einigen sich leise auf ein Opfer.', when: () => true },
-  { id: 'hexe', label: 'Hexe', icon: '🧪', cue: 'Zeig der Hexe das Opfer. Sie darf heilen oder vergiften.', when: (c) => c.alive('hexe') },
-  { id: 'floetenspieler', label: 'Flötenspieler', icon: '🎶', cue: 'Der Flötenspieler verzaubert zwei Spieler.', when: (c) => c.alive('floetenspieler') },
-  { id: 'verzauberte', label: 'Verzauberte', icon: '✨', cue: 'Alle Verzauberten öffnen kurz die Augen und erkennen sich.', when: (c) => c.alive('floetenspieler') },
+export const NIGHT = [
+  { id: 'nacht', label: 'Nacht beginnt', art: 'nacht', cue: 'Alle schließen die Augen.', when: () => true },
+  { id: 'dieb', label: 'Dieb', art: 'dieb', cue: 'Der Dieb darf seine Karte gegen eine übrige tauschen.', when: (c) => c.round === 1 && c.has('dieb') },
+  { id: 'amor', label: 'Amor', art: 'amor', cue: 'Amor zeigt auf zwei Spieler, die sich verlieben.', when: (c) => c.round === 1 && c.has('amor') },
+  { id: 'liebende', label: 'Liebende', art: 'liebende', cue: 'Die Verliebten erkennen sich und schließen die Augen wieder.', when: (c) => c.round === 1 && c.has('amor') },
+  { id: 'heiler', label: 'Heiler', art: 'heiler', cue: 'Der Heiler zeigt, wen er heute Nacht schützt.', when: (c) => c.alive('heiler') },
+  { id: 'seherin', label: 'Seherin', art: 'seherin', cue: 'Die Seherin zeigt auf einen Spieler und sieht seine Karte.', when: (c) => c.alive('seherin') },
+  { id: 'werwolf', label: 'Werwölfe', art: 'werwolf', cue: 'Die Werwölfe einigen sich leise auf ein Opfer.', when: () => true },
+  { id: 'hexe', label: 'Hexe', art: 'hexe', cue: 'Zeig der Hexe das Opfer. Sie darf heilen oder vergiften.', when: (c) => c.alive('hexe') },
+  { id: 'floetenspieler', label: 'Flötenspieler', art: 'floete', cue: 'Der Flötenspieler verzaubert zwei Spieler.', when: (c) => c.alive('floetenspieler') },
+  { id: 'verzauberte', label: 'Verzauberte', art: 'verzauberte', cue: 'Alle Verzauberten öffnen kurz die Augen und erkennen sich.', when: (c) => c.alive('floetenspieler') },
 ];
 
 // Sonderfälle am Ende des Tages: ein gemeinsamer Schritt, Sound nur bei Bedarf.
-const CASES = [
-  { id: 'jaeger', label: 'Jäger schießt', icon: '🏹', hint: 'falls der Jäger gestorben ist' },
-  { id: 'suendenbock', label: 'Sündenbock', icon: '🐐', hint: 'bei Stimmengleichstand' },
-  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', icon: '🤪', hint: 'falls der Dorfdepp verurteilt wurde' },
-  { id: 'alter', label: 'Der Alte', icon: '👴', hint: 'falls der Alte angegriffen wurde' },
+export const CASES = [
+  { id: 'jaeger', label: 'Jäger schießt', art: 'jaeger', hint: 'falls der Jäger gestorben ist' },
+  { id: 'suendenbock', label: 'Sündenbock', art: 'suendenbock', hint: 'bei Stimmengleichstand' },
+  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', art: 'dorfdepp', hint: 'falls der Dorfdepp verurteilt wurde' },
+  { id: 'alter', label: 'Der Alte', art: 'alter', hint: 'falls der Alte angegriffen wurde' },
 ];
 
-const DAY = [
-  { id: 'morgen', label: 'Morgen', icon: '🌅', cue: 'Alle öffnen die Augen.', when: () => true },
-  { id: 'opfer', label: 'Opfer verkünden', icon: '💀', cue: 'Sag, wer in der Nacht gestorben ist. Die Karte wird aufgedeckt.', when: () => true },
-  { id: 'ereignis', label: 'Ereignis ziehen', icon: '🌑', cue: 'Zieh eine Neumond-Karte und lies sie vor.', when: (c) => c.neumond && c.round >= 2 },
-  { id: 'hauptmann', label: 'Hauptmann-Wahl', icon: '🎖️', cue: 'Das Dorf wählt einen Hauptmann. Seine Stimme zählt doppelt.', when: (c) => c.round === 1 && c.has('hauptmann') },
-  { id: 'abstimmung', label: 'Diskussion & Abstimmung', icon: '⚖️', cue: 'Das Dorf diskutiert und stimmt ab, wer sterben soll.', when: () => true },
+export const DAY = [
+  { id: 'morgen', label: 'Morgen', art: 'morgen', cue: 'Alle öffnen die Augen.', when: () => true },
+  { id: 'opfer', label: 'Opfer verkünden', art: 'opfer', cue: 'Sag, wer in der Nacht gestorben ist. Die Karte wird aufgedeckt.', when: () => true },
+  { id: 'ereignis', label: 'Ereignis ziehen', art: 'ereignis', cue: 'Zieh eine Neumond-Karte und lies sie vor.', when: (c) => c.neumond && c.round >= 2 },
+  { id: 'hauptmann', label: 'Hauptmann-Wahl', art: 'hauptmann', cue: 'Das Dorf wählt einen Hauptmann. Seine Stimme zählt doppelt.', when: (c) => c.round === 1 && c.has('hauptmann') },
+  { id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', cue: 'Das Dorf diskutiert und stimmt ab, wer sterben soll.', when: () => true },
   {
-    id: 'sonderfaelle', label: 'Was ist heute passiert?', icon: '🔔', optional: true,
+    id: 'sonderfaelle', label: 'Was ist heute passiert?', art: 'glocke', optional: true,
     cue: 'Spiel nur die Sounds der Fälle, die wirklich passiert sind.',
     when: (c) => CASES.some((x) => c.alive(x.id)),
   },
 ];
 
 const WINNERS = [
-  { id: 'dorf', label: 'Dorf gewinnt', icon: '🏠', sound: 'sieg-dorf' },
-  { id: 'werwoelfe', label: 'Werwölfe gewinnen', icon: '🐺', sound: 'sieg-werwoelfe' },
-  { id: 'verliebte', label: 'Verliebte gewinnen', icon: '💑', sound: 'sieg-dorf' },
-  { id: 'floete', label: 'Flötenspieler gewinnt', icon: '🎶', sound: 'floetenspieler', neumond: true },
+  { id: 'dorf', label: 'Dorf gewinnt', art: 'dorf', sound: 'sieg-dorf' },
+  { id: 'werwoelfe', label: 'Werwölfe gewinnen', art: 'werwolf-sieg', sound: 'sieg-werwoelfe' },
+  { id: 'verliebte', label: 'Verliebte gewinnen', art: 'liebende', sound: 'sieg-dorf' },
+  { id: 'floete', label: 'Flötenspieler gewinnt', art: 'floete', sound: 'floetenspieler', neumond: true },
 ];
 
 export const SOUND_NAMES = [
@@ -63,10 +63,10 @@ function context({ mode, roles = [], round = 1, dead = [] }) {
 function pick(defs, phase, c) {
   return defs
     .filter((d) => d.when(c))
-    .map(({ id, label, icon, optional, cue }) => ({
-      id, label, icon, phase, cue: cue ?? '', optional: !!optional,
+    .map(({ id, label, art, optional, cue }) => ({
+      id, label, art, phase, cue: cue ?? '', optional: !!optional,
       sound: optional ? null : id,
-      cases: optional ? CASES.filter((x) => c.alive(x.id)).map(({ id: cid, label: l, icon: i, hint }) => ({ id: cid, label: l, icon: i, hint, sound: cid })) : [],
+      cases: optional ? CASES.filter((x) => c.alive(x.id)).map(({ id: cid, label: l, art: a, hint }) => ({ id: cid, label: l, art: a, hint, sound: cid })) : [],
     }));
 }
 

@@ -5,82 +5,111 @@
   font-display: swap;
 }
 
-/* ===== Tokens ======================================================== */
+/* ===== Tokens: „Märchenbuch bei Nacht“ ================================ */
 :root {
-  /* Nacht (Grundton) */
-  --bg: #090b12;
-  --panel: #151927;
-  --line: #5d6485;        /* Rand von Flächen, ≥ 3:1 zum Hintergrund */
-  --text: #ece6d8;
-  --muted: #a29eb4;
-  --accent: #d6ab3c;
-  --on-accent: #1a1405;
-  --accent-glow: rgb(214 171 60 / 0.12);
-  --danger: #e0806b;
-  /* Hauptknopf (in der Nacht gedimmt überschrieben) */
+  /* Nachtbuch (Grundton): tiefes Nachtblau, Licht in Kerzengold */
+  --bg: #0b1020;
+  --panel: #151c33;
+  --line: #4e5a80;        /* Rand von Flächen, ≥ 3:1 zum Hintergrund */
+  --text: #efe6d2;        /* warmes Papierweiß */
+  --muted: #aaa5bb;
+  --accent: #e2b45a;      /* Kerzengold */
+  --on-accent: #1d1505;
+  --accent-glow: rgb(226 180 90 / 0.14);
+  --danger: #e58a72;
+  --silhouette: #05070f;  /* Scherenschnitt des Dorfes */
   --primary-bg: var(--accent);
   --primary-text: var(--on-accent);
   --primary-line: var(--accent);
-  /* Tag (warme Dämmerung) */
-  --day-bg: #2a1f18;
-  --day-panel: #3a2c22;
-  --day-line: #8f7a63;
-  --day-muted: #c8b8a4;
+  /* Tag: Morgenrot */
+  --day-bg: #2a1518;
+  --day-panel: #3c2022;
+  --day-line: #976a5e;
+  --day-muted: #d9bcad;
 
-  --radius-s: 10px;
-  --radius: 14px;
-  --radius-l: 18px;
+  --radius-s: 8px;
+  --radius: 12px;
+  --radius-l: 16px;
   --pill: 999px;
 
   --display: 'Grenze Gotisch', 'Palatino Linotype', Palatino, Georgia, serif;
+  --book: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Zierlinie als Maske, eingefärbt mit der Akzentfarbe */
+  --flourish: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 16'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M4 8h82c8 0 10-6 18-6 6 0 8 4 4 6M236 8h-82c-8 0-10-6-18-6-6 0-8 4-4 6M90 8c10 0 14 5 22 5M150 8c-10 0-14 5-22 5'/%3E%3C/g%3E%3Cpath d='M120 2l6 6-6 6-6-6z' fill='%23000'/%3E%3C/svg%3E");
+  /* Papierkorn: sehr feines Rauschen */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.88 0 0 0 0 0.75 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--ui); }
-body { transition: background-color 2s; }
+html { min-height: 100%; }
+body {
+  margin: 0; min-height: 100%; color: var(--text); font-family: var(--ui);
+  background: radial-gradient(120vmax 70vmax at 50% -20%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 60%) var(--bg);
+  transition: background-color 2s;
+}
+/* Papier: feines Korn über dem Hintergrund, hinter allen Inhalten */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: var(--grain); opacity: 0.07; mix-blend-mode: soft-light;
+}
 
 body.day {
   --bg: var(--day-bg); --panel: var(--day-panel); --line: var(--day-line); --muted: var(--day-muted);
-  --text: #e4dac8;
+  --text: #f1e2d0; --accent: #f0ad6e; --accent-glow: rgb(240 173 110 / 0.16); --silhouette: #140809;
 }
 /* Nachts gedimmt: wenig Licht im dunklen Raum, Hauptknopf als dunkler Bernstein */
 body.night {
-  --text: #b8ae9a;
-  --accent: #b08b33;
-  --muted: #8f8aa2;
-  --primary-bg: #2c2410;
-  --primary-text: #dcbc6c;
-  --primary-line: #8c6e28;
+  --text: #c4b9a2;
+  --accent: #bf9446;
+  --muted: #9590a8;
+  --primary-bg: #2d2412;
+  --primary-text: #e0c178;
+  --primary-line: #8f7030;
 }
-body.night #step-icon { filter: saturate(0.5) brightness(0.78); }
 /* Spielende: Farbe nach Sieger, bleibt gedimmt */
-body.win-werwoelfe { --bg: #1b0a0d; --panel: #2a1216; --line: #7a4a52; }
-body.win-dorf { --bg: #1d1710; --panel: #2b2218; --line: #7d6a52; }
-body.win-verliebte { --bg: #1d0d18; --panel: #2c1624; --line: #7c4c68; }
-body.win-floete { --bg: #0c1220; --panel: #161f33; --line: #56668a; }
-body.ended { background: var(--bg); }
+body.win-werwoelfe { --bg: #1b0a0e; --panel: #2b1218; --line: #7d4a54; }
+body.win-dorf { --bg: #1d1710; --panel: #2c2318; --line: #807054; }
+body.win-verliebte { --bg: #1e0d1a; --panel: #2d1626; --line: #7e4c6a; }
+body.win-floete { --bg: #0c1222; --panel: #162036; --line: #56688e; }
+
+/* Figuren aus dem Sprite */
+svg.art { width: 1.25em; height: 1.25em; flex: none; fill: currentColor; color: var(--accent); vertical-align: -0.25em; }
+
+/* Zierlinie */
+.flourish {
+  width: min(240px, 70%); height: 16px; margin: 2px auto 0; background: var(--accent); opacity: 0.75;
+  -webkit-mask: var(--flourish) center / contain no-repeat; mask: var(--flourish) center / contain no-repeat;
+}
+.flourish.small { width: 150px; height: 12px; margin: 0; opacity: 0.55; }
 
 /* ===== Knöpfe ======================================================== */
 button {
   font: inherit; color: inherit; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px;
   background: var(--panel); min-height: 52px; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(255 240 210 / 0.05);
   transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
 }
 button:active:not(:disabled) { transform: scale(0.98); }
 button:disabled { opacity: 0.3; cursor: default; }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-button.primary { background: var(--primary-bg); border: 2px solid var(--primary-line); color: var(--primary-text); font-weight: 700; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.primary {
+  background: var(--primary-bg); border: 2px solid var(--primary-line); color: var(--primary-text); font-weight: 700;
+  font-family: var(--display); letter-spacing: 0.02em;
+}
+button.primary svg.art { color: currentColor; }
 button.secondary { background: transparent; border: 2px solid var(--accent); color: var(--text); }
-button.quiet { background: transparent; border-color: transparent; color: var(--muted); text-decoration: underline;
+button.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--muted); text-decoration: underline;
   text-underline-offset: 3px; min-height: 44px; }
 button.quiet.inline { min-height: 0; padding: 0 0 0 4px; font-size: inherit; }
 button.danger { background: transparent; border: 2px solid var(--danger); color: var(--danger); }
-button.icon { min-height: 44px; min-width: 44px; padding: 0; font-size: 1.2rem; }
+button.icon { min-height: 44px; min-width: 44px; padding: 0; font-size: 1.2rem; display: grid; place-items: center; }
+button.icon svg.art { color: var(--muted); }
+a { color: var(--accent); }
 
 /* ===== Bildschirme =================================================== */
 .screen {
@@ -91,19 +120,28 @@ button.icon { min-height: 44px; min-width: 44px; padding: 0; font-size: 1.2rem; 
 .screen.active { display: flex; }
 
 h1, #phase, #step-label { font-family: var(--display); font-weight: 700; letter-spacing: 0.01em; }
-h1 { margin: 12px 0 4px; font-size: clamp(2.2rem, 9vw, 3rem); line-height: 1; color: var(--accent); }
+h1 { margin: 4px 0 0; font-size: clamp(2.4rem, 10vw, 3.4rem); line-height: 1; color: var(--text); }
 h2 { margin: 10px 0 0; font-size: 1rem; font-weight: 600; color: var(--muted); }
 h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted); }
 .note { margin: 0 0 6px; color: var(--muted); font-size: 0.9rem; text-wrap: pretty; }
 
-/* --- Start --------------------------------------------------------------- */
-body:has(#start.active) { background: radial-gradient(90vmax 45vmax at 85% -10%, var(--accent-glow), transparent 60%) var(--bg); }
-.masthead { padding-bottom: 4px; }
-.tagline { margin: 0; color: var(--muted); max-width: 34ch; line-height: 1.4; text-wrap: pretty; }
-.help-link { padding: 0; margin-top: 2px; }
+/* --- Start: Buchdeckel ---------------------------------------------------- */
+#start { position: relative; padding-bottom: max(120px, 16vh); }
+/* Doppelter Rahmen wie auf einem alten Buchdeckel */
+#start.active::before {
+  content: ''; position: fixed; inset: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); z-index: -1;
+  pointer-events: none; border: 3px double color-mix(in srgb, var(--accent) 38%, transparent); border-radius: var(--radius-l);
+}
+.masthead { text-align: center; padding: 8px 0 4px; display: flex; flex-direction: column; align-items: center; }
+.cover-art { width: clamp(84px, 24vw, 128px); height: auto; aspect-ratio: 1; color: var(--accent);
+  filter: drop-shadow(0 0 24px var(--accent-glow)); margin-top: 6px; }
+.overline { margin: 10px 0 0; font-family: var(--book); font-style: italic; color: var(--muted); font-size: 0.95rem; letter-spacing: 0.04em; }
+.initial { color: var(--accent); font-size: 1.35em; line-height: 0.8; }
+.tagline { margin: 10px auto 0; color: var(--muted); max-width: 34ch; line-height: 1.45; text-wrap: pretty; font-family: var(--book); font-style: italic; }
+.help-link { padding: 0 8px; margin-top: 2px; }
 #resume-box { display: flex; flex-direction: column; gap: 4px; }
-#btn-resume { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 68px; }
-#btn-resume small { font-weight: 500; opacity: 0.85; }
+#btn-resume { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 68px; font-size: 1.25rem; }
+#btn-resume small { font-family: var(--ui); font-weight: 500; font-size: 0.8rem; opacity: 0.85; letter-spacing: 0; }
 #btn-setup { display: none; }
 #start.collapsed #btn-setup { display: block; }
 #start.collapsed .setup { display: none; }
@@ -112,72 +150,82 @@ body:has(#start.active) { background: radial-gradient(90vmax 45vmax at 85% -10%,
 .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 
-.group-title { margin: 8px 0 6px; font-size: 0.85rem; color: var(--muted); }
+.group-title { margin: 8px 0 6px; font-size: 0.85rem; color: var(--muted); font-family: var(--book); font-style: italic; }
 .checklist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .checklist li { display: flex; }
 .checklist label {
-  flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px; min-height: 52px;
+  flex: 1; display: flex; align-items: center; gap: 10px; padding: 10px; min-height: 56px;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); font-size: 1rem; cursor: pointer;
 }
 .checklist input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
-.checklist .emo { flex: none; }
+.checklist svg.art { width: 30px; height: 30px; }
+.checklist label:has(input:not(:checked)) svg.art { color: var(--muted); opacity: 0.6; }
 .checklist .name { min-width: 0; hyphens: auto; overflow-wrap: break-word; line-height: 1.2; }
 .checklist .name small { display: block; color: var(--muted); font-size: 0.8rem; }
 
 .vol { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.vol svg.art { color: var(--muted); width: 22px; height: 22px; }
 .vol-text { color: var(--muted); }
 .vol input { flex: 1; min-height: 44px; accent-color: var(--accent); }
 .switch { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); }
 .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
-#btn-start { min-height: 64px; font-size: 1.15rem; }
+#btn-start { min-height: 64px; font-size: 1.4rem; }
 
-/* --- Spiel --------------------------------------------------------------- */
-#play { gap: 10px; }
-.playbar { display: flex; flex-direction: column; gap: 8px; }
-.playbar-top { display: flex; align-items: baseline; gap: 10px; }
-#phase { margin: 0; font-size: 1.6rem; color: var(--accent); }
+/* --- Spiel: aufgeschlagene Seite ----------------------------------------- */
+#play { gap: 10px; padding-bottom: max(20px, env(safe-area-inset-bottom)); overflow: clip; } /* Umblättern ragt nicht über den Rand */
+.playbar { display: flex; flex-direction: column; gap: 6px; }
+.playbar-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#phase { margin: 0; font-size: 1.75rem; color: var(--accent); }
 #count { font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-#mode-badge { font-size: 0.8rem; color: var(--muted); border: 1px solid var(--line); border-radius: var(--pill); padding: 2px 10px; }
+#mode-badge { font-size: 0.8rem; color: var(--muted); border: 1px solid var(--line); border-radius: var(--pill); padding: 2px 10px; font-family: var(--book); font-style: italic; }
 #dots { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 #dots li { flex: 1; max-width: 40px; height: 4px; border-radius: 2px; background: var(--line); }
 #dots li.done { background: color-mix(in srgb, var(--accent) 55%, var(--bg)); }
 #dots li.now { background: var(--accent); height: 8px; border-radius: 4px; }
 
 #dead-strip {
-  align-self: flex-start; max-width: 100%; min-height: 44px; padding: 4px 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
-  font-size: 1.1rem; background: transparent; border: 1px solid var(--line); border-radius: var(--pill);
+  align-self: flex-start; max-width: 100%; min-height: 44px; padding: 4px 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  font-size: 1.1rem; background: transparent; border: 1px solid var(--line); border-radius: var(--pill); box-shadow: none;
 }
-#dead-strip .strip-label { font-size: 0.8rem; color: var(--muted); }
-#dead-strip .strip-edit { font-size: 0.9rem; color: var(--muted); }
-#dead-strip .dead { opacity: 0.4; text-decoration: line-through; text-decoration-thickness: 2px; filter: grayscale(1); }
+#dead-strip .strip-label { font-size: 0.8rem; color: var(--muted); font-family: var(--book); font-style: italic; }
+#dead-strip svg.role { width: 24px; height: 24px; }
+#dead-strip svg.strip-edit { width: 16px; height: 16px; color: var(--muted); }
+#dead-strip svg.dead { color: var(--muted); opacity: 0.35; }
 
 #play .stage {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px;
   min-height: 0;
 }
+/* Vignette: Figur im Lichtkreis, wie eine Buchillustration */
 #step-icon {
-  font-size: clamp(5rem, 22vmin, 12rem); line-height: 1; width: 1.3em; height: 1.3em; aspect-ratio: 1;
-  display: grid; place-items: center; border-radius: 50%; border: 3px solid transparent; transition: border-color 0.3s;
+  width: clamp(130px, 34vmin, 260px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%;
+  border: 2px solid transparent; transition: border-color 0.3s;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 68%);
 }
-body.playing #step-icon { border-color: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+#step-icon svg.figure { width: 66%; height: 66%; fill: currentColor; color: var(--accent); filter: drop-shadow(0 0 18px var(--accent-glow)); }
+body.playing #step-icon { border-color: color-mix(in srgb, var(--accent) 70%, transparent); animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { border-color: transparent; } }
-#step-label { margin: 0; font-size: clamp(2.3rem, 7vmin, 4.5rem); line-height: 1.05; color: var(--text); }
-#step-cue { margin: 0; max-width: 30ch; font-size: 1.05rem; line-height: 1.4; color: var(--muted); text-wrap: pretty; }
-body.optional #step-icon { border-style: dashed; border-color: var(--line); font-size: clamp(3.5rem, 14vmin, 8rem); }
-#step-muted { color: var(--danger); font-size: 1rem; }
+#step-label { margin: 0; font-size: clamp(2.4rem, 7.5vmin, 4.6rem); line-height: 1.05; color: var(--text); text-wrap: balance; }
+#step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-style: italic; font-size: 1.12rem; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+body.optional #step-icon { width: clamp(90px, 22vmin, 170px); border: 2px dashed var(--line); }
+#step-muted { color: var(--danger); font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+#step-muted svg.art { color: var(--danger); }
 
 /* Sonderfälle: je Fall ein Knopf, gespielte Fälle markiert */
 #cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 520px; }
-#cases button { min-width: 0; overflow-wrap: anywhere; hyphens: auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; line-height: 1.2; }
+#cases button { min-width: 0; overflow-wrap: anywhere; hyphens: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; line-height: 1.2; }
+#cases button svg.art { width: 34px; height: 34px; }
 #cases button small { font-size: 0.78rem; color: var(--muted); }
 #cases button.played { border: 2px solid var(--accent); }
-#cases button.played::after { content: '✓ gespielt'; font-size: 0.75rem; color: var(--accent); }
+#cases button.played::after { content: 'gespielt'; font-size: 0.72rem; color: var(--accent); font-variant: small-caps; letter-spacing: 0.06em; }
 body.optional #btn-repeat, body.optional #btn-skip { visibility: hidden; }
 
-#up-next, #end-recap { color: var(--muted); font-size: clamp(1rem, 2.6vmin, 1.4rem); }
-#end-recap { line-height: 1.5; text-wrap: pretty; }
+#up-next, #end-recap { color: var(--muted); font-size: clamp(1rem, 2.6vmin, 1.4rem); font-family: var(--book); }
+#up-next { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+#up-next svg.art { width: 1.2em; height: 1.2em; }
+#end-recap { line-height: 1.5; text-wrap: pretty; font-style: italic; }
 #end-recap small { font-size: 0.85em; }
-body.ended #step-icon { border-color: var(--line); box-shadow: 0 0 0 12px var(--panel); }
+body.ended #step-icon { width: clamp(160px, 42vmin, 320px); }
 
 #first-hint {
   margin: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line);
@@ -187,33 +235,54 @@ body.ended #step-icon { border-color: var(--line); box-shadow: 0 0 0 12px var(--
 #controls, #end-controls { display: grid; gap: 8px; }
 .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .tools button {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: 60px; min-width: 0; padding: 6px 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 62px; min-width: 0; padding: 6px 4px;
 }
-.tools button span { font-size: 1.35rem; line-height: 1; }
+.tools button svg.art { width: 24px; height: 24px; color: var(--text); opacity: 0.85; }
 .tools button small { font-size: 0.78rem; color: var(--muted); text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
-#btn-next, #btn-again { min-height: 76px; min-width: 0; font-size: 1.5rem; line-height: 1.1; }
+#btn-next, #btn-again { min-height: 76px; min-width: 0; font-size: 1.7rem; line-height: 1.1; display: flex; align-items: center; justify-content: center; gap: 8px; }
+#btn-next svg.next { width: 26px; height: 26px; }
 
-/* Ablauf-Übersicht: nur auf breiten Bildschirmen */
+/* Ablauf-Übersicht: nur auf breiten Bildschirmen, wie ein Inhaltsverzeichnis */
 #round-list { display: none; }
-#round-list h3 { margin: 0 0 6px; font-family: var(--display); font-size: 1.3rem; color: var(--accent); }
+#round-list h3 { margin: 0 0 6px; font-family: var(--display); font-size: 1.35rem; color: var(--accent); font-weight: 700; }
 #round-list ol { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 2px; }
-#round-list li { padding: 6px 10px; border-radius: var(--radius-s); border: 1px solid transparent; }
+#round-list li { padding: 6px 10px; border-radius: var(--radius-s); border: 1px solid transparent; display: flex; align-items: center; gap: 10px; font-family: var(--book); }
+#round-list li svg.art { width: 22px; height: 22px; }
 #round-list li.past { color: var(--muted); }
-#round-list li.past::after { content: ' ✓'; }
+#round-list li.past svg.art { color: var(--muted); opacity: 0.5; }
 #round-list li.opt { font-style: italic; }
 #round-list li.now { border-color: var(--accent); color: var(--text); font-weight: 700; font-style: normal; }
 
+/* ===== Dorf-Horizont (Scherenschnitt) ================================ */
+#horizon {
+  position: fixed; inset: auto 0 0 0; height: clamp(64px, 18.33vw, 22vh); z-index: -1; pointer-events: none;
+}
+#horizon svg { width: 100%; height: 100%; display: block; }
+#horizon .village, #horizon .firs, #horizon .ground { fill: var(--silhouette); transition: fill 2s; }
+#horizon .hill.far { fill: color-mix(in srgb, var(--silhouette) 55%, var(--bg)); transition: fill 2s; }
+#horizon .windows { fill: var(--accent); opacity: 0.55; }
+#horizon .stars { fill: var(--text); opacity: 0.5; transition: opacity 2s; }
+#horizon .moon { fill: var(--accent); opacity: 0.85; transition: opacity 2s; }
+#horizon .moon-cut { fill: var(--bg); transition: opacity 2s, fill 2s; }
+#horizon .sun { fill: #f2a46a; opacity: 0; transform: translateY(40px); transition: opacity 2.5s, transform 2.5s var(--ease-out); }
+body.day #horizon .sun { opacity: 0.8; transform: none; }
+body.day #horizon .moon, body.day #horizon .moon-cut, body.day #horizon .stars { opacity: 0; }
+body.day #horizon .windows { opacity: 0.2; }
+/* Im Spiel bleibt der Horizont hinter den Knöpfen dezent */
+body:has(#play.active) #horizon { opacity: 0.7; }
+
 /* ===== Bewegung ====================================================== */
-/* Schrittwechsel: kurzes Einblenden von unten */
-#play .stage.enter > * { animation: rise 0.32s var(--ease-out) both; }
-#play .stage.enter > #step-label { animation-delay: 0.04s; }
-#play .stage.enter > :not(#step-icon):not(#step-label) { animation-delay: 0.08s; }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+/* Schrittwechsel: die Seite wird umgeblättert */
+#play .stage.enter { animation: page 0.45s var(--ease-out) both; transform-origin: left center; }
+@keyframes page {
+  from { opacity: 0; transform: perspective(1400px) rotateY(-24deg) translateX(-12px); }
+  60% { opacity: 1; }
+}
 /* Sonnenaufgang: warmes Leuchten vom unteren Rand, sobald der Tag beginnt */
 #play::before {
   content: ''; position: fixed; inset: auto 0 0 0; height: 70vh; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 80% 60% at 50% 115%, rgb(232 150 80 / 0.22), transparent 70%);
+  background: radial-gradient(ellipse 80% 60% at 50% 115%, rgb(240 150 90 / 0.24), transparent 70%);
   opacity: 0; transform: translateY(12vh); transition: opacity 2.5s ease, transform 2.5s var(--ease-out);
 }
 body.day #play::before { opacity: 1; transform: none; }
@@ -222,9 +291,11 @@ body.ended #play .stage.enter > #step-icon { animation: reveal 0.7s var(--ease-o
 @keyframes reveal { from { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  body, button, #play::before { transition: none; }
+  body, button, #play::before, #horizon * { transition: none !important; }
   body.playing #step-icon { animation: none; }
-  #play .stage.enter > *, body.ended #play .stage.enter > #step-icon { animation: none; }
+  #play .stage.enter { animation: fade 0.2s ease both; }
+  body.ended #play .stage.enter > #step-icon { animation: none; }
+  @keyframes fade { from { opacity: 0; } }
 }
 
 /* ===== Dialoge ======================================================= */
@@ -236,13 +307,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.75); }
 dialog > button { width: 100%; margin-top: 10px; }
 dialog .checklist label { background: var(--bg); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; }
-.dialog-head h2 { margin: 0; font-family: var(--display); font-size: 1.6rem; color: var(--text); }
+.dialog-head h2 { margin: 0; font-family: var(--display); font-size: 1.7rem; color: var(--accent); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .grid2 button, .seg button { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .grid2 button:not(.primary):not(.danger) { background: var(--bg); }
 .menu-actions { margin-top: 14px; }
 #confirm p { font-size: 1.2rem; margin: 4px 0 16px; line-height: 1.4; }
 .help-list { padding-left: 1.2em; line-height: 1.5; }
+.credits { margin-top: 10px; font-size: 0.8rem; }
 .help-list li { margin-bottom: 8px; }
 
 /* ===== Layouts nach Bildschirm ======================================= */
@@ -282,7 +354,11 @@ dialog .checklist label { background: var(--bg); }
   .tools button { min-height: 54px; }
   #btn-next, #btn-again { min-height: 84px; }
   #phase { font-size: 1.3rem; }
-  #step-icon { font-size: clamp(3rem, 22vh, 7rem); }
+  .flourish.small { display: none; }
+  #step-icon { width: clamp(70px, 30vh, 150px); }
+  body:has(#play.active) #horizon { display: none; } /* quer zu wenig Platz: Text bleibt lesbar */
+  #horizon { height: clamp(48px, 18.33vw, 30vh); }
+  #start { padding-bottom: 64px; }
   body.optional #step-icon { display: none; }
   #step-label { font-size: clamp(1.6rem, 10vh, 3rem); }
   #step-cue, #up-next { font-size: 0.95rem; }
@@ -312,7 +388,8 @@ dialog .checklist label { background: var(--bg); }
   }
   #play .playbar { grid-area: bar; }
   #play .stage { grid-area: stage; overflow: hidden; }
-  #step-icon { font-size: min(22vmin, 17vh, 12rem); }
+  #step-icon { width: min(30vmin, 26vh, 280px); }
+  body.ended #step-icon { width: min(36vmin, 32vh, 340px); }
   #first-hint { grid-area: hint; }
   #controls, #end-controls { grid-area: ctrl; width: 100%; max-width: 760px; justify-self: center; }
   #round-list {

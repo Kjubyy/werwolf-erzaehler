@@ -1,42 +1,51 @@
 ---
 name: Werwolf-Erzähler
-description: Erzähler-Hilfe für Die Werwölfe von Düsterwald – Reihenfolge und Klang für den Spielleiter im Halbdunkel.
+description: Erzähler-Hilfe für Die Werwölfe von Düsterwald – ein Märchenbuch, das man nachts aufschlägt.
 colors:
-  laternengold: "#d6ab3c"
-  laternengold-gedimmt: "#b08b33"
-  mitternacht: "#090b12"
-  mitternacht-flaeche: "#151927"
-  mitternacht-linie: "#5d6485"
-  pergament: "#ece6d8"
-  pergament-gedimmt: "#b8ae9a"
-  nebel: "#a29eb4"
-  daemmerglut: "#2a1f18"
-  daemmerglut-flaeche: "#3a2c22"
-  daemmerglut-linie: "#8f7a63"
-  daemmer-nebel: "#c8b8a4"
-  bernstein-dunkel: "#2c2410"
-  bernstein-schrift: "#dcbc6c"
-  glutrot: "#e0806b"
-  sieg-werwoelfe: "#1b0a0d"
+  kerzengold: "#e2b45a"
+  kerzengold-gedimmt: "#bf9446"
+  nachtblau: "#0b1020"
+  nachtblau-flaeche: "#151c33"
+  nachtblau-linie: "#4e5a80"
+  papierweiss: "#efe6d2"
+  papierweiss-gedimmt: "#c4b9a2"
+  nebel: "#aaa5bb"
+  nebel-gedimmt: "#9590a8"
+  morgenrot: "#2a1518"
+  morgenrot-flaeche: "#3c2022"
+  morgenrot-linie: "#976a5e"
+  morgenrot-nebel: "#d9bcad"
+  morgenrot-akzent: "#f0ad6e"
+  morgenrot-schrift: "#f1e2d0"
+  tinte: "#1d1505"
+  bernstein-dunkel: "#2d2412"
+  bernstein-schrift: "#e0c178"
+  scherenschnitt: "#05070f"
+  glutrot: "#e58a72"
+  sieg-werwoelfe: "#1b0a0e"
   sieg-dorf: "#1d1710"
-  sieg-verliebte: "#1d0d18"
-  sieg-floete: "#0c1220"
+  sieg-verliebte: "#1e0d1a"
+  sieg-floete: "#0c1222"
 typography:
   display:
     fontFamily: "Grenze Gotisch, Palatino Linotype, Palatino, Georgia, serif"
-    fontSize: "clamp(2.3rem, 7vmin, 4.5rem)"
+    fontSize: "clamp(2.4rem, 7.5vmin, 4.6rem)"
     fontWeight: 700
     lineHeight: 1.05
-    letterSpacing: "0.01em"
   headline:
     fontFamily: "Grenze Gotisch, Palatino Linotype, Palatino, Georgia, serif"
-    fontSize: "clamp(2.2rem, 9vw, 3rem)"
+    fontSize: "clamp(2.4rem, 10vw, 3.4rem)"
     fontWeight: 700
     lineHeight: 1
   title:
     fontFamily: "Grenze Gotisch, Palatino Linotype, Palatino, Georgia, serif"
-    fontSize: "1.6rem"
+    fontSize: "1.75rem"
     fontWeight: 700
+  book:
+    fontFamily: "Iowan Old Style, Palatino Linotype, Palatino, Book Antiqua, Georgia, serif"
+    fontSize: "1.12rem"
+    fontStyle: italic
+    lineHeight: 1.45
   body:
     fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "1rem"
@@ -45,12 +54,11 @@ typography:
   label:
     fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "0.78rem"
-    fontWeight: 400
     lineHeight: 1.15
 rounded:
-  s: "10px"
-  md: "14px"
-  l: "18px"
+  s: "8px"
+  md: "12px"
+  l: "16px"
   pill: "999px"
 spacing:
   xs: "8px"
@@ -58,8 +66,9 @@ spacing:
   md: "20px"
 components:
   button-primary:
-    backgroundColor: "{colors.laternengold}"
-    textColor: "{colors.mitternacht}"
+    backgroundColor: "{colors.kerzengold}"
+    textColor: "{colors.tinte}"
+    typography: "{typography.title}"
     rounded: "{rounded.md}"
     height: "76px"
   button-primary-night:
@@ -68,27 +77,19 @@ components:
     rounded: "{rounded.md}"
     height: "76px"
   button-tool:
-    backgroundColor: "{colors.mitternacht-flaeche}"
-    textColor: "{colors.pergament}"
+    backgroundColor: "{colors.nachtblau-flaeche}"
+    textColor: "{colors.papierweiss}"
     typography: "{typography.label}"
     rounded: "{rounded.md}"
-    height: "60px"
-  button-danger:
-    backgroundColor: "{colors.mitternacht-flaeche}"
-    textColor: "{colors.glutrot}"
-    rounded: "{rounded.md}"
-  chip-roles:
-    textColor: "{colors.nebel}"
-    rounded: "{rounded.pill}"
-    padding: "4px 12px"
+    height: "62px"
   card-role:
-    backgroundColor: "{colors.mitternacht-flaeche}"
-    textColor: "{colors.pergament}"
+    backgroundColor: "{colors.nachtblau-flaeche}"
+    textColor: "{colors.papierweiss}"
     rounded: "{rounded.s}"
     padding: "10px"
   dialog:
-    backgroundColor: "{colors.mitternacht-flaeche}"
-    textColor: "{colors.pergament}"
+    backgroundColor: "{colors.nachtblau-flaeche}"
+    textColor: "{colors.papierweiss}"
     rounded: "{rounded.l}"
     padding: "18px"
 ---
@@ -96,88 +97,64 @@ components:
 # Design System: Werwolf-Erzähler
 
 ## Overview
-**Creative North Star: "Laterne im Dorf"**
+**Creative North Star: „Märchenbuch bei Nacht“**
 
-Der Erzähler sitzt im Halbdunkel und schaut auf die Spieler, nicht aufs Handy. Die App ist eine Laterne: ein sparsames, warmes Licht, das genau den nächsten Schritt beleuchtet und sonst im Dunkeln bleibt. Sie blendet nie, drängt sich nie vor die Runde und verschwindet, sobald der Blick wieder zu den Spielern geht.
+Der Erzähler schlägt ein altes Märchenbuch auf, im Halbdunkel, bei Kerzenlicht. Jede Seite zeigt einen Schritt: eine Scherenschnitt-Figur im Lichtkreis, den Namen in Gotik, darunter ein kursiver Satz wie aus dem Buch. Nacht und Tag sind Kapitel („Die erste Nacht“). Am unteren Rand liegt Düsterwald als Scherenschnitt, nachts mit Mond und erleuchteten Fenstern, am Tag im Morgenrot.
 
-Licht ist das Gestaltungsmittel. Nachts wird alles gedimmt – Schrift, Akzent, sogar der Hauptknopf wird zu dunklem Bernstein. Der Morgen bringt einen warmen Schein vom unteren Rand, nie grelles Weiß. Gotische Schrift (Grenze Gotisch) gibt Düsterwald eine Stimme, aber nur für Titel, Phase und Schrittnamen; alles Bedienbare bleibt in nüchterner Systemschrift.
+Gemütlich, aber nie grell: Licht bleibt sparsam, nachts ist alles gedimmt, auch der Hauptknopf.
 
-Abgelehnt: helle Flächen, grelle Vollfarben in der Nacht, verspielte Fantasy-Ornamente, Pergament-Texturen, Glassmorphism, Bewegung um der Bewegung willen.
+Abgelehnt: Emoji, bunte Clipart, helle Flächen in der Nacht, Glassmorphism, Bewegung um der Bewegung willen.
 
 **Key Characteristics:**
-- Ein Schritt pro Bildschirm, auf einen Blick lesbar
-- Dunkel als Grundzustand, Licht nur für das Wichtigste
-- Gotik für Namen, Systemschrift für Bedienung
-- Hauptknopf unten in Daumenreichweite
-- Jede Größe hat ein eigenes Layout (Handy hoch/quer, Tablet, Laptop, TV)
+- Ein Schritt pro Seite, auf einen Blick lesbar
+- Scherenschnitt-Figuren in Kerzengold, einheitlich aus einem Sprite
+- Gotik für Namen, Buch-Serif kursiv für Erzähltexte, Systemschrift für Bedienung
+- Hauptknopf unten in Daumenreichweite; jede Bildschirmgröße mit eigenem Layout
 
 ## Colors
-Eine Nachtpalette aus Mitternacht und Laternengold mit einer warmen Dämmerglut-Variante für den Tag.
+Nachtblau und Kerzengold, am Tag Morgenrot.
+- **Kerzengold** (#e2b45a), nachts gedimmt (#bf9446): Figuren, Kapitel, Fortschritt, Hauptknopf am Tag, Fokusring.
+- **Bernstein dunkel / Bernstein-Schrift** (#2d2412 / #e0c178): Hauptknopf in der Nacht und am Spielende.
+- **Nachtblau** (#0b1020), **Fläche** (#151c33), **Linie** (#4e5a80, ≥ 3:1).
+- **Papierweiß** (#efe6d2), nachts (#c4b9a2); **Nebel** (#aaa5bb), nachts (#9590a8) für Nebentexte.
+- **Morgenrot** (#2a1518 / #3c2022 / #976a5e / #d9bcad), Akzent #f0ad6e, Schrift #f1e2d0: die Tag-Variante.
+- **Scherenschnitt** (#05070f): Silhouette des Dorfes. **Tinte** (#1d1505): Schrift auf goldenen Knöpfen.
+- **Glutrot** (#e58a72): zerstörerische Aktionen, Stumm-Hinweis.
+- **Siegfarben** nur als Hintergrund am Spielende.
 
-### Primary
-- **Laternengold** (#d6ab3c): Akzent für Phase, aktuellen Fortschritt, Hauptknopf am Tag, Fokusring.
-- **Laternengold gedimmt** (#b08b33): derselbe Akzent in der Nacht.
-- **Bernstein dunkel / Bernstein-Schrift** (#2c2410 / #dcbc6c): Hauptknopf in der Nacht und am Spielende – Fläche dunkel, nur die Schrift leuchtet.
-
-### Neutral
-- **Mitternacht** (#090b12): Grundhintergrund.
-- **Mitternacht-Fläche** (#151927): Knöpfe, Karten, Dialoge.
-- **Mitternacht-Linie** (#5d6485): Ränder, mindestens 3:1 zum Hintergrund.
-- **Pergament** (#ece6d8) / **Pergament gedimmt** (#b8ae9a): Text am Tag / in der Nacht.
-- **Nebel** (#a29eb4): Nebentexte, Beschriftungen, Hinweise.
-- **Dämmerglut** (#2a1f18), **Dämmerglut-Fläche** (#3a2c22), **Dämmerglut-Linie** (#8f7a63), **Dämmer-Nebel** (#c8b8a4): die Tag-Variante.
-- **Glutrot** (#e0806b): zerstörerische Aktionen und Fehlhinweise (🔇).
-- **Siegfarben**: Werwölfe (#1b0a0d), Dorf (#1d1710), Verliebte (#1d0d18), Flötenspieler (#0c1220) – nur als Hintergrund am Spielende.
-
-### Named Rules
-**The Laternen Rule.** Pro Bildschirm leuchtet nur ein Element hell; in der Nacht gar keins – auch der Hauptknopf wird dunkel.
-**The No Opacity Rule.** Zustände (erledigt, vergangen, gedimmt) werden mit eigenen Farbtokens gezeigt, nicht mit Deckkraft – Deckkraft bricht den Kontrast. Ausnahme: deaktivierte Knöpfe und tote Rollen.
+**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins.
 
 ## Typography
-**Display Font:** Grenze Gotisch (lokal eingebunden, OFL), Fallback Palatino/Georgia. Gibt Düsterwald eine Stimme.
-**Body Font:** Systemschrift. Ruhig und auf jedem Gerät scharf.
+- **Grenze Gotisch** (lokal, OFL): Schrittname (Display), App-Titel mit goldener Initiale (Headline), Kapitel und Dialog-Titel (Title), Hauptknöpfe.
+- **Buch-Serif kursiv** (Systemschriften Iowan/Palatino/Georgia): Erzähler-Tipps, Tagline, „Als Nächstes“, Ablauf-Liste, kleine Etiketten.
+- **Systemschrift**: Bedienung, Rollenkarten, Beschriftungen.
 
-### Hierarchy
-- **Display** (700, clamp(2.3rem, 7vmin, 4.5rem), 1.05): Name des aktuellen Schritts.
-- **Headline** (700, clamp(2.2rem, 9vw, 3rem), 1): App-Titel auf dem Start.
-- **Title** (700, 1.6rem): Phase („Nacht 2“) und Dialog-Titel.
-- **Body** (400, 1rem, 1.4, max. ~34ch): Tipps, Hinweise, Hilfe.
-- **Label** (400, 0.78rem, 1.15): Beschriftung unter den Werkzeug-Icons.
+## Bildsprache
+- **Figuren:** Scherenschnitte von game-icons.net (CC BY 3.0, Nachweis in `icons/LICENSES.md` und in der Hilfe), gebündelt in `icons/sprite.svg`, eingefärbt per `currentColor`. Neue Figuren nur aus derselben Quelle oder im selben Stil.
+- **Bedien-Icons:** eigene Linien-Icons (24px Raster, 1,8 Strich, runde Enden).
+- **Vignette:** Figur im weichen Lichtkreis (radialer Verlauf), Ring pulsiert, solange ein Sound läuft.
+- **Zierlinie** unter Titel und Kapitel, **Doppelrahmen** auf dem Start (Buchdeckel).
+- **Papierkorn:** feines Rauschen, Deckkraft ~0,07, nie über Inhalten.
+- **Dorf-Horizont:** Höhe 18,33vw (max. 22vh); im Querformat-Spiel ausgeblendet.
 
 ## Layout
-Eine Spalte (max. 640px, ab 700px 760px) mit dem Hauptknopf unten. Abstände in drei Stufen (8px, 14px, 20px).
-- **Handy hochkant:** Kopf (Phase, Fortschritt, Rollenleiste) · Bühne · Werkzeugleiste (4 Spalten) · Weiter.
-- **Handy quer** (Querformat, Höhe ≤ 540px): Bühne links, Steuerung rechts (Werkzeuge 2×2, Weiter darunter).
+Eine Spalte (max. 640px, ab 700px 760px), Abstände 8/14/20px.
+- **Handy hochkant:** Kopf · Bühne · Werkzeuge (4 Spalten) · Weiter.
+- **Handy quer** (Höhe ≤ 540px): Bühne links, Steuerung rechts.
 - **Tablet** (ab 700px): Rollen und Menü in 3 Spalten.
-- **Breit und quer** (ab 900px, Querformat): Start zweispaltig; im Spiel Bühne + Steuerung links, Ablauf der Runde als Seitenleiste rechts.
-- **TV** (ab 1600px): Grundschrift 125 %, ab 2400px 160 %; Fokusring 5px.
+- **Breit** (ab 900px, quer): Start zweispaltig; Spiel mit Ablauf-Seitenleiste wie ein Inhaltsverzeichnis.
+- **TV** (ab 1600px): Grundschrift 125 %, ab 2400px 160 %, Fokusring 5px.
 
-## Elevation & Depth
-Flach mit tonalen Ebenen: Hintergrund → Fläche → Rand. Keine Schatten, außer dem ruhigen Ring um das Sieger-Icon am Spielende (`box-shadow: 0 0 0 12px var(--panel)`). Tiefe entsteht durch Licht: der Sonnenaufgangs-Schein vom unteren Rand am Tag.
-
-## Shapes
-Weich gerundet: Karten 10px, Knöpfe 14px, Dialoge 18px, Rollenleiste und Badges als Pille. Das Schritt-Icon sitzt in einem runden Ring (Seitenverhältnis 1), der pulsiert, solange ein Sound läuft, und gestrichelt ist, wenn der Schritt optional ist.
-
-## Components
-- **Hauptknopf (Weiter):** 76px hoch, volle Breite, unten. Tag: Laternengold mit dunkler Schrift. Nacht/Ende: dunkler Bernstein mit goldener Schrift. Fokus: 3px Laternengold-Ring.
-- **Werkzeugknöpfe:** Icon über kleiner Beschriftung, 60px hoch, Fläche + Rand. Auf dem Sonderfall-Schritt werden „Nochmal“ und „Ohne Ton“ ausgeblendet (Platz bleibt).
-- **Sonderfall-Knöpfe:** je Fall Icon, Name und „nur falls …“; nach dem Antippen goldener Rand und „✓ gespielt“.
-- **Rollenleiste:** Pille mit „Im Spiel“, Rollen-Emoji (tote durchgestrichen, grau) und ✎; öffnet das Menü.
-- **Rollenkarten:** Checkbox, Emoji, Name, optional Unterzeile („immer dabei“, „kein eigener Schritt“).
-- **Dialoge:** native `<dialog>`, Titel in Gotik, ✕ oben rechts; zerstörerische Aktionen in Glutrot-Umriss, immer mit Rückfrage.
+## Motion
+- **Umblättern** beim Schrittwechsel: 0,45s, leichte Drehung vom linken Rand. Bei `prefers-reduced-motion` nur Einblenden.
+- **Tag/Nacht:** 2–2,5s (Hintergrund, Sonnenaufgangs-Schein, Mond/Sonne im Horizont).
+- **Sieger:** Figur wächst 0,7s auf.
 
 ## Do's and Don'ts
-### Do:
-- **Do** nachts alle Spielzustände dimmen – inklusive Hauptknopf (#2c2410 / #dcbc6c) und Spielende.
-- **Do** den Hauptknopf unten halten (≥ 76px) und alle Ziele ≥ 44px.
-- **Do** jede neue Bildschirmgröße mit eigenem Layout denken, nicht nur skalieren.
-- **Do** Emoji mit `aria-hidden` versehen und den Text vorlesen lassen.
-- **Do** Bewegung kurz halten (≤ 0,4s für Schritte, 2–2,5s nur für Tag/Nacht) und bei `prefers-reduced-motion` abschalten.
-- **Do** zerstörerische Aktionen bestätigen lassen und, wo möglich, umkehrbar machen.
-
-### Don't:
-- **Don't** helle Vollflächen in der Nacht einsetzen.
-- **Don't** Gotik für Bedienelemente oder Fließtext verwenden.
-- **Don't** Zustände nur über Deckkraft zeigen.
-- **Don't** Sprachausgabe, Konten oder Tracking einbauen (siehe PRODUCT.md).
-- **Don't** Texte, Grafiken oder Sounds aus anderen Werwolf-Apps übernehmen.
+- **Do** nachts alles dimmen, auch Hauptknopf und Spielende.
+- **Do** Ziele ≥ 44px, Hauptknopf ≥ 76px unten.
+- **Do** Figuren mit `aria-hidden` einbinden und den Text vorlesen lassen.
+- **Don't** Emoji oder Figuren aus anderen Stilen mischen.
+- **Don't** Gotik für Fließtext oder Bedienung.
+- **Don't** Sprachausgabe, Konten oder Tracking (siehe PRODUCT.md).
+- **Don't** Material aus anderen Werwolf-Apps übernehmen.

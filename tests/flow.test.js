@@ -67,9 +67,9 @@ test('Sonderfälle: tote Rollen fallen weg, ohne lebende Fälle kein Schritt', (
   assert.ok(!buildRound({ mode: 'standard', roles: ['seherin'], round: 1, dead: [] }).some((x) => x.optional));
 });
 
-test('Jeder Schritt hat label, icon, Hinweis und sound (Sonderfälle: je Fall)', () => {
+test('Jeder Schritt hat label, Figur, Hinweis und sound (Sonderfälle: je Fall)', () => {
   for (const s of buildRound({ mode: 'neumond', roles: all('neumond'), round: 2, dead: [] })) {
-    assert.ok(s.label && s.icon && s.cue, s.id);
+    assert.ok(s.label && s.art && s.cue, s.id);
     if (s.optional) for (const c of s.cases) assert.ok(c.sound && c.label && c.hint, c.id);
     else assert.ok(s.sound, s.id);
   }

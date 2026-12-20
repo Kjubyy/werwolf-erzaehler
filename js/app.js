@@ -90,20 +90,31 @@ function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
 }
 
-// Emoji für Screenreader ausblenden, Text vorlesen lassen.
-function iconText(icon, text) {
+// Scherenschnitt-Figuren und Bedien-Icons aus dem Sprite (für Screenreader ausgeblendet).
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function art(id, cls = 'art') {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', cls);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', `icons/sprite.svg#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+function artText(id, text) {
   const frag = document.createDocumentFragment();
-  const emo = document.createElement('span');
-  emo.className = 'emo';
-  emo.setAttribute('aria-hidden', 'true');
-  emo.textContent = icon;
-  frag.append(emo, ' ', text);
+  const t = document.createElement('span');
+  t.className = 'txt';
+  t.textContent = text;
+  frag.append(art(id), t);
   return frag;
 }
 
 function button(icon, text, onClick, sub) {
   const b = document.createElement('button');
-  b.append(iconText(icon, text));
+  b.append(artText(icon, text));
   if (sub) {
     const small = document.createElement('small');
     small.textContent = sub;
@@ -129,6 +140,12 @@ $('confirm-yes').addEventListener('click', () => $('confirm').close('yes'));
 $('confirm-no').addEventListener('click', () => $('confirm').close(''));
 
 const phaseName = (step) => (step.phase === 'night' ? 'Nacht' : 'Tag');
+// Kapitel-Überschrift wie im Märchenbuch: „Die erste Nacht“, „Der zweite Tag“
+const ORD = ['erste', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste', 'siebte', 'achte', 'neunte', 'zehnte', 'elfte', 'zwölfte'];
+const chapter = (phase, n) => {
+  const night = phase === 'night';
+  return n <= ORD.length ? `${night ? 'Die' : 'Der'} ${ORD[n - 1]} ${night ? 'Nacht' : 'Tag'}` : `${night ? 'Nacht' : 'Tag'} ${n}`;
+};
 const modeName = (m) => (m === 'neumond' ? 'Neumond' : 'Basisspiel');
 const winnerOf = (g) => winnersFor(g.mode).find((w) => w.id === g.ended);
 const nights = (n) => `${n} ${n === 1 ? 'Nacht' : 'Nächten'}`;
@@ -143,10 +160,7 @@ function checkItem({ value, icon, text, sub, checked, disabled, onChange }) {
   cb.checked = checked;
   cb.disabled = !!disabled;
   cb.addEventListener('change', () => onChange(cb.checked));
-  const emo = document.createElement('span');
-  emo.className = 'emo';
-  emo.setAttribute('aria-hidden', 'true');
-  emo.textContent = icon;
+  const emo = art(icon);
   const name = document.createElement('span');
   name.className = 'name';
   name.textContent = text;
@@ -186,7 +200,7 @@ function renderRoles() {
     ul.append(...roles.map((r) =>
       checkItem({
         value: r.id,
-        icon: r.icon,
+        icon: r.art,
         text: r.name,
         sub: r.fixed ? 'immer dabei' : r.note ?? '',
         checked: r.fixed || chosen.has(r.id),
@@ -260,7 +274,7 @@ async function playSound(name) {
   if (my !== soundGen) return false; // überholt
   const silent = !ok || audio.volume === 0;
   $('step-muted').hidden = !silent;
-  if (silent) $('step-muted').replaceChildren(iconText('🔇', mutedText()));
+  if (silent) $('step-muted').replaceChildren(artText('i-muted', mutedText()));
   return ok;
 }
 
@@ -292,16 +306,9 @@ function renderDeadStrip() {
   label.className = 'strip-label';
   label.textContent = 'Im Spiel';
   const icons = roles.map((r) => {
-    const s = document.createElement('span');
-    s.className = game.dead.includes(r.id) ? 'role dead' : 'role';
-    s.setAttribute('aria-hidden', 'true');
-    s.textContent = r.icon;
-    return s;
+    return art(r.art, game.dead.includes(r.id) ? 'art role dead' : 'art role');
   });
-  const edit = document.createElement('span');
-  edit.className = 'strip-edit';
-  edit.setAttribute('aria-hidden', 'true');
-  edit.textContent = '✎';
+  const edit = art('i-edit', 'art strip-edit');
   strip.replaceChildren(label, ...icons, edit);
   const dead = roles.filter((r) => game.dead.includes(r.id)).map((r) => r.name);
   strip.setAttribute('aria-label', `Rollen im Spiel${dead.length ? `, tot: ${dead.join(', ')}` : ''}. Tote Rollen markieren`);
@@ -315,12 +322,12 @@ function renderRoundList() {
   const nodes = [];
   for (const phase of ['night', 'day']) {
     const h = document.createElement('h3');
-    h.textContent = `${phase === 'night' ? 'Nacht' : 'Tag'} ${game.round}`;
+    h.textContent = chapter(phase, game.round);
     const ol = document.createElement('ol');
     for (const [i, st] of list.entries()) {
       if (st.phase !== phase) continue;
       const li = document.createElement('li');
-      li.append(iconText(st.icon, st.label));
+      li.append(artText(st.art, st.label));
       if (i < game.index) li.className = 'past';
       if (i === game.index) { li.className = 'now'; li.setAttribute('aria-current', 'step'); }
       if (st.optional) li.classList.add('opt');
@@ -334,7 +341,7 @@ function renderRoundList() {
 // Sonderfälle als eigene Knöpfe: nur antippen, was passiert ist.
 function renderCases(step) {
   $('cases').replaceChildren(...step.cases.map((c) => {
-    const b = button(c.icon, c.label, async () => {
+    const b = button(c.art, c.label, async () => {
       audio.resume();
       b.classList.add('played');
       b.setAttribute('aria-pressed', 'true');
@@ -383,7 +390,7 @@ function render(autoplay) {
     const w = winnerOf(game);
     const dead = roleState().filter((r) => game.dead.includes(r.id));
     $('phase').textContent = 'Spielende';
-    $('step-icon').textContent = w.icon;
+    $('step-icon').replaceChildren(art(w.art, 'figure'));
     $('step-label').textContent = w.label;
     $('step-cue').hidden = true;
     $('cases').hidden = true;
@@ -399,8 +406,8 @@ function render(autoplay) {
   }
 
   $('end-recap').hidden = true;
-  $('phase').textContent = `${phaseName(step)} ${game.round}`;
-  $('step-icon').textContent = step.icon;
+  $('phase').textContent = chapter(step.phase, game.round);
+  $('step-icon').replaceChildren(art(step.art, 'figure'));
   $('step-label').textContent = step.label;
   $('step-cue').hidden = !(showCues && step.cue);
   $('step-cue').textContent = step.cue;
@@ -410,7 +417,7 @@ function render(autoplay) {
 
   const n = peekNext(game);
   const nextLabel = isLastOfRound(game) ? `Nacht ${game.round + 1}` : n.label;
-  $('up-next').replaceChildren('Als Nächstes: ', iconText(n.icon, nextLabel));
+  $('up-next').replaceChildren('Als Nächstes: ', artText(isLastOfRound(game) ? 'nacht' : n.art, nextLabel));
 
   $('btn-prev').disabled = !canPrev(game);
   // Auf dem Sonderfall-Schritt spielen die Fall-Knöpfe den Ton; „Nochmal“ und „Ohne Ton“ entfallen.
@@ -442,7 +449,7 @@ function renderMenu() {
   $('dead-list').replaceChildren(...roles.map((r) =>
     checkItem({
       value: r.id,
-      icon: r.icon,
+      icon: r.art,
       text: r.name,
       checked: game.dead.includes(r.id),
       onChange: (on) => go(setDead(game, r.id, on), false),
@@ -451,13 +458,13 @@ function renderMenu() {
   for (const id of ['dead-title', 'dead-note', 'dead-list']) $(id).hidden = roles.length === 0;
 
   const menuSounds = [
-    { role: 'jaeger', sound: 'jaeger', icon: '🏹', text: 'Jäger schießt' },
-    { role: 'alter', sound: 'alter', icon: '👴', text: 'Der Alte' },
+    { role: 'jaeger', sound: 'jaeger', icon: 'jaeger', text: 'Jäger schießt' },
+    { role: 'alter', sound: 'alter', icon: 'alter', text: 'Der Alte' },
   ].filter((s) => game.roles.includes(s.role));
   $('menu-sounds').replaceChildren(...menuSounds.map((s) =>
     button(s.icon, s.text, () => {
       audio.resume();
-      audio.play(s.sound); // Menü-Klicks lassen die 🔇-Anzeige des Schritts unberührt
+      audio.play(s.sound); // Menü-Klicks lassen die Stumm-Anzeige des Schritts unberührt
     }),
   ));
   $('menu-sounds-title').hidden = menuSounds.length === 0;
@@ -467,7 +474,7 @@ function renderMenu() {
 
 function renderEndDialog() {
   $('winners').replaceChildren(...winnersFor(game.mode).map((w) =>
-    button(w.icon, w.label, async () => {
+    button(w.art, w.label, async () => {
       if (!(await ask(`${w.label}? Das Spiel wird beendet. Du kannst es danach mit „Zurück ins Spiel“ zurücknehmen.`, 'Spiel beenden'))) return;
       audio.resume();
       for (const d of document.querySelectorAll('dialog[open]')) d.close();

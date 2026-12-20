@@ -1,36 +1,146 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T03:45:00Z",
+  "generatedAt": "2026-12-20T05:00:00Z",
   "title": "Design System: Werwolf-Erzähler",
   "extensions": {
     "colorMeta": {
-      "laternengold": { "role": "primary", "displayName": "Laternengold", "canonical": "#d6ab3c", "tonalRamp": ["#2c2410", "#4a3a14", "#6e561c", "#8c6e28", "#b08b33", "#d6ab3c", "#e6c97a", "#f5ead0"] },
-      "mitternacht": { "role": "neutral", "displayName": "Mitternacht", "canonical": "#090b12", "tonalRamp": ["#090b12", "#151927", "#232838", "#363c52", "#5d6485", "#8d92ad", "#c3c6d6", "#eceef4"] },
-      "daemmerglut": { "role": "neutral", "displayName": "Dämmerglut", "canonical": "#2a1f18", "tonalRamp": ["#1d1510", "#2a1f18", "#3a2c22", "#5a4636", "#8f7a63", "#b3a08a", "#d6c8b6", "#f2ece4"] },
-      "glutrot": { "role": "tertiary", "displayName": "Glutrot", "canonical": "#e0806b", "tonalRamp": ["#3a160f", "#5c2418", "#853526", "#b04a37", "#e0806b", "#eaa392", "#f3c7bc", "#fbebe7"] }
+      "kerzengold": {
+        "role": "primary",
+        "displayName": "Kerzengold",
+        "canonical": "#e2b45a",
+        "tonalRamp": [
+          "#2d2412",
+          "#4c3b18",
+          "#71581f",
+          "#8f7030",
+          "#bf9446",
+          "#e2b45a",
+          "#ecca86",
+          "#f7ebd2"
+        ]
+      },
+      "nachtblau": {
+        "role": "neutral",
+        "displayName": "Nachtblau",
+        "canonical": "#0b1020",
+        "tonalRamp": [
+          "#05070f",
+          "#0b1020",
+          "#151c33",
+          "#262f4c",
+          "#4e5a80",
+          "#7d87a8",
+          "#aaa5bb",
+          "#efe6d2"
+        ]
+      },
+      "morgenrot": {
+        "role": "neutral",
+        "displayName": "Morgenrot",
+        "canonical": "#2a1518",
+        "tonalRamp": [
+          "#140809",
+          "#2a1518",
+          "#3c2022",
+          "#5e3a36",
+          "#976a5e",
+          "#c49384",
+          "#d9bcad",
+          "#f1e2d0"
+        ]
+      },
+      "glutrot": {
+        "role": "tertiary",
+        "displayName": "Glutrot",
+        "canonical": "#e58a72",
+        "tonalRamp": [
+          "#3a160f",
+          "#5c2418",
+          "#853526",
+          "#b04a37",
+          "#e58a72",
+          "#eaa392",
+          "#f3c7bc",
+          "#fbebe7"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Name des aktuellen Schritts." },
-      "headline": { "displayName": "Headline", "purpose": "App-Titel auf dem Start." },
-      "title": { "displayName": "Title", "purpose": "Phase und Dialog-Titel." },
-      "body": { "displayName": "Body", "purpose": "Tipps, Hinweise, Hilfe." },
-      "label": { "displayName": "Label", "purpose": "Beschriftung unter Werkzeug-Icons." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "Name des aktuellen Schritts."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "App-Titel auf dem Start."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Phase und Dialog-Titel."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Tipps, Hinweise, Hilfe."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Beschriftung unter Werkzeug-Icons."
+      },
+      "book": {
+        "displayName": "Buch",
+        "purpose": "Erzähler-Tipps, Tagline, Als Nächstes, Ablauf-Liste."
+      }
     },
     "shadows": [
-      { "name": "sieger-ring", "value": "0 0 0 12px var(--panel)", "purpose": "Ruhiger Ring um das Sieger-Icon am Spielende." }
+      {
+        "name": "figur-glow",
+        "value": "drop-shadow(0 0 18px var(--accent-glow))",
+        "purpose": "Weiches Kerzenlicht um die Figur."
+      }
     ],
     "motion": [
-      { "name": "ease-out", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Einblenden beim Schrittwechsel (0,32s) und Sieger-Enthüllung (0,7s)." },
-      { "name": "phase-fade", "value": "background-color 2s", "purpose": "Übergang Nacht ↔ Tag." },
-      { "name": "sunrise", "value": "opacity 2.5s ease, transform 2.5s", "purpose": "Warmer Schein vom unteren Rand am Tag." },
-      { "name": "sound-pulse", "value": "1.6s ease-in-out infinite", "purpose": "Ring um das Icon, solange ein Sound läuft." }
+      {
+        "name": "page-turn",
+        "value": "0.45s cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Umblättern beim Schrittwechsel."
+      },
+      {
+        "name": "phase-fade",
+        "value": "background-color 2s",
+        "purpose": "Übergang Nacht ↔ Tag."
+      },
+      {
+        "name": "sunrise",
+        "value": "opacity 2.5s, transform 2.5s",
+        "purpose": "Sonnenaufgang im Horizont und warmer Schein."
+      },
+      {
+        "name": "sound-pulse",
+        "value": "1.6s ease-in-out infinite",
+        "purpose": "Ring um die Figur, solange ein Sound läuft."
+      }
     ],
     "breakpoints": [
-      { "name": "tablet", "value": "700px" },
-      { "name": "phone-landscape", "value": "orientation: landscape and max-height: 540px" },
-      { "name": "wide", "value": "900px and min-aspect-ratio 1/1 and min-height 541px" },
-      { "name": "tv", "value": "1600px and min-height 800px" },
-      { "name": "tv-4k", "value": "2400px" }
+      {
+        "name": "tablet",
+        "value": "700px"
+      },
+      {
+        "name": "phone-landscape",
+        "value": "orientation: landscape and max-height: 540px"
+      },
+      {
+        "name": "wide",
+        "value": "900px and min-aspect-ratio 1/1 and min-height 541px"
+      },
+      {
+        "name": "tv",
+        "value": "1600px and min-height 800px"
+      },
+      {
+        "name": "tv-4k",
+        "value": "2400px"
+      }
     ]
   },
   "components": [
@@ -39,16 +149,16 @@
       "kind": "button",
       "refersTo": "button-primary",
       "description": "Weiter-Knopf am Tag: volle Breite, unten.",
-      "html": "<button class=\"ds-btn-primary\">Weiter ▸</button>",
-      "css": ".ds-btn-primary { font: 700 1.5rem system-ui, sans-serif; min-height: 76px; width: 100%; background: #d6ab3c; color: #1a1405; border: 2px solid #d6ab3c; border-radius: 14px; cursor: pointer; transition: transform 0.1s; } .ds-btn-primary:hover { background: #e0b84e; } .ds-btn-primary:focus-visible { outline: 3px solid #d6ab3c; outline-offset: 2px; } .ds-btn-primary:active { transform: scale(0.98); }"
+      "html": "<button class=\"ds-btn-primary\">Weiter</button>",
+      "css": ".ds-btn-primary { font: 700 1.5rem system-ui, sans-serif; min-height: 76px; width: 100%; background: #e2b45a; color: #1d1505; border: 2px solid #e2b45a; border-radius: 14px; cursor: pointer; transition: transform 0.1s; } .ds-btn-primary:hover { background: #ecc46e; } .ds-btn-primary:focus-visible { outline: 3px solid #e2b45a; outline-offset: 2px; } .ds-btn-primary:active { transform: scale(0.98); }"
     },
     {
       "name": "Hauptknopf (Nacht)",
       "kind": "button",
       "refersTo": "button-primary-night",
       "description": "Weiter-Knopf in der Nacht und am Spielende: dunkler Bernstein, nur die Schrift leuchtet.",
-      "html": "<button class=\"ds-btn-night\">Weiter ▸</button>",
-      "css": ".ds-btn-night { font: 700 1.5rem system-ui, sans-serif; min-height: 76px; width: 100%; background: #2c2410; color: #dcbc6c; border: 2px solid #8c6e28; border-radius: 14px; cursor: pointer; transition: transform 0.1s; } .ds-btn-night:hover { background: #3a2f14; } .ds-btn-night:focus-visible { outline: 3px solid #b08b33; outline-offset: 2px; } .ds-btn-night:active { transform: scale(0.98); }"
+      "html": "<button class=\"ds-btn-night\">Weiter</button>",
+      "css": ".ds-btn-night { font: 700 1.5rem system-ui, sans-serif; min-height: 76px; width: 100%; background: #2d2412; color: #e0c178; border: 2px solid #8c6e28; border-radius: 14px; cursor: pointer; transition: transform 0.1s; } .ds-btn-night:hover { background: #3a2f14; } .ds-btn-night:focus-visible { outline: 3px solid #b08b33; outline-offset: 2px; } .ds-btn-night:active { transform: scale(0.98); }"
     },
     {
       "name": "Werkzeugknopf",
@@ -56,7 +166,7 @@
       "refersTo": "button-tool",
       "description": "Icon über kleiner Beschriftung in der Werkzeugleiste.",
       "html": "<button class=\"ds-tool\"><span aria-hidden=\"true\">↻</span><small>Nochmal</small></button>",
-      "css": ".ds-tool { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; min-width: 88px; padding: 6px 4px; background: #151927; color: #ece6d8; border: 1px solid #5d6485; border-radius: 14px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-tool span { font-size: 1.35rem; line-height: 1; } .ds-tool small { font-size: 0.78rem; color: #a29eb4; } .ds-tool:hover { border-color: #8d92ad; } .ds-tool:focus-visible { outline: 3px solid #d6ab3c; outline-offset: 2px; } .ds-tool:active { transform: scale(0.98); }"
+      "css": ".ds-tool { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; min-width: 88px; padding: 6px 4px; background: #151c33; color: #efe6d2; border: 1px solid #4e5a80; border-radius: 14px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-tool span { font-size: 1.35rem; line-height: 1; } .ds-tool small { font-size: 0.78rem; color: #aaa5bb; } .ds-tool:hover { border-color: #8d92ad; } .ds-tool:focus-visible { outline: 3px solid #e2b45a; outline-offset: 2px; } .ds-tool:active { transform: scale(0.98); }"
     },
     {
       "name": "Gefahr-Knopf",
@@ -64,35 +174,35 @@
       "refersTo": "button-danger",
       "description": "Zerstörerische Aktion, immer mit Rückfrage.",
       "html": "<button class=\"ds-danger\">Spiel beenden …</button>",
-      "css": ".ds-danger { min-height: 52px; padding: 12px 16px; background: transparent; color: #e0806b; border: 2px solid #e0806b; border-radius: 14px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-danger:hover { background: #2a1612; } .ds-danger:focus-visible { outline: 3px solid #d6ab3c; outline-offset: 2px; } .ds-danger:active { transform: scale(0.98); }"
+      "css": ".ds-danger { min-height: 52px; padding: 12px 16px; background: transparent; color: #e58a72; border: 2px solid #e58a72; border-radius: 14px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-danger:hover { background: #2a1612; } .ds-danger:focus-visible { outline: 3px solid #e2b45a; outline-offset: 2px; } .ds-danger:active { transform: scale(0.98); }"
     },
     {
       "name": "Rollenleiste",
       "kind": "chip",
       "refersTo": "chip-roles",
       "description": "Pille mit lebenden und toten Rollen; öffnet das Menü.",
-      "html": "<button class=\"ds-chip\"><small>Im Spiel</small> <span>🔮</span> <span class=\"dead\">🧪</span> <span>🏹</span> <small>✎</small></button>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; background: transparent; color: #a29eb4; border: 1px solid #5d6485; border-radius: 999px; font: 400 1.1rem system-ui, sans-serif; cursor: pointer; } .ds-chip small { font-size: 0.8rem; } .ds-chip .dead { opacity: 0.4; text-decoration: line-through; filter: grayscale(1); } .ds-chip:hover { border-color: #8d92ad; } .ds-chip:focus-visible { outline: 3px solid #d6ab3c; outline-offset: 2px; } .ds-chip:active { transform: scale(0.98); }"
+      "html": "<button class=\"ds-chip\"><small>Im Spiel</small> <span></span> <span class=\"dead\"></span> <span></span> <small></small></button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; background: transparent; color: #aaa5bb; border: 1px solid #4e5a80; border-radius: 999px; font: 400 1.1rem system-ui, sans-serif; cursor: pointer; } .ds-chip small { font-size: 0.8rem; } .ds-chip .dead { opacity: 0.4; text-decoration: line-through; filter: grayscale(1); } .ds-chip:hover { border-color: #8d92ad; } .ds-chip:focus-visible { outline: 3px solid #e2b45a; outline-offset: 2px; } .ds-chip:active { transform: scale(0.98); }"
     },
     {
       "name": "Rollenkarte",
       "kind": "card",
       "refersTo": "card-role",
       "description": "Rolle ankreuzen auf dem Start-Bildschirm.",
-      "html": "<label class=\"ds-card\"><input type=\"checkbox\" checked /> <span aria-hidden=\"true\">👧</span> <span>Mädchen<small>kein eigener Schritt</small></span></label>",
-      "css": ".ds-card { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px; background: #151927; color: #ece6d8; border: 1px solid #5d6485; border-radius: 10px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-card input { width: 22px; height: 22px; accent-color: #d6ab3c; } .ds-card small { display: block; font-size: 0.8rem; color: #a29eb4; } .ds-card:hover { border-color: #8d92ad; } .ds-card:focus-within { outline: 3px solid #d6ab3c; outline-offset: 2px; }"
+      "html": "<label class=\"ds-card\"><input type=\"checkbox\" checked /> <span aria-hidden=\"true\"></span> <span>Mädchen<small>kein eigener Schritt</small></span></label>",
+      "css": ".ds-card { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px; background: #151c33; color: #efe6d2; border: 1px solid #4e5a80; border-radius: 10px; font: 400 1rem system-ui, sans-serif; cursor: pointer; } .ds-card input { width: 22px; height: 22px; accent-color: #e2b45a; } .ds-card small { display: block; font-size: 0.8rem; color: #aaa5bb; } .ds-card:hover { border-color: #8d92ad; } .ds-card:focus-within { outline: 3px solid #e2b45a; outline-offset: 2px; }"
     },
     {
       "name": "Schritt-Bühne",
       "kind": "custom",
       "refersTo": "dialog",
       "description": "Signatur: ein Schritt pro Bildschirm mit Icon im Ring, Gotik-Name und Tipp.",
-      "html": "<div class=\"ds-stage\"><div class=\"ds-icon\" aria-hidden=\"true\">🐺</div><h2>Werwölfe</h2><p>Die Werwölfe einigen sich leise auf ein Opfer.</p></div>",
-      "css": ".ds-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; background: #090b12; color: #b8ae9a; text-align: center; border-radius: 18px; } .ds-icon { font-size: 5rem; width: 1.3em; height: 1.3em; display: grid; place-items: center; border: 3px solid #b08b33; border-radius: 50%; filter: saturate(0.5) brightness(0.78); } .ds-stage h2 { margin: 0; font: 700 2.4rem 'Grenze Gotisch', Georgia, serif; } .ds-stage p { margin: 0; max-width: 30ch; color: #8f8aa2; }"
+      "html": "<div class=\"ds-stage\"><div class=\"ds-icon\" aria-hidden=\"true\"></div><h2>Werwölfe</h2><p>Die Werwölfe einigen sich leise auf ein Opfer.</p></div>",
+      "css": ".ds-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; background: #0b1020; color: #b8ae9a; text-align: center; border-radius: 18px; } .ds-icon { font-size: 5rem; width: 1.3em; height: 1.3em; display: grid; place-items: center; border: 3px solid #b08b33; border-radius: 50%; filter: saturate(0.5) brightness(0.78); } .ds-stage h2 { margin: 0; font: 700 2.4rem 'Grenze Gotisch', Georgia, serif; } .ds-stage p { margin: 0; max-width: 30ch; color: #8f8aa2; }"
     }
   ],
   "narrative": {
-    "northStar": "Laterne im Dorf",
+    "northStar": "Märchenbuch bei Nacht",
     "overview": "Der Erzähler sitzt im Halbdunkel und schaut auf die Spieler, nicht aufs Handy. Die App ist eine Laterne: ein sparsames, warmes Licht, das genau den nächsten Schritt beleuchtet und sonst im Dunkeln bleibt. Sie blendet nie, drängt sich nie vor die Runde und verschwindet, sobald der Blick wieder zu den Spielern geht.\n\nLicht ist das Gestaltungsmittel. Nachts wird alles gedimmt – Schrift, Akzent, sogar der Hauptknopf wird zu dunklem Bernstein. Der Morgen bringt einen warmen Schein vom unteren Rand, nie grelles Weiß. Gotische Schrift (Grenze Gotisch) gibt Düsterwald eine Stimme, aber nur für Titel, Phase und Schrittnamen; alles Bedienbare bleibt in nüchterner Systemschrift.\n\nAbgelehnt: helle Flächen, grelle Vollfarben in der Nacht, verspielte Fantasy-Ornamente, Pergament-Texturen, Glassmorphism, Bewegung um der Bewegung willen.",
     "keyCharacteristics": [
       "Ein Schritt pro Bildschirm, auf einen Blick lesbar",
@@ -102,8 +212,16 @@
       "Jede Größe hat ein eigenes Layout (Handy hoch/quer, Tablet, Laptop, TV)"
     ],
     "rules": [
-      { "name": "The Laternen Rule", "body": "Pro Bildschirm leuchtet nur ein Element hell; in der Nacht gar keins – auch der Hauptknopf wird dunkel.", "section": "colors" },
-      { "name": "The No Opacity Rule", "body": "Zustände (erledigt, vergangen, gedimmt) werden mit eigenen Farbtokens gezeigt, nicht mit Deckkraft – Deckkraft bricht den Kontrast. Ausnahme: deaktivierte Knöpfe und tote Rollen.", "section": "colors" }
+      {
+        "name": "The Laternen Rule",
+        "body": "Pro Bildschirm leuchtet nur ein Element hell; in der Nacht gar keins – auch der Hauptknopf wird dunkel.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Opacity Rule",
+        "body": "Zustände (erledigt, vergangen, gedimmt) werden mit eigenen Farbtokens gezeigt, nicht mit Deckkraft – Deckkraft bricht den Kontrast. Ausnahme: deaktivierte Knöpfe und tote Rollen.",
+        "section": "colors"
+      }
     ],
     "dos": [
       "Do nachts alle Spielzustände dimmen – inklusive Hauptknopf (#2c2410 / #dcbc6c) und Spielende.",

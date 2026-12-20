@@ -1,4 +1,4 @@
-# 🐺 Werwolf-Erzähler
+# Werwolf-Erzähler
 
 Web-App (PWA) für den **Erzähler** bei *Die Werwölfe von Düsterwald*: Sie führt Schritt für Schritt durch
 Nacht und Tag und spielt zu jedem Schritt einen stimmungsvollen Sound. Der Erzähler spricht selbst,
@@ -14,10 +14,12 @@ die App liefert Ablauf und Atmosphäre.
 - **Erzähler-Tipps** unter jedem Schritt (im Menü abschaltbar)
 - **„Was ist heute passiert?“** am Ende des Tages: ein Knopf je Sonderfall (Jäger, Sündenbock, Dorfdepp, Alter),
   nur antippen, was passiert ist
-- **Menü ☰:** tote Rollen markieren (oben in der Rollenleiste durchgestrichen) · Sonder-Sounds · Lautstärke ·
+- **Menü:** tote Rollen markieren (oben in der Rollenleiste durchgestrichen) · Sonder-Sounds · Lautstärke ·
   Tipps an/aus · Hilfe · Spiel beenden (eigener Dialog)
 - **Sicher gegen Fehltipps:** Spielende und Abbrechen mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar,
   auch nach dem Neuladen (*Letztes Spiel ansehen*)
+- **Märchenbuch bei Nacht:** Scherenschnitt-Figuren in Kerzengold, Kapitel wie „Die erste Nacht“, Dorf-Horizont
+  mit Mond und Sonne, feines Papierkorn, Umblättern beim Schrittwechsel
 - **Für das Halbdunkel:** nachts gedimmte Farben und dunkler Hauptknopf, tagsüber warmer Dämmerungston mit
   Sonnenaufgangs-Schein, Spielende in der Farbe des Siegers
 - **Jede Bildschirmgröße:** Handy hochkant, Handy quer (Steuerung rechts), Tablet, Laptop und TV
@@ -35,6 +37,9 @@ Tipp: Für mehr Lautstärke das Handy mit einer **Bluetooth-Box** koppeln.
 
 ## Sounds
 Alle Sounds stehen unter **CC0** (gemeinfrei). Quelle und Nachweis je Datei: [`sounds/LICENSES.md`](sounds/LICENSES.md)
+
+## Bilder
+Die Figuren stammen von [game-icons.net](https://game-icons.net) (Lorc, Delapouite, DarkZaitzev, Skoll), Lizenz [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Liste pro Figur: [`icons/LICENSES.md`](icons/LICENSES.md). Bedien-Icons, Dorf-Horizont und Ornamente sind eigene Zeichnungen. Neu bauen: `tools/build-sprite.py` (Anleitung im Kopf der Datei).
 
 ## Schrift
 *Grenze Gotisch* (Omnibus-Type), lokal eingebunden, Lizenz: SIL Open Font License 1.1 ([`fonts/OFL.txt`](fonts/OFL.txt))
