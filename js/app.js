@@ -71,18 +71,19 @@ function loadSetup() {
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
       atmo: typeof s.atmo === 'number' && s.atmo >= 0 && s.atmo <= 1 ? s.atmo : 0.7,
       fx: QUALITIES.includes(s.fx) ? s.fx : 'voll',
+      dashboard: typeof s.dashboard === 'boolean' ? s.dashboard : Array.isArray(s.names) && s.names.length > 0,
       names: Array.isArray(s.names) ? s.names.filter((n) => typeof n === 'string').slice(0, 40) : [],
       levels: Object.fromEntries(LEVELS.map((k) => {
         const v = s.levels?.[k] ?? (k === 'atmo' ? s.atmo : undefined);
         return [k, typeof v === 'number' && v >= 0 && v <= 1 ? v : DEFAULT_LEVELS[k]];
       })),
     };
-  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: 'voll', names: [], levels: { ...DEFAULT_LEVELS } }; }
+  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: 'voll', dashboard: false, names: [], levels: { ...DEFAULT_LEVELS } }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, names: dash.namesForNewGame(), cues: showCues, eventEvery, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -711,7 +712,7 @@ $('btn-start').addEventListener('click', async () => {
   lastKey = null;
   lastChapter = null;
   fxPrev = { key: 'start', phase: 'day', ended: null }; // neues Spiel: die Nacht bricht sichtbar herein
-  const names = dash.namesForNewGame();
+  const names = dash.enabled ? dash.namesForNewGame() : [];
   const fresh = createGame(mode, [...chosenByMode[mode]], { eventEvery });
   go(names.length ? setPlayers(fresh, names) : withPlayerFields(fresh), true);
   focusMain();
@@ -819,9 +820,13 @@ document.addEventListener('keydown', (e) => {
 document.querySelectorAll('.tools button').forEach((b) => b.addEventListener('click', (e) => { if (e.detail > 0) b.blur(); }));
 
 // --- Init --------------------------------------------------------------------
-const dash = initDashboard({ getGame: () => game, go: (g) => go(g, false), art });
+const dash = initDashboard({
+  getGame: () => game, go: (g) => go(g, false), art,
+  onToggle: () => { saveSetup(); if (game) { render(false); if ($('menu').open) dash.renderMenu(); } },
+});
 const setup = loadSetup();
 dash.setNames(setup.names);
+dash.setEnabled(setup.dashboard);
 $('player-names').addEventListener('change', saveSetup);
 setMode(setup.mode);
 setEventEvery(eventEvery);

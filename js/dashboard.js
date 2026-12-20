@@ -30,7 +30,8 @@ function chips(list, { pressed = () => false, disabled = () => false, note = () 
   }));
 }
 
-export function initDashboard({ getGame, go, art }) {
+export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
+  let enabled = false; // Schalter „Spieler-Dashboard“: aus = alles ausgeblendet, Daten bleiben im Spielstand
   const has = () => (getGame()?.players?.length ?? 0) > 0;
 
   // --- Start-Bildschirm: Namen eintragen ---------------------------------
@@ -84,7 +85,7 @@ export function initDashboard({ getGame, go, art }) {
     const g = getGame();
     const panel = $('track-panel');
     const parts = [];
-    if (step && !g.ended) {
+    if (enabled && step && !g.ended) {
       const t = withPlayerFields(g).track;
       const alive = alivePlayers(g);
       if (step.id === 'hexe') {
@@ -148,6 +149,8 @@ export function initDashboard({ getGame, go, art }) {
 
   // --- Menü: Spieler-Übersicht und Verlauf ---------------------------------
   function renderMenu() {
+    $('players-title').hidden = $('players-summary').hidden = !enabled;
+    if (!enabled) { $('log-title').hidden = $('log-list').hidden = $('btn-undo').hidden = true; return; }
     const g = getGame();
     const w = withPlayerFields(g);
     const alive = alivePlayers(w).length;
@@ -162,7 +165,20 @@ export function initDashboard({ getGame, go, art }) {
   }
   $('btn-undo').addEventListener('click', () => go(undo(getGame())));
 
+  function setEnabled(on) {
+    enabled = !!on;
+    document.querySelectorAll('.dash-toggle').forEach((c) => { c.checked = enabled; });
+    $('players-setup').hidden = !enabled;
+    if (!enabled && $('players-dialog').open) $('players-dialog').close();
+  }
+  document.querySelectorAll('.dash-toggle').forEach((c) => c.addEventListener('change', (e) => {
+    setEnabled(e.target.checked);
+    onToggle(enabled);
+  }));
+
   return {
+    get enabled() { return enabled; },
+    setEnabled,
     namesForNewGame: names,
     setNames(list) { $('player-names').value = list.join('\n'); countText(); },
     renderTrack,

@@ -1,6 +1,6 @@
 # Erzähler-Dashboard (Phase 6, optional)
 
-Alles hier ist **optional**. Ohne Namen startet das Spiel wie bisher.
+Alles hier ist **optional** und per Schalter *Spieler-Dashboard* (Start-Bildschirm oder Menü) ein- und ausschaltbar. Standard: **aus**. Ausschalten blendet nur aus, Spieler, Tracker und Verlauf bleiben im Spielstand.
 
 ## Datenmodell (`js/players.js`, rein, ohne DOM)
 
