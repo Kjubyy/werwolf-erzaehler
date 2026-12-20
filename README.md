@@ -52,6 +52,8 @@ Die Figuren stammen von [game-icons.net](https://game-icons.net) (Lorc, Delapoui
 ## Schrift
 *Grenze Gotisch* (Omnibus-Type), lokal eingebunden, Lizenz: SIL Open Font License 1.1 ([`fonts/OFL.txt`](fonts/OFL.txt))
 
+Effekte: Ausschnitt aus [three.js](https://github.com/mrdoob/three.js) r187, Lizenz MIT, in [`vendor/`](vendor/README.md). Aufbau und Zeiten: [`docs/vfx.md`](docs/vfx.md).
+
 ## Entwicklung
 - Kein Build-Schritt: reines HTML/CSS/JavaScript (ES-Module)
 - Lokal starten: `npm run serve` → http://localhost:8080/

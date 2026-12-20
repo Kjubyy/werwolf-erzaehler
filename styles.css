@@ -52,6 +52,10 @@ body {
   background: radial-gradient(120vmax 70vmax at 50% -20%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 60%) var(--bg);
   transition: background-color 2s;
 }
+/* Effekt-Ebene (Three.js): hinter allen Inhalten, vor dem Hintergrund; der Dorf-Horizont liegt darüber */
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+body.fx #horizon .sky { display: none; } /* Mond, Sonne und Sterne zeichnet dann die Effekt-Ebene */
+#fx-quality { margin-bottom: 4px; }
 /* Papier: feines Korn über dem Hintergrund, hinter allen Inhalten */
 body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;

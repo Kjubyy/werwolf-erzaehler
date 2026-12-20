@@ -1,0 +1,435 @@
+// Effekt-Ebene (Three.js) hinter der Oberfläche: Himmel mit Mond, Wolken, Nebel und Morgenlicht,
+// dazu ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
+// Liest nur Ereignisse aus fxevents.js, verändert nie den Spielzustand, blockiert nie die Bedienung.
+// Qualität: 'aus' | 'sparsam' | 'voll'. Bei „Bewegung reduzieren“ gibt es keine Partikel und nur kurze Überblendungen.
+
+export const QUALITIES = ['aus', 'sparsam', 'voll'];
+const CAPACITY = { sparsam: 90, voll: 260 };
+const DPR = { sparsam: 1, voll: 1.5 };
+const AMBIENT_FPS = 24; // Wolken- und Nebeldrift im Ruhezustand (nur „voll“)
+
+// Zeiten in Sekunden (gleich bei normaler und Zeitlupe-Prüfung über speed)
+export const TIMING = {
+  night: 2.6, // Abdunkeln, Mond geht auf, Nebel zieht auf
+  day: 3.2, // Mond verblasst, Morgenrot, Lichtstrahlen, Nebel löst sich
+  reveal: 0.25, // Funken, wenn die Karte aufgedeckt ist (Kartendrehung 0,6 s)
+  reduced: 0.6, // Überblendung bei „Bewegung reduzieren“
+};
+
+const PALETTE = {
+  night: [0.89, 0.71, 0.35],
+  day: [0.94, 0.68, 0.43],
+  event: [0.62, 0.52, 0.95],
+  dorf: [0.95, 0.78, 0.42],
+  werwoelfe: [0.86, 0.2, 0.18],
+  verliebte: [0.95, 0.45, 0.65],
+  floete: [0.45, 0.7, 0.98],
+};
+
+const SKY_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+// Ein Vollbild-Shader statt vieler Objekte: billig, skaliert mit der Auflösung (DPR je Qualität).
+const SKY_FRAG = /* glsl */ `
+precision mediump float;
+varying vec2 vUv;
+uniform vec2 uRes, uMoonPos;
+uniform float uMoonR, uTime, uNight, uMoon, uDawn, uFog, uDrift, uTintAmt;
+uniform vec3 uTint;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+void main() {
+  float aspect = uRes.x / uRes.y;
+  vec2 p = vec2(vUv.x * aspect, vUv.y);
+  // Mond an einer freien Stelle (von JS aus dem Layout bestimmt); geht beim Abdunkeln ein Stück auf
+  float r = uMoonR / uRes.y;
+  vec2 moonC = uMoonPos / uRes.y - vec2(0.0, (1.0 - uMoon) * r * 2.5);
+  float d = length(p - moonC);
+  float disc = smoothstep(r, r - 0.004, d);
+  float crater = smoothstep(0.35, 0.75, fbm((p - moonC) / r * 1.8 + 3.1));
+  float limb = 0.72 + 0.28 * sqrt(max(0.0, 1.0 - (d / r) * (d / r))); // Rand dunkler: wirkt rund
+  vec3 moonCol = mix(vec3(0.86, 0.81, 0.69), vec3(0.58, 0.54, 0.48), crater * 0.8) * limb;
+  moonCol = mix(moonCol, uTint, uTintAmt * 0.7);
+  float halo = exp(-d / (r * 3.2)) * 0.55 + exp(-d / (r * 9.0)) * 0.18;
+  // Mondlicht-Strahlen: radiale Streifen durch Rauschen, langsam drehend
+  vec2 dir = p - moonC; float ang = atan(dir.y, dir.x);
+  float rays = smoothstep(0.55, 1.0, noise(vec2(ang * 7.0 + uTime * 0.03, 1.0))) * exp(-d / (r * 6.0)) * 0.22;
+  // Wolken: zwei Schichten Rauschen, driften nach rechts, Ränder vom Mond beleuchtet
+  vec2 cp = p * vec2(1.6, 3.2) + vec2(uDrift * 0.012, 0.0);
+  float cloud = smoothstep(0.52, 0.85, fbm(cp + fbm(cp * 0.6 + uDrift * 0.004)));
+  cloud *= smoothstep(0.35, 0.75, vUv.y);
+  float lit = exp(-d / (r * 5.0));
+  vec3 cloudCol = mix(vec3(0.06, 0.08, 0.14), vec3(0.55, 0.52, 0.48), lit * 0.8);
+  // Nebel am Boden
+  float fogN = fbm(vec2(p.x * 2.4 + uDrift * 0.02, vUv.y * 6.0 - uDrift * 0.005));
+  float fog = uFog * smoothstep(0.42, 0.0, vUv.y) * (0.45 + 0.55 * fogN);
+  // Morgen: warmer Schein vom Horizont und Strahlen von der Sonne unter dem Rand
+  vec2 sunC = vec2(aspect * 0.5, -0.12);
+  vec2 sd = p - sunC; float sang = atan(sd.y, sd.x);
+  float sunRays = smoothstep(0.5, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-length(sd) * 1.4);
+  float glow = smoothstep(0.7, 0.0, vUv.y);
+  vec3 dawnCol = vec3(0.95, 0.55, 0.32);
+
+  vec3 col = vec3(0.0); float a = 0.0;
+  // Nacht-Abdunkelung als Schleier über dem CSS-Hintergrund
+  a += uNight * 0.28 * smoothstep(0.0, 1.0, vUv.y);
+  // Mond, Halo, Strahlen
+  float moonA = uMoon * uNight;
+  col += moonCol * disc * moonA; a = max(a, disc * moonA);
+  vec3 haloCol = mix(vec3(0.75, 0.78, 0.95), uTint, uTintAmt);
+  col += haloCol * (halo + rays) * moonA * 0.45; a += (halo + rays) * moonA * 0.28;
+  // Wolken (nachts dunkel mit Lichtrand, morgens rosa)
+  vec3 cc = mix(cloudCol, vec3(0.75, 0.5, 0.45), uDawn);
+  float ca = cloud * mix(0.18, 0.55, uNight) * (1.0 - disc * moonA);
+  col = mix(col, cc, ca); a = max(a, ca);
+  // Morgenrot und Strahlen
+  col += dawnCol * (glow * 0.35 + sunRays * 0.4) * uDawn; a += (glow * 0.3 + sunRays * 0.3) * uDawn;
+  // Nebel
+  vec3 fogCol = mix(vec3(0.55, 0.6, 0.75), vec3(0.95, 0.75, 0.6), uDawn);
+  col = mix(col, fogCol, fog * 0.5); a = max(a, fog * 0.42);
+  // Siegesfarbe als leichter Schleier
+  col += uTint * uTintAmt * 0.12 * glow; a += uTintAmt * 0.06 * glow;
+  a = clamp(a, 0.0, 0.92);
+  gl_FragColor = vec4(min(col, vec3(1.0)), a);
+}`;
+
+// Partikel: Position im Shader aus Start, Geschwindigkeit und Alter, also kein Rechnen pro Frame in JS.
+const PART_VERT = /* glsl */ `
+attribute vec3 vel; attribute vec4 meta; attribute vec3 tint;
+uniform float uTime, uDpr; uniform vec2 uRes;
+varying float vA; varying vec3 vC;
+void main() {
+  float t = uTime - meta.x; float life = meta.y;
+  float k = clamp(t / life, 0.0, 1.0);
+  vec3 p = position + vel * t + vec3(sin(t * 2.0 + meta.w * 6.28) * meta.w * 14.0, -0.5 * vel.z * t * t, 0.0);
+  vA = (t < 0.0 || t > life) ? 0.0 : smoothstep(0.0, 0.12, k) * (1.0 - smoothstep(0.55, 1.0, k));
+  vC = tint;
+  gl_PointSize = meta.z * uDpr * (1.0 - 0.4 * k);
+  gl_Position = vec4(p.xy / uRes * 2.0 - 1.0, 0.0, 1.0);
+}`;
+const PART_FRAG = /* glsl */ `
+precision mediump float;
+varying float vA; varying vec3 vC;
+void main() {
+  vec2 q = gl_PointCoord - 0.5; float d = length(q);
+  float s = smoothstep(0.5, 0.0, d); s *= s;
+  if (vA * s < 0.004) discard;
+  gl_FragColor = vec4(min(vec3(1.0), vC * (1.2 + 0.8 * s)) * s * vA, s * vA);
+}`;
+
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+export class FxLayer {
+  constructor({ quality = 'voll', reduced = false, speed = 1 } = {}) {
+    this.quality = QUALITIES.includes(quality) ? quality : 'voll';
+    this.reduced = reduced;
+    this.speed = speed; // < 1 = Zeitlupe zur Prüfung
+    this.T = null; // geladenes three.js
+    this.loading = null;
+    this.state = { night: 0, moon: 0, dawn: 0, fog: 0, tintAmt: 0, tint: PALETTE.night }; // ruhiger Ausgangshimmel
+    this.tweens = [];
+    this.clock = 0;
+    this.last = 0;
+    this.raf = 0;
+    this.nextAmbient = 0;
+    this.cursor = 0;
+    this.alive = 0; // Zeitpunkt, bis zu dem Partikel sichtbar sind
+    this.failed = false;
+    this.onVisible = () => (document.hidden ? this.stop() : this.kick());
+  }
+
+  get enabled() {
+    return this.quality !== 'aus' && !this.failed;
+  }
+
+  async setQuality(q) {
+    if (!QUALITIES.includes(q) || q === this.quality) return;
+    this.quality = q;
+    if (q === 'aus') return this.dispose();
+    if (this.renderer) { this.dispose(); await this.ensure(); }
+  }
+
+  // three.js erst laden, wenn Effekte wirklich gebraucht werden (Start eines Spiels)
+  async ensure() {
+    if (!this.enabled) return false;
+    if (this.renderer) return true;
+    this.loading ??= import('../vendor/three-fx.min.js').then((T) => (this.T = T)).catch(() => null);
+    const T = await this.loading;
+    this.loading = null;
+    if (!T || !this.enabled || this.renderer) return !!this.renderer;
+    try {
+      this.build(T);
+    } catch {
+      this.failed = true; // kein WebGL: still ohne Effekte weiter
+      this.dispose();
+      return false;
+    }
+    return true;
+  }
+
+  build(T) {
+    const canvas = document.createElement('canvas');
+    canvas.id = 'fx';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.prepend(canvas);
+    document.body.classList.add('fx');
+    this.canvas = canvas;
+    const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'low-power' });
+    renderer.setClearColor(0x000000, 0);
+    this.renderer = renderer;
+    this.scene = new T.Scene();
+    this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.skyMat = new T.ShaderMaterial({
+      vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, transparent: true, depthTest: false, depthWrite: false,
+      uniforms: {
+        uRes: { value: new T.Vector2(1, 1) }, uMoonPos: { value: new T.Vector2(0, 0) }, uMoonR: { value: 30 }, uTime: { value: 0 }, uNight: { value: 1 }, uMoon: { value: 1 }, uDawn: { value: 0 },
+        uFog: { value: 0.5 }, uDrift: { value: 0 }, uTintAmt: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
+      },
+    });
+    this.sky = new T.Mesh(new T.PlaneGeometry(2, 2), this.skyMat);
+    this.scene.add(this.sky);
+    if (!this.reduced) {
+      const n = CAPACITY[this.quality];
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute('vel', new T.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute('meta', new T.BufferAttribute(new Float32Array(n * 4).fill(-999), 4)); // Start, Dauer, Größe, Wirbel
+      g.setAttribute('tint', new T.BufferAttribute(new Float32Array(n * 3), 3));
+      this.partMat = new T.ShaderMaterial({
+        vertexShader: PART_VERT, fragmentShader: PART_FRAG, transparent: true, depthTest: false, depthWrite: false,
+        blending: T.AdditiveBlending,
+        uniforms: { uTime: { value: 0 }, uDpr: { value: 1 }, uRes: { value: new T.Vector2(1, 1) } },
+      });
+      this.points = new T.Points(g, this.partMat);
+      this.points.frustumCulled = false;
+      this.scene.add(this.points);
+    }
+    this.resize = () => this.size();
+    window.addEventListener('resize', this.resize);
+    document.addEventListener('visibilitychange', this.onVisible);
+    this.size();
+    this.apply();
+  }
+
+  size() {
+    if (!this.renderer) return;
+    const w = innerWidth, h = innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, DPR[this.quality] ?? 1);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false);
+    this.skyMat.uniforms.uRes.value.set(w, h);
+    if (this.partMat) {
+      this.partMat.uniforms.uRes.value.set(w, h);
+      this.partMat.uniforms.uDpr.value = dpr;
+    }
+    this.placeMoon();
+    this.kick();
+  }
+
+  // Freie Stelle für den Mond suchen: dort, wo kein Inhalt liegt (nur durchsichtige Container).
+  placeMoon() {
+    if (!this.skyMat) return;
+    const w = innerWidth, h = innerHeight;
+    const r = Math.max(14, Math.min(60, Math.min(w, h) * 0.045));
+    const open = new Set(['HTML', 'BODY', 'MAIN']);
+    const free = (x, y) => {
+      if (x < 4 || y < 4 || x > w - 4 || y > h - 4) return false;
+      const el = document.elementFromPoint(x, y);
+      return !el || open.has(el.tagName) || el.id === 'play' || el.classList.contains('stage') || el.classList.contains('stage-text');
+    };
+    const spots = [[0.5, 0.1], [0.62, 0.12], [0.38, 0.1], [0.9, 0.08], [0.74, 0.22], [0.5, 0.3]];
+    const ring = (x, y, rr) => [[0, 0], [rr, 0], [-rr, 0], [0, rr], [0, -rr]].every(([dx, dy]) => free(x + dx, y + dy));
+    let pick = null;
+    for (const f of [1.6, 1]) {
+      pick = spots.map(([fx, fy]) => [fx * w, fy * h]).find(([x, y]) => ring(x, y, r * f));
+      if (pick) break;
+    }
+    // Kein Platz (z. B. sehr kleines Handy): kleiner Mond in der Ecke oben rechts
+    const [x, y, rr] = pick ? [...pick, r] : [w - 22, 22, 12];
+    this.skyMat.uniforms.uMoonPos.value.set(x, h - y);
+    this.skyMat.uniforms.uMoonR.value = rr;
+  }
+
+  // --- Ereignisse --------------------------------------------------------
+  // rect: Bildschirm-Rechteck der Schrittkarte (für Funken); optional.
+  async handle(events, rect) {
+    if (!events.length || !(await this.ensure())) return;
+    if (events.some((e) => e.type === 'night' || e.type === 'victory') && this.state.moon < 0.5) this.placeMoon();
+    for (const e of events) {
+      if (e.type === 'night') this.toNight(e.instant);
+      else if (e.type === 'day') this.toDay(e.instant);
+      else if (e.type === 'reveal') this.burst(rect, PALETTE[document.body.classList.contains('day') ? 'day' : 'night'], 26, TIMING.reveal);
+      else if (e.type === 'event-card') { this.ring(rect, PALETTE.event, 40); this.tintTo(PALETTE.event, 0.45, 1.2); }
+      else if (e.type === 'victory') this.victory(e.winner, rect);
+    }
+    this.kick();
+  }
+
+  dur(secs) {
+    return this.reduced ? TIMING.reduced : secs;
+  }
+
+  tween(key, to, secs, delay = 0) {
+    this.tweens = this.tweens.filter((t) => t.key !== key); // unterbrochene Übergänge laufen vom aktuellen Wert weiter
+    const from = this.state[key];
+    if (secs <= 0) { this.state[key] = to; return; }
+    this.tweens.push({ key, from, to, start: this.clock + delay, secs });
+  }
+
+  tintTo(color, amt, secs) {
+    if (color) this.state.tint = color;
+    this.tween('tintAmt', amt, this.dur(secs));
+  }
+
+  toNight(instant) {
+    const d = instant ? 0 : this.dur(TIMING.night);
+    this.tween('night', 1, d);
+    this.tween('moon', 1, d * 0.9, instant ? 0 : d * 0.1);
+    this.tween('dawn', 0, d * 0.6);
+    this.tween('fog', 0.55, d);
+    this.tintTo(PALETTE.night, 0, d ? 1 : 0);
+  }
+
+  toDay(instant) {
+    const d = instant ? 0 : this.dur(TIMING.day);
+    this.tween('moon', 0, d * 0.4);
+    this.tween('night', 0, d * 0.8, instant ? 0 : d * 0.15);
+    this.tween('fog', 0.08, d);
+    this.tintTo(PALETTE.day, 0, d ? 1 : 0);
+    // Morgenrot schwillt an und klingt auf einen leichten Rest ab
+    if (instant || this.reduced) this.tween('dawn', 0.35, d);
+    else {
+      this.tween('dawn', 1, d * 0.45);
+      this.tweens.push({ key: 'dawn', from: 1, to: 0.35, start: this.clock + d * 0.45, secs: d * 0.9 });
+    }
+  }
+
+  victory(winner, rect) {
+    const c = PALETTE[winner] ?? PALETTE.dorf;
+    const d = this.dur(2.4);
+    if (winner === 'dorf') { this.toDay(false); this.tintTo(c, 0.25, 2); } else {
+      this.tween('night', 1, d);
+      this.tween('moon', 1, d);
+      this.tween('dawn', 0, d);
+      this.tintTo(c, winner === 'werwoelfe' ? 0.85 : 0.6, 2.4); // Werwölfe: Blutmond
+    }
+    this.burst(rect, c, 60, 0.4, 1.6);
+    this.burst(rect, c, 40, 1.4, 1.2);
+  }
+
+  // --- Partikel (fester Pool, Ringpuffer) ----------------------------------
+  spawn(x, y, vx, vy, g, life, size, swirl, color, delay) {
+    if (!this.points) return;
+    const geo = this.points.geometry;
+    const i = this.cursor;
+    this.cursor = (this.cursor + 1) % geo.attributes.meta.count;
+    const H = innerHeight;
+    geo.attributes.position.setXYZ(i, x, H - y, 0);
+    geo.attributes.vel.setXYZ(i, vx, -vy, g);
+    geo.attributes.meta.setXYZW(i, this.clock + delay, life, size, swirl);
+    geo.attributes.tint.setXYZ(i, ...color);
+    for (const k of ['position', 'vel', 'meta', 'tint']) geo.attributes[k].needsUpdate = true;
+    this.alive = Math.max(this.alive, this.clock + delay + life);
+  }
+
+  center(rect) {
+    if (rect && rect.width) return [rect.left + rect.width / 2, rect.top + rect.height / 2, rect.width, rect.height];
+    return [innerWidth / 2, innerHeight * 0.4, 200, 280];
+  }
+
+  burst(rect, color, n, delay = 0, power = 1) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.4));
+    const [cx, cy, w, h] = this.center(rect);
+    for (let k = 0; k < n; k++) {
+      // vom Kartenrand nach außen und leicht nach oben
+      const a = Math.random() * Math.PI * 2;
+      const ex = cx + Math.cos(a) * w * 0.5, ey = cy + Math.sin(a) * h * 0.5;
+      const sp = (30 + Math.random() * 70) * power;
+      this.spawn(ex, ey, Math.cos(a) * sp, Math.sin(a) * sp - 40 * power, -25, 1.2 + Math.random() * 1.2, 8 + Math.random() * 12, Math.random(), color, delay + Math.random() * 0.15);
+    }
+  }
+
+  ring(rect, color, n) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.4));
+    const [cx, cy, w, h] = this.center(rect);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const rx = w * 0.55, ry = h * 0.6;
+      this.spawn(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, -Math.sin(a) * 40, Math.cos(a) * 40 - 20, 0, 2.2 + Math.random(), 7 + Math.random() * 9, 0.6, color, Math.random() * 0.4);
+    }
+  }
+
+  // --- Schleife: nur aktiv, solange etwas läuft; Ruhezustand gedrosselt ---
+  kick() {
+    if (!this.renderer || this.raf || document.hidden) return;
+    this.last = performance.now();
+    this.raf = requestAnimationFrame((t) => this.frame(t));
+  }
+
+  stop() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  frame(now) {
+    this.raf = 0;
+    if (!this.renderer) return;
+    const dt = Math.min(0.1, (now - this.last) / 1000) * this.speed;
+    this.last = now;
+    this.clock += dt;
+    this.tweens = this.tweens.filter((t) => {
+      const k = (this.clock - t.start) / t.secs;
+      if (k < 0) return true;
+      this.state[t.key] = t.from + (t.to - t.from) * ease(Math.min(1, k));
+      return k < 1;
+    });
+    this.apply();
+    this.renderer.render(this.scene, this.camera);
+    const busy = this.tweens.length > 0 || this.clock < this.alive;
+    if (busy) this.raf = requestAnimationFrame((t) => this.frame(t));
+    else if (this.quality === 'voll' && !this.reduced) {
+      // Ruhe: Wolken und Nebel driften mit wenigen Bildern pro Sekunde weiter
+      this.idle = setTimeout(() => { this.idle = 0; this.kick(); }, 1000 / AMBIENT_FPS);
+    }
+  }
+
+  apply() {
+    const u = this.skyMat.uniforms;
+    const s = this.state;
+    u.uNight.value = s.night;
+    u.uMoon.value = s.moon;
+    u.uDawn.value = s.dawn;
+    u.uFog.value = s.fog;
+    u.uTintAmt.value = s.tintAmt;
+    u.uTint.value.set(...s.tint);
+    u.uTime.value = this.clock;
+    u.uDrift.value = this.reduced ? 0 : this.clock;
+    if (this.partMat) this.partMat.uniforms.uTime.value = this.clock;
+  }
+
+  // Alles freigeben (Qualität „aus“, kein WebGL, Seite verlassen)
+  dispose() {
+    this.stop();
+    clearTimeout(this.idle);
+    this.idle = 0;
+    this.tweens = [];
+    if (this.resize) window.removeEventListener('resize', this.resize);
+    document.removeEventListener('visibilitychange', this.onVisible);
+    this.sky?.geometry.dispose();
+    this.skyMat?.dispose();
+    this.points?.geometry.dispose();
+    this.partMat?.dispose();
+    this.renderer?.dispose();
+    this.renderer?.forceContextLoss?.();
+    this.canvas?.remove();
+    document.body.classList.remove('fx');
+    this.renderer = this.scene = this.sky = this.skyMat = this.points = this.partMat = this.canvas = null;
+  }
+}

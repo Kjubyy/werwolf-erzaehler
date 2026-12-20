@@ -7,12 +7,21 @@ import {
   canNext, confirmEvent, endEvent, eventList,
 } from './game.js';
 import { SoundBoard, LEVELS, DEFAULT_LEVELS } from './audio.js';
+import { FxLayer, QUALITIES } from './fx.js';
+import { snapshot, fxEvents } from './fxevents.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
 const HINT_KEY = 'werwolf-hint-seen';
 const $ = (id) => document.getElementById(id);
 const audio = new SoundBoard('sounds/');
+// Effekte: lesen nur abgeleitete Ereignisse, entscheiden nie über den Spielverlauf
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// ?fxspeed=0.25 zeigt die Effekte zur Prüfung in Zeitlupe
+const fxSpeed = Number(new URLSearchParams(location.search).get('fxspeed')) || 1;
+const fx = new FxLayer({ reduced: reducedMotion.matches, speed: Math.min(1, Math.max(0.05, fxSpeed)) });
+if (fxSpeed !== 1) window.fxDebug = fx; // nur in der Zeitlupe-Prüfung
+let fxPrev = null; // zuletzt an die Effekte gemeldeter Zustand
 
 let mode = 'standard';
 let chosenByMode = {}; // gemerkte Rollenwahl je Spielart
@@ -55,17 +64,18 @@ function loadSetup() {
       mode: s.mode === 'neumond' ? 'neumond' : 'standard',
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
       atmo: typeof s.atmo === 'number' && s.atmo >= 0 && s.atmo <= 1 ? s.atmo : 0.7,
+      fx: QUALITIES.includes(s.fx) ? s.fx : 'voll',
       levels: Object.fromEntries(LEVELS.map((k) => {
         const v = s.levels?.[k] ?? (k === 'atmo' ? s.atmo : undefined);
         return [k, typeof v === 'number' && v >= 0 && v <= 1 ? v : DEFAULT_LEVELS[k]];
       })),
     };
-  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, levels: { ...DEFAULT_LEVELS } }; }
+  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: 'voll', levels: { ...DEFAULT_LEVELS } }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, cues: showCues, eventEvery, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, cues: showCues, eventEvery, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -493,6 +503,9 @@ function render(autoplay) {
     void stage.offsetWidth;
     stage.classList.add('enter');
     showPhaseBanner(locked ? null : step);
+    const snap = snapshot(game);
+    fx.handle(fxEvents(fxPrev, snap), $('step-card').getBoundingClientRect());
+    fxPrev = snap;
   }
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
@@ -660,6 +673,20 @@ function previewSound(kind) {
   if (kind === 'bed') return step?.bed ?? (phase === 'night' ? 'bett-wolf' : 'bett-dorf');
   return AMBIENT_EVENTS[phase];
 }
+function setFx(q) {
+  fx.setQuality(q);
+  document.querySelectorAll('#fx-quality button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === q)));
+  saveSetup();
+  if (q !== 'aus' && game && playActive()) { // sofort sichtbar, im aktuellen Zustand
+    fxPrev = null;
+    const snap = snapshot(game);
+    fx.handle(fxEvents(null, snap), $('step-card').getBoundingClientRect());
+    fxPrev = snap;
+  }
+}
+document.querySelectorAll('#fx-quality button').forEach((b) => b.addEventListener('click', () => setFx(b.dataset.fx)));
+reducedMotion.addEventListener?.('change', (e) => { fx.reduced = e.matches; if (fx.renderer) { const q = fx.quality; fx.dispose(); fx.quality = q; setFx(q); } });
+
 document.querySelectorAll('[data-preview]').forEach((b) =>
   b.addEventListener('click', async () => {
     try { await audio.unlock(); } catch { return; }
@@ -671,6 +698,7 @@ $('btn-start').addEventListener('click', async () => {
   await enterPlay();
   lastKey = null;
   lastChapter = null;
+  fxPrev = { key: 'start', phase: 'day', ended: null }; // neues Spiel: die Nacht bricht sichtbar herein
   go(createGame(mode, [...chosenByMode[mode]], { eventEvery }), true);
   focusMain();
 });
@@ -678,6 +706,7 @@ $('btn-resume').addEventListener('click', async () => {
   await enterPlay();
   lastKey = null;
   lastChapter = null;
+  fxPrev = null; // Fortsetzen: Himmel sofort im richtigen Zustand
   go(game, false);
   focusMain();
 });
@@ -781,6 +810,8 @@ setMode(setup.mode);
 setEventEvery(eventEvery);
 setVolume(setup.volume);
 for (const k of LEVELS) setLevel(k, setup.levels[k]);
+fx.quality = setup.fx;
+document.querySelectorAll('#fx-quality button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === setup.fx)));
 game = loadGame();
 renderStart();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

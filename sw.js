@@ -1,7 +1,7 @@
 // Offline-Cache für den Werwolf-Erzähler.
-// App-Shell: stale-while-revalidate. Sounds und Schrift: nur aus dem Cache (ändern sich nie, Version über CACHE).
+// App-Shell: stale-while-revalidate. Sounds, Schrift und vendor/: nur aus dem Cache (ändern sich nie, Version über CACHE).
 // Bei Änderungen an Dateien CACHE hochzählen.
-const CACHE = 'werwolf-v12';
+const CACHE = 'werwolf-v13';
 const SHELL = [
   './',
   'index.html',
@@ -15,9 +15,13 @@ const SHELL = [
   'js/app.js',
   'js/audio.js',
   'js/flow.js',
+  'js/fx.js',
+  'js/fxevents.js',
   'js/game.js',
   'js/roles.js',
 ];
+// Effekt-Bibliothek: groß, ändert sich nur mit dem Dateinamen; wie Sounds einzeln und nur aus dem Cache.
+const ASSETS = ['vendor/three-fx.min.js'];
 const SOUNDS = [
   'sounds/nacht.mp3',
   'sounds/dieb.mp3',
@@ -64,7 +68,7 @@ self.addEventListener('install', (e) => {
       // cache: 'reload' umgeht den HTTP-Cache, damit keine veralteten Dateien in die neue Version geraten.
       await c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })));
       // Sounds einzeln: Eine fehlende Datei darf die Installation nicht abbrechen.
-      await Promise.all(SOUNDS.map((s) => c.add(new Request(s, { cache: 'reload' })).catch(() => {})));
+      await Promise.all([...SOUNDS, ...ASSETS].map((s) => c.add(new Request(s, { cache: 'reload' })).catch(() => {})));
     }),
   );
   self.skipWaiting();
@@ -85,7 +89,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(e.request);
-      const immutable = url.pathname.includes('/sounds/') || url.pathname.includes('/fonts/');
+      const immutable = url.pathname.includes('/sounds/') || url.pathname.includes('/fonts/') || url.pathname.includes('/vendor/');
       if (cached && immutable) return cached;
       const fresh = fetch(e.request)
         .then((res) => {

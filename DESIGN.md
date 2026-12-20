@@ -169,6 +169,7 @@ Eine Spalte (max. 640px, ab 700px 760px), Abstände 8/14/20px.
 - **Umblättern** beim Schrittwechsel: 0,45s, leichte Drehung vom linken Rand. Bei `prefers-reduced-motion` nur Einblenden.
 - **Tag/Nacht:** 2–2,5s (Hintergrund, Sonnenaufgangs-Schein, Mond/Sonne im Horizont).
 - **Sieger:** Figur wächst 0,7s auf.
+- **Effekt-Ebene (Three.js, Phase 5):** Nacht 2,6s (abdunkeln, Mond geht an freier Stelle auf, Nebel), Tag 3,2s (Mond verblasst, Morgenrot mit Strahlen, Nebel löst sich), Funken beim Aufdecken nach 0,25s, Ring um die Ereigniskarte, Sieg je Partei (Dorf: Morgenrot in Gold, Werwölfe: Blutmond, Verliebte: Rosa, Flötenspieler: Blau). Liegt hinter allen Inhalten, blockiert nie. Stufen *Aus / Sparsam / Voll*; bei reduzierter Bewegung 0,6s Überblendung ohne Funken und ohne Drift.
 
 ## Do's and Don'ts
 - **Do** nachts alles dimmen, auch Hauptknopf und Spielende.
