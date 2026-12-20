@@ -81,7 +81,8 @@ class LoopSlot {
     this.fadeOut();
     if (!name) return;
     const buf = await b.load(name);
-    if (!buf || req !== this.req) return;
+    if (req !== this.req) return;
+    if (!buf) { this.name = null; return; } // fehlt: beim nächsten Aufruf erneut laden
     this.fadeOut();
     const src = b.ctx.createBufferSource();
     src.buffer = buf;
@@ -232,7 +233,10 @@ export class SoundBoard {
           return r.arrayBuffer();
         })
         .then((b) => this.ctx.decodeAudioData(b))
-        .catch(() => null);
+        .catch(() => {
+          this.buffers.delete(name); // Fehlschlag nicht merken: beim nächsten Mal erneut versuchen
+          return null;
+        });
       this.buffers.set(name, p);
     }
     return this.buffers.get(name);
@@ -348,11 +352,19 @@ export class SoundBoard {
   }
 
   // Zusätzliche Natur-Schichten über der Atmo: [{ name, level, swell }]; fehlende Schichten blenden aus.
+  // Schichten nach Namen zuordnen: Was in beiden Phasen läuft (Bäume), spielt in seinem Platz weiter.
   layers(list = []) {
-    return Promise.all(this.layerSlots.map((slot, i) => {
-      const l = list[i];
-      return l ? slot.set(l.name, { level: ATMO_LEVEL * (l.level ?? 1), swell: !!l.swell }) : slot.set(null);
-    }));
+    const free = [...this.layerSlots];
+    const jobs = [];
+    const take = (l, slot) => { free.splice(free.indexOf(slot), 1); jobs.push(slot.set(l.name, { level: ATMO_LEVEL * (l.level ?? 1), swell: !!l.swell })); };
+    const rest = [];
+    for (const l of list) {
+      const same = free.find((s) => s.name === l.name);
+      if (same) take(l, same); else rest.push(l);
+    }
+    for (const l of rest) if (free.length) take(l, free[0]);
+    for (const s of free) jobs.push(s.set(null));
+    return Promise.all(jobs);
   }
 
   // Spannungs-Bett über der Atmo (z. B. Bordun bei den Werwölfen); null blendet es aus.
@@ -384,8 +396,9 @@ export class SoundBoard {
     const name = pickEvent(this.events, this.eventLast, now, { fxEnd: this.fxEnd });
     if (!name) return;
     this.eventLast.set(name, now);
+    const list = this.events;
     const buf = await this.load(name);
-    if (!buf || this.fx) return;
+    if (!buf || this.fx || this.events !== list) return; // Phase hat inzwischen gewechselt
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = 0.94 + Math.random() * 0.12; // leicht verstimmt: jedes Mal etwas anders

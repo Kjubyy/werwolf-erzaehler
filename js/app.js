@@ -11,6 +11,7 @@ import { FxLayer, QUALITIES } from './fx.js';
 import { snapshot, fxEvents } from './fxevents.js';
 import { setPlayers, withPlayerFields } from './players.js';
 import { initDashboard } from './dashboard.js';
+import { parseGame, serializeGame } from './storage.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
@@ -33,28 +34,14 @@ let game = null;
 
 // --- Speichern ---------------------------------------------------------
 function loadGame() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(KEY));
-    if (!parsed) return null;
-    // Unbrauchbaren Spielstand (z. B. beschädigt) verwerfen
-    if (!Number.isInteger(parsed.index) || parsed.index < 0 || !Number.isInteger(parsed.round) || parsed.round < 1) return null;
-    if (!Array.isArray(parsed.roles) || !Array.isArray(parsed.dead)) return null;
-    if (parsed.mode !== 'standard' && parsed.mode !== 'neumond') return null;
-    if (parsed.ended !== null && !winnersFor(parsed.mode).some((w) => w.id === parsed.ended)) return null;
-    // Ältere Spielstände ohne Ereignis-Felder ergänzen
-    if (![1, 2, 3].includes(parsed.eventEvery)) parsed.eventEvery = 1;
-    if (!parsed.events || typeof parsed.events !== 'object' || Array.isArray(parsed.events)) parsed.events = {};
-    // Spielerverwaltung (optional): fehlende oder beschädigte Felder auffüllen
-    const valid = (p) => p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.dead === 'boolean';
-    if (Array.isArray(parsed.players) && !parsed.players.every(valid)) parsed.players = [];
-    Object.assign(parsed, withPlayerFields(parsed));
-    if (!currentStep(parsed)) return null;
-    return parsed;
-  } catch { return null; }
+  try { return parseGame(localStorage.getItem(KEY)); } catch { return null; }
 }
+// Speichern darf das Spiel nie blockieren (privater Modus, voller Speicher): Fehler nur merken
 function saveGame() {
-  if (game) localStorage.setItem(KEY, JSON.stringify(game));
-  else localStorage.removeItem(KEY);
+  try {
+    if (game) localStorage.setItem(KEY, serializeGame(game));
+    else localStorage.removeItem(KEY);
+  } catch { /* Spiel läuft ohne Speichern weiter */ }
 }
 
 function loadSetup() {
@@ -709,6 +696,7 @@ document.querySelectorAll('[data-preview]').forEach((b) =>
   }));
 
 $('btn-start').addEventListener('click', async () => {
+  audio.unlock().catch(() => {}); // sofort in der Geste entsperren (iOS), auch wenn danach noch eine Rückfrage kommt
   if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
   await enterPlay();
   lastKey = null;

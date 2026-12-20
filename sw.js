@@ -1,7 +1,7 @@
 // Offline-Cache für den Werwolf-Erzähler.
 // App-Shell: stale-while-revalidate. Sounds, Schrift und vendor/: nur aus dem Cache (ändern sich nie, Version über CACHE).
 // Bei Änderungen an Dateien CACHE hochzählen.
-const CACHE = 'werwolf-v17';
+const CACHE = 'werwolf-v18';
 const SHELL = [
   './',
   'index.html',
@@ -20,6 +20,7 @@ const SHELL = [
   'js/fxevents.js',
   'js/game.js',
   'js/players.js',
+  'js/storage.js',
   'js/roles.js',
 ];
 // Effekt-Bibliothek: groß, ändert sich nur mit dem Dateinamen; wie Sounds einzeln und nur aus dem Cache.
@@ -100,15 +101,16 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(e.request);
+      const nav = e.request.mode === 'navigate';
+      const cached = (await cache.match(e.request, { ignoreSearch: nav })) || (nav ? await cache.match('./index.html') : undefined);
       const immutable = url.pathname.includes('/sounds/') || url.pathname.includes('/fonts/') || url.pathname.includes('/vendor/');
       if (cached && immutable) return cached;
       const fresh = fetch(e.request)
         .then((res) => {
-          if (res.ok) cache.put(e.request, res.clone());
+          if (res.ok && !(nav && url.search)) e.waitUntil(cache.put(e.request, res.clone())); // Seiten mit ?… nicht doppelt cachen
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
       return cached || fresh;
     }),
   );

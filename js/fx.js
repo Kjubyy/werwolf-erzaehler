@@ -6,7 +6,7 @@
 export const QUALITIES = ['aus', 'sparsam', 'voll'];
 const CAPACITY = { sparsam: 90, voll: 260 };
 const DPR = { sparsam: 1, voll: 1.5 };
-const AMBIENT_FPS = 24; // Wolken- und Nebeldrift im Ruhezustand (nur „voll“)
+const AMBIENT_FPS = 10; // Wolken- und Nebeldrift im Ruhezustand (nur „voll“): langsam genug, schont den Akku
 
 // Zeiten in Sekunden (gleich bei normaler und Zeitlupe-Prüfung über speed)
 export const TIMING = {

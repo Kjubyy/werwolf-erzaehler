@@ -9,6 +9,8 @@ const url = process.argv[2] || 'http://localhost:8080/';
 const report = [];
 const fail = (m) => { throw new Error(m); };
 const ok = (c, m) => { if (!c) fail(m); };
+// Inhalt vergleichen, nicht die Reihenfolge der Schlüssel
+const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
 
 async function open(browser, { setup = {}, ctx = {}, block = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...ctx });
@@ -62,7 +64,7 @@ async function playRounds(p, rounds, { reloadEach = false } = {}) {
       await p.reload();
       await p.click('#btn-resume');
       const after = await state(p);
-      ok(JSON.stringify(before) === JSON.stringify(after), `Neuladen ändert Spielstand bei ${l}`);
+      ok(canon(before) === canon(after), `Neuladen ändert Spielstand bei ${l}`);
       ok((await label(p)) === l, `Neuladen: ${await label(p)} statt ${l}`);
     }
     await advance(p);
@@ -121,7 +123,7 @@ const journeys = {
     for (let i = 0; i < 5; i++) await p.click('#btn-prev');
     for (let i = 0; i < 5; i++) { await p.click('#btn-repeat'); await advance(p); }
     const g2 = await state(p);
-    ok(JSON.stringify(g1) === JSON.stringify(g2), 'Zurück/Nochmal/Weiter ändert den Spielstand');
+    ok(canon(g1) === canon(g2), 'Zurück/Nochmal/Weiter ändert den Spielstand');
     ok(Object.keys(g2.events).length === 1, 'Ereignis doppelt');
     return { errors, info: '5× zurück, 5× Nochmal+Weiter: Stand identisch' };
   },
@@ -156,7 +158,7 @@ const journeys = {
     };
     const a = await run('aus');
     const b = await run('voll');
-    ok(JSON.stringify(a.g) === JSON.stringify(b.g), 'Spielstand mit Effekten anders als ohne');
+    ok(canon(a.g) === canon(b.g), 'Spielstand mit Effekten anders als ohne');
     return { errors: [...a.errors, ...b.errors], info: 'Spielstand nach 3 Runden identisch (aus vs. voll)' };
   },
 

@@ -57,14 +57,18 @@ function act(g, text, change) {
   const changed = change(base);
   if (changed === base) return g;
   const n = (base.log.at(-1)?.n ?? 0) + 1;
-  return { ...changed, log: [...base.log, { n, round: g.round, phase: label(g), text, before }] };
+  // after.dead: damit „Rückgängig“ nur die Rollen zurücksetzt, die DIESER Eintrag geändert hat
+  return { ...changed, log: [...base.log, { n, round: g.round, phase: label(g), text, before, after: { dead: changed.dead } }] };
 }
 
 // Rollen-Tod aus den Spielern ableiten: Eine Rolle ist tot, wenn alle Spieler mit ihr tot sind.
-// Rollen ohne zugeordneten Spieler bleiben wie vom Erzähler gesetzt.
-function syncRoles(g) {
+// Nur Rollen, deren Spieler sich gerade geändert haben (alte und neue Rolle des Spielers): von Hand im Menü
+// gesetzte Tode anderer Rollen bleiben unangetastet (z. B. alle Fähigkeiten weg, weil der Alte starb).
+function syncRoles(g, changedId, oldRole) {
   let out = g;
+  const affected = new Set([oldRole, g.players.find((p) => p.id === changedId)?.role]);
   for (const id of g.roles) {
+    if (!affected.has(id)) continue;
     const holders = g.players.filter((p) => p.role === id);
     if (!holders.length) continue;
     const allDead = holders.every((p) => p.dead);
@@ -93,14 +97,14 @@ export function setRole(g, id, role) {
   const ok = role === null || assignableRoles(g).some((r) => r.id === role);
   if (!p || !ok || p.role === role) return g;
   const roleName = role ? assignableRoles(g).find((r) => r.id === role).name : 'keine Rolle';
-  return act(g, `${p.name} ist ${roleName}`, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, role } : q)) }));
+  return act(g, `${p.name} ist ${roleName}`, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, role } : q)) }, id, p.role));
 }
 
 export function setPlayerDead(g, id, dead) {
   const p = player(g, id);
   if (!p || p.dead === dead) return g;
   const text = dead ? `${nameOf(g, id)} ist tot` : `${nameOf(g, id)} lebt wieder`;
-  return act(g, text, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, dead } : q)) }));
+  return act(g, text, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, dead } : q)) }, id, p.role));
 }
 
 // --- Sonderaktionen -----------------------------------------------------
@@ -170,9 +174,12 @@ export function undo(g) {
   const last = base.log.at(-1);
   if (!last) return g;
   let out = { ...base, players: last.before.players, track: last.before.track, log: base.log.slice(0, -1) };
-  // Rollen-Tod einzeln zurücksetzen, damit der aktuelle Schritt erhalten bleibt
-  for (const id of new Set([...base.dead, ...last.before.dead])) {
+  // Nur Rollen zurücksetzen, die dieser Eintrag geändert hat (vorher ≠ nachher); einzeln über setDead,
+  // damit der aktuelle Schritt erhalten bleibt. Spätere Häkchen im Menü bleiben stehen.
+  const after = last.after?.dead ?? base.dead;
+  for (const id of new Set([...after, ...last.before.dead])) {
     const was = last.before.dead.includes(id);
+    if (was === after.includes(id)) continue;
     if (was !== out.dead.includes(id)) out = setDead(out, id, was);
   }
   return out;

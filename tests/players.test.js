@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, next, currentStep } from '../js/game.js';
+import { createGame, next, currentStep, setDead } from '../js/game.js';
 import {
   setPlayers, addPlayer, setRole, setPlayerDead, usePotion, protect, lastProtected, setMayor,
   toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, assignableRoles, withPlayerFields,
@@ -91,4 +91,26 @@ test('Spielerverwaltung ist optional: ohne Spieler bleibt alles wie bisher', () 
   const w = withPlayerFields(g);
   assert.deepEqual(w.players, []);
   assert.equal(setPlayerDead(w, 'p1', true), w);
+});
+
+test('Von Hand gesetzter Rollen-Tod bleibt bei anderen Spieler-Aktionen erhalten', () => {
+  let g = setPlayers(createGame('neumond', ['werwolf', 'seherin', 'hexe', 'heiler']), ['Anna', 'Ben', 'Cem']);
+  g = setRole(g, 'p1', 'seherin');
+  g = setDead(g, 'hexe', true);          // Menü: Hexe tot (z. B. der Alte starb)
+  g = setDead(g, 'seherin', true);       // Menü: Seherin tot, obwohl Anna lebt
+  g = setPlayerDead(g, 'p2', true);      // andere Aktion
+  assert.ok(g.dead.includes('hexe') && g.dead.includes('seherin'));
+});
+
+test('Rückgängig setzt nur die Rollen zurück, die der Eintrag geändert hat', () => {
+  let g = setPlayers(createGame('neumond', ['werwolf', 'seherin', 'hexe']), ['Anna', 'Ben']);
+  g = setRole(g, 'p1', 'seherin');
+  g = setDead(g, 'hexe', true);          // Menü, ohne Verlauf
+  g = undo(g);                           // nimmt nur die Rollen-Zuordnung zurück
+  assert.deepEqual(g.dead, ['hexe']);
+  g = setRole(g, 'p1', 'seherin');
+  g = setPlayerDead(g, 'p1', true);      // Seherin stirbt automatisch
+  assert.ok(g.dead.includes('seherin'));
+  g = undo(g);
+  assert.ok(!g.dead.includes('seherin') && g.dead.includes('hexe'));
 });
