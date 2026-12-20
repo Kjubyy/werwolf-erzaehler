@@ -8,7 +8,7 @@ export const ROLES = [
   { id: 'amor', name: 'Amor', art: 'amor', mode: 'standard' },
   { id: 'dieb', name: 'Dieb', art: 'dieb', mode: 'standard' },
   { id: 'maedchen', name: 'Mädchen', art: 'maedchen', mode: 'standard', note: 'blinzelt bei den Werwölfen, kein eigener Schritt' },
-  { id: 'hauptmann', name: 'Hauptmann', art: 'hauptmann', mode: 'standard' },
+  { id: 'hauptmann', name: 'Bürgermeister', art: 'buergermeister', mode: 'standard' },
   { id: 'heiler', name: 'Heiler', art: 'heiler', mode: 'neumond', canDie: true },
   { id: 'floetenspieler', name: 'Flötenspieler', art: 'floete', mode: 'neumond', canDie: true },
   { id: 'alter', name: 'Der Alte', art: 'alter', mode: 'neumond', canDie: true },

@@ -1,6 +1,6 @@
 // Verbindet Oberfläche, Spielzustand und Audio.
 import { rolesForMode } from './roles.js';
-import { winnersFor } from './flow.js';
+import { winnersFor, soundFor, AMBIENT_EVENTS } from './flow.js';
 import {
   createGame, currentStep, peekNext, next, prev, setDead, endGame,
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
@@ -48,13 +48,14 @@ function loadSetup() {
     return {
       mode: s.mode === 'neumond' ? 'neumond' : 'standard',
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
+      atmo: typeof s.atmo === 'number' && s.atmo >= 0 && s.atmo <= 1 ? s.atmo : 0.7,
     };
-  } catch { return { mode: 'standard', volume: 0.8 }; }
+  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7 }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, cues: showCues, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, cues: showCues, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -425,6 +426,8 @@ function render(autoplay) {
   $('btn-skip').disabled = step.optional;
 
   audio.atmo(step.phase === 'night' ? 'atmo-nacht' : 'atmo-tag');
+  audio.bed(step.bed);
+  audio.ambience(AMBIENT_EVENTS[step.phase]);
   if (autoplay && !step.optional) playSound(step.sound);
 }
 
@@ -458,7 +461,7 @@ function renderMenu() {
   for (const id of ['dead-title', 'dead-note', 'dead-list']) $(id).hidden = roles.length === 0;
 
   const menuSounds = [
-    { role: 'jaeger', sound: 'jaeger', icon: 'jaeger', text: 'Jäger schießt' },
+    { role: 'jaeger', sound: soundFor('jaeger'), icon: 'jaeger', text: 'Jäger schießt' },
     { role: 'alter', sound: 'alter', icon: 'alter', text: 'Der Alte' },
   ].filter((s) => game.roles.includes(s.role));
   $('menu-sounds').replaceChildren(...menuSounds.map((s) =>
@@ -510,6 +513,15 @@ $('cues-toggle').addEventListener('change', (e) => {
   saveSetup();
   if (game) render(false);
 });
+
+function setAtmoVolume(v) {
+  audio.setAtmoVolume(v);
+  $('atmo-volume').value = v;
+  $('menu-atmo-volume').value = v;
+  saveSetup();
+}
+$('atmo-volume').addEventListener('input', (e) => setAtmoVolume(Number(e.target.value)));
+$('menu-atmo-volume').addEventListener('input', (e) => setAtmoVolume(Number(e.target.value)));
 
 $('btn-start').addEventListener('click', async () => {
   if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
@@ -616,6 +628,7 @@ document.querySelectorAll('.tools button').forEach((b) => b.addEventListener('cl
 const setup = loadSetup();
 setMode(setup.mode);
 setVolume(setup.volume);
+setAtmoVolume(setup.atmo);
 game = loadGame();
 renderStart();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

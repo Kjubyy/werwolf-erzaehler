@@ -28,7 +28,7 @@ export const DAY = [
   { id: 'morgen', label: 'Morgen', art: 'morgen', cue: 'Alle öffnen die Augen.', when: () => true },
   { id: 'opfer', label: 'Opfer verkünden', art: 'opfer', cue: 'Sag, wer in der Nacht gestorben ist. Die Karte wird aufgedeckt.', when: () => true },
   { id: 'ereignis', label: 'Ereignis ziehen', art: 'ereignis', cue: 'Zieh eine Neumond-Karte und lies sie vor.', when: (c) => c.neumond && c.round >= 2 },
-  { id: 'hauptmann', label: 'Hauptmann-Wahl', art: 'hauptmann', cue: 'Das Dorf wählt einen Hauptmann. Seine Stimme zählt doppelt.', when: (c) => c.round === 1 && c.has('hauptmann') },
+  { id: 'hauptmann', label: 'Bürgermeister-Wahl', art: 'buergermeister', cue: 'Das Dorf wählt einen Bürgermeister. Seine Stimme zählt doppelt.', when: (c) => c.round === 1 && c.has('hauptmann') },
   { id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', cue: 'Das Dorf diskutiert und stimmt ab, wer sterben soll.', when: () => true },
   {
     id: 'sonderfaelle', label: 'Was ist heute passiert?', art: 'glocke', optional: true,
@@ -44,15 +44,37 @@ const WINNERS = [
   { id: 'floete', label: 'Flötenspieler gewinnt', art: 'floete', sound: 'floetenspieler', neumond: true },
 ];
 
-export const SOUND_NAMES = [
+// Schritte mit mehreren Sound-Varianten (eine wird zufällig gewählt).
+export const VARIANTS = {
+  jaeger: ['jaeger', 'jaeger-2'], // Gewehrschuss oder Bogen
+};
+
+// Spannungs-Betten: leise Schleifen, die während eines Schritts über der Atmo liegen.
+export const BEDS = {
+  werwolf: 'bett-wolf',
+  abstimmung: 'bett-dorf',
+};
+
+// Zufällige Einzel-Ereignisse je Phase, damit die Atmo nicht nach Schleife klingt.
+export const AMBIENT_EVENTS = {
+  night: ['ev-eule-1', 'ev-eule-2', 'ev-wolf-fern', 'ev-hund-fern', 'ev-wind', 'ev-donner'],
+  day: ['ev-kraehe', 'ev-huhn', 'ev-kuh', 'ev-pferd', 'ev-hahn-fern', 'ev-hund-fern'],
+};
+
+export const soundFor = (id) => VARIANTS[id] ?? id;
+
+export const SOUND_NAMES = [...new Set([
   ...NIGHT.map((d) => d.id),
   ...DAY.filter((d) => !d.optional).map((d) => d.id),
   ...CASES.map((d) => d.id),
+  ...Object.values(VARIANTS).flat(),
+  ...Object.values(BEDS),
+  ...Object.values(AMBIENT_EVENTS).flat(),
   'sieg-dorf',
   'sieg-werwoelfe',
   'atmo-nacht',
   'atmo-tag',
-];
+])];
 
 function context({ mode, roles = [], round = 1, dead = [] }) {
   const allowed = new Set(rolesForMode(mode).map((r) => r.id));
@@ -65,8 +87,9 @@ function pick(defs, phase, c) {
     .filter((d) => d.when(c))
     .map(({ id, label, art, optional, cue }) => ({
       id, label, art, phase, cue: cue ?? '', optional: !!optional,
-      sound: optional ? null : id,
-      cases: optional ? CASES.filter((x) => c.alive(x.id)).map(({ id: cid, label: l, art: a, hint }) => ({ id: cid, label: l, art: a, hint, sound: cid })) : [],
+      sound: optional ? null : soundFor(id),
+      bed: BEDS[id] ?? null,
+      cases: optional ? CASES.filter((x) => c.alive(x.id)).map(({ id: cid, label: l, art: a, hint }) => ({ id: cid, label: l, art: a, hint, sound: soundFor(cid) })) : [],
     }));
 }
 

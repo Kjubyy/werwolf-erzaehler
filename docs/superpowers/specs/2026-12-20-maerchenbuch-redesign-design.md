@@ -29,7 +29,7 @@
 | morgen | Morgen | rooster | Delapouite |
 | opfer | Opfer verkünden | grave-flowers | Delapouite |
 | ereignis | Ereignis ziehen | evil-moon | Lorc |
-| hauptmann | Hauptmann | ribbon-medal | Delapouite |
+| buergermeister | Bürgermeister (früher Hauptmann) | top-hat | Lorc |
 | abstimmung | Diskussion & Abstimmung | discussion | Delapouite |
 | glocke | Was ist heute passiert? | ringing-bell | Lorc |
 | jaeger | Jäger | bow-arrow | Delapouite |
@@ -40,7 +40,7 @@
 | dorf | Sieg Dorf | village | Delapouite |
 | werwolf-sieg | Sieg Werwölfe | werewolf | Lorc |
 
-Selbst gezeichnet (24×24, Linie): i-menu, i-back, i-repeat, i-skip, i-next, i-close, i-volume, i-muted, i-edit.
+Selbst gezeichnet (24×24, Linie): i-menu, i-back, i-repeat, i-skip, i-next, i-close, i-volume, i-atmo, i-muted, i-edit.
 
 ## Umsetzung
 

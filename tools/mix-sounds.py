@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+"""Mischt die Werwolf-Sounds aus CC0-Rohmaterial und eigener Synthese (numpy).
+
+Aufruf: python3 tools/mix-sounds.py <ausgabeordner> [funktion ...]
+Die Rohdateien (Quellen siehe sounds/LICENSES.md) liegen in einem Ordner raw/ neben dem Skript.
+"""
+import subprocess, sys, os
+import numpy as np
+
+SR = 44100
+RAW = os.path.join(os.path.dirname(__file__), 'raw')
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), 'out')
+os.makedirs(OUT, exist_ok=True)
+rng = np.random.default_rng(7)
+
+
+def load(name, start=0.0, end=None, gain=0.0, rate=1.0):
+    """Datei als Stereo-float32 laden; rate != 1 verschiebt die Tonhöhe (Bandgeschwindigkeit)."""
+    af = f'asetrate={int(SR*rate)},aresample={SR}' if rate != 1 else 'anull'
+    cmd = ['ffmpeg', '-v', 'error', '-ss', str(start)]
+    if end is not None:
+        cmd += ['-t', str(end - start)]
+    cmd += ['-i', os.path.join(RAW, name), '-af', af, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-']
+    a = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).copy()
+    a /= max(np.abs(a).max(), 1e-6)  # Spitze auf 0 dBFS, dann Gain
+    return a * db(gain)
+
+
+def db(x):
+    return 10 ** (x / 20)
+
+
+def fade(a, fin=0.01, fout=0.05):
+    n = len(a)
+    i, o = min(int(fin * SR), n), min(int(fout * SR), n)
+    if i: a[:i] *= np.linspace(0, 1, i)[:, None]
+    if o: a[-o:] *= np.linspace(1, 0, o)[:, None]
+    return a
+
+
+def pan(a, p):
+    """p: -1 links … +1 rechts (gleiche Leistung)."""
+    l, r = np.cos((p + 1) * np.pi / 4), np.sin((p + 1) * np.pi / 4)
+    m = a.mean(axis=1)
+    return np.stack([m * l, m * r], axis=1) * np.sqrt(2)
+
+
+def lowpass(a, hz):
+    k = np.exp(-2 * np.pi * hz / SR)
+    out = np.empty_like(a)
+    y = np.zeros(2)
+    # einpoliger Tiefpass, zweimal angewendet
+    for _ in range(2):
+        for i in range(len(a)):
+            y = (1 - k) * a[i] + k * y
+            out[i] = y
+        a = out.copy()
+    return out
+
+
+def lp(a, hz):
+    """Schneller Tiefpass per FFT (weiche Flanke)."""
+    n = len(a)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    h = 1 / np.sqrt(1 + (f / hz) ** 4)
+    return np.fft.irfft(np.fft.rfft(a, axis=0) * h[:, None], n, axis=0).astype(np.float32)
+
+
+def hp(a, hz):
+    n = len(a)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    h = 1 / np.sqrt(1 + (hz / np.maximum(f, 1e-3)) ** 4)
+    return np.fft.irfft(np.fft.rfft(a, axis=0) * h[:, None], n, axis=0).astype(np.float32)
+
+
+def reverb(a, t60=2.0, wet=0.3, pre=0.02):
+    """Faltungshall mit synthetischer Impulsantwort (abklingendes, dekorreliertes Rauschen)."""
+    n = int(t60 * SR)
+    t = np.arange(n) / SR
+    env = np.exp(-6.9 * t / t60)
+    ir = rng.standard_normal((n, 2)) * env[:, None]
+    ir = lp(ir.astype(np.float32), 5000)
+    ir[: int(pre * SR)] = 0
+    ir /= np.sqrt((ir ** 2).sum(axis=0))
+    m = len(a) + n
+    N = 1 << (m - 1).bit_length()
+    wetsig = np.fft.irfft(np.fft.rfft(a, N, axis=0) * np.fft.rfft(ir, N, axis=0), N, axis=0)[:m]
+    dry = np.zeros((m, 2), np.float32)
+    dry[: len(a)] = a
+    return (dry * (1 - wet) + wetsig * wet * 3).astype(np.float32)
+
+
+def distant(a, hz=2500, wet=0.5):
+    return reverb(lp(a, hz), 2.5, wet)
+
+
+class Mix:
+    def __init__(self, length):
+        self.buf = np.zeros((int(length * SR), 2), np.float32)
+
+    def add(self, a, at, gain=0.0, p=None):
+        if p is not None:
+            a = pan(a, p)
+        i = int(at * SR)
+        j = min(len(self.buf), i + len(a))
+        self.buf[i:j] += a[: j - i] * db(gain)
+        return self
+
+    def render(self, name, fout=0.3, lufs=-16, mono=False, br='112k', tp=-1.5):
+        a = fade(self.buf.copy(), 0.005, fout)
+        write(name, a, lufs, mono, br, tp)
+
+
+def write(name, a, lufs=-16, mono=False, br='112k', tp=-1.5):
+    path = os.path.join(OUT, name + '.mp3')
+    raw = a.astype(np.float32).tobytes()
+    ac = '1' if mono else '2'
+    af = f'loudnorm=I={lufs}:TP={tp}:LRA=11'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-',
+                    '-af', af, '-ar', '44100', '-ac', ac, '-b:a', br, path], input=raw, check=True)
+    print(f'{name:22s} {len(a)/SR:5.1f}s {os.path.getsize(path)//1024:4d} KB')
+
+
+# ---------- Synthese ----------
+
+def note(n):
+    """MIDI-Note -> Hz."""
+    return 440 * 2 ** ((n - 69) / 12)
+
+
+def pluck(freq, dur=2.5, bright=0.5, decay=0.996, body=True):
+    """Karplus-Strong-Saite (Laute/Harfe/Pizzicato)."""
+    n = int(dur * SR)
+    p = int(SR / freq)
+    buf = rng.uniform(-1, 1, p)
+    # Anzupfposition: Kammfilter macht den Ton weicher
+    buf = lp(np.stack([buf, buf], 1).astype(np.float32), 800 + 6000 * bright)[:, 0]
+    out = np.zeros(n)
+    idx = 0
+    for i in range(n):
+        v = buf[idx]
+        nxt = buf[(idx + 1) % p]
+        buf[idx] = decay * 0.5 * (v + nxt)
+        out[i] = v
+        idx = (idx + 1) % p
+    if body:  # Resonanzkörper: leichte Formanten
+        out = out + 0.3 * np.convolve(out, np.exp(-np.arange(200) / 40) * np.sin(np.arange(200) * 2 * np.pi * 220 / SR), 'same')
+    out /= np.abs(out).max() + 1e-9
+    s = np.stack([out, out], 1).astype(np.float32)
+    return fade(s, 0.001, 0.3)
+
+
+def brass(freq, dur, vib=5.0):
+    """Einfaches Horn: Sägezahn mit Filterhüllkurve und leichtem Vibrato."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = freq * (1 + 0.004 * np.sin(2 * np.pi * vib * t) * np.clip(t / 0.4, 0, 1))
+    ph = np.cumsum(f) / SR
+    saw = 2 * (ph % 1) - 1
+    saw += 0.5 * (2 * ((ph * 1.002) % 1) - 1)  # leichter Chorus
+    att = np.clip(t / 0.06, 0, 1)
+    rel = np.clip((dur - t) / 0.15, 0, 1)
+    env = att * rel * (0.85 + 0.15 * np.exp(-t * 6))
+    sig = saw * env
+    # Filter öffnet beim Anblasen (Blechbläser-Charakter): grob über Mischung zweier Tiefpässe
+    s = np.stack([sig, sig], 1).astype(np.float32)
+    dark = lp(s, 900)
+    bright = lp(s, 3200)
+    bl = (np.exp(-t * 4) * 0.6 + 0.4)[:, None]
+    return (dark * (1 - bl) + bright * bl).astype(np.float32)
+
+
+def pad(freqs, dur, bright=1200, trem=0.0):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    sig = np.zeros(n)
+    for f in freqs:
+        for det in (-0.003, 0, 0.003):
+            sig += np.sin(2 * np.pi * f * (1 + det) * t + rng.uniform(0, 6.28))
+            sig += 0.3 * np.sin(2 * np.pi * 2 * f * (1 + det) * t)
+    env = np.clip(t / (dur * 0.35), 0, 1) * np.clip((dur - t) / (dur * 0.4), 0, 1)
+    if trem:
+        env = env * (1 - 0.25 * (1 + np.sin(2 * np.pi * trem * t)) / 2)
+    s = np.stack([sig, sig], 1) * env[:, None]
+    s = lp(s.astype(np.float32), bright)
+    return (s / (np.abs(s).max() + 1e-9)).astype(np.float32)
+
+
+def glass(freq, dur=3.0):
+    """Klangschale/Glasharfe: wenige unharmonische Teiltöne, weich angeschlagen."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    sig = np.zeros(n)
+    for k, (m, a, d) in enumerate([(1, 1, 1.2), (2.76, 0.35, 0.8), (5.4, 0.12, 0.5)]):
+        sig += a * np.sin(2 * np.pi * freq * m * t) * np.exp(-t / (d * dur / 2))
+    env = np.clip(t / 0.08, 0, 1)
+    s = np.stack([sig, sig], 1) * env[:, None]
+    return (s / np.abs(s).max()).astype(np.float32)
+
+
+def noise_swell(dur, hz=600, peak=0.6):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    s = rng.standard_normal((n, 2)).astype(np.float32)
+    s = lp(s, hz)
+    env = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 2
+    return (s / np.abs(s).max() * env[:, None]).astype(np.float32)
+
+
+# ---------- Sounds ----------
+
+def nacht():
+    """Nacht beginnt: Wind schwillt an, Eule, fernes Wolfsheulen, tiefes Pad - kein Gong."""
+    m = Mix(9)
+    m.add(load('eerie_wind.ogg', 10, 19, -6), 0)
+    m.add(pad([note(38), note(45), note(50)], 8.5, 700), 0.2, -12)
+    m.add(distant(load('howl-500646-1.ogg', 0.2, 6.0), 1800, 0.55), 1.6, -7, -0.5)
+    m.add(reverb(load('owl-450214-0.ogg'), 1.8, 0.35), 5.4, -6, 0.6)
+    m.add(reverb(load('owl-450214-1.ogg'), 1.8, 0.35), 6.6, -8, 0.6)
+    m.render('nacht', fout=1.8)
+
+
+def dieb():
+    """Dieb: Schleich-Pizzicato, knarrende Dielen, Karten werden getauscht, Münzen."""
+    m = Mix(6.5)
+    # schleichende Moll-Pizzicato-Linie (E-Moll, staccato)
+    seq = [(40, 0.0), (43, 0.45), (44, 0.9), (45, 1.35), (46, 2.25), (47, 2.7), (52, 3.6), (40, 4.3)]
+    for n, t in seq:
+        s = pluck(note(n + 12), 0.9, 0.3, 0.985)
+        m.add(reverb(s, 1.2, 0.2), t, -9, rng.uniform(-0.3, 0.3))
+    for t, f in [(0.2, 'wood-step-485421-0.ogg'), (0.9, 'wood-step-485421-1.ogg'), (1.6, 'wood-step-405115-0.ogg'), (2.3, 'wood-step-485421-2.ogg')]:
+        m.add(load(f), t, -10, -0.4 + t * 0.2)
+    m.add(load('creak1.ogg', rate=0.85), 1.2, -12, 0.3)
+    m.add(load('cardSlide3.ogg'), 3.0, -9, 0.1)
+    m.add(load('cardShuffle.ogg', 0, 1.3), 3.4, -12, 0.0)
+    m.add(load('handleCoins.ogg'), 4.9, -12, 0.4)
+    m.render('dieb', fout=0.8)
+
+
+def amor():
+    """Amor: warme Lauten-Harfen-Arpeggien (F-Dur -> d-Moll -> B -> C), Pfeil fliegt."""
+    m = Mix(7)
+    prog = [[53, 57, 60, 65, 69], [50, 57, 62, 65, 69], [46, 53, 58, 62, 65], [48, 55, 60, 64, 67, 72]]
+    t = 0.0
+    for chord in prog:
+        for i, n in enumerate(chord):
+            m.add(pluck(note(n), 3.0, 0.45, 0.998), t + i * 0.11, -6 - i * 0.5, -0.5 + i * 0.25)
+        t += 1.2
+    m.add(pad([note(53), note(60), note(65)], 6, 1500), 0.3, -16)
+    m.add(load('scythian-recurve-arrow-passby-1.flac'), 4.9, -11, -0.6)
+    m.buf = reverb(m.buf, 2.2, 0.3)[: len(m.buf)]
+    m.render('amor', fout=1.5)
+
+
+def seherin():
+    """Seherin: leise, mystisch - Klangschalen, Hauchstimmen, tiefer Bordun."""
+    m = Mix(6.5)
+    m.add(pad([note(45), note(52), note(57)], 6.3, 900, trem=0.3), 0, -10)
+    m.add(load('2022-10-26 Fire in the Mist - Vocal Mist.wav'), 0.5, -12)
+    for t, n, p in [(0.6, 76, -0.4), (1.9, 81, 0.4), (3.2, 79, -0.2), (4.3, 88, 0.3)]:
+        m.add(glass(note(n), 2.6), t, -16, p)
+    m.buf = reverb(m.buf, 3.0, 0.4)[: len(m.buf)]
+    m.render('seherin', fout=1.5, lufs=-20)
+
+
+def werwolf():
+    """Werwölfe: dunkles Dröhnen, Knurren, einzelnes Heulen, dann das Rudel antwortet."""
+    m = Mix(10)
+    m.add(load('2023-05-10 Depleted - Spooky Pad.wav', gain=-4), 0)
+    m.add(pad([note(31), note(38)], 9.5, 300), 0, -6)
+    m.add(load('Growl.wav', rate=0.82), 0.4, -5, -0.3)
+    m.add(load('Growl 2.wav', rate=0.78), 1.4, -8, 0.4)
+    m.add(reverb(load('howl-500646-0.ogg', 0.1, 6.5), 2.5, 0.3), 2.4, -3, -0.1)
+    m.add(distant(load('pack-158780-0.ogg'), 3500, 0.4), 5.6, -6, 0.5)
+    m.add(distant(load('pack-158780-2.ogg'), 2500, 0.5), 6.4, -9, -0.6)
+    m.render('werwolf', fout=2.0, lufs=-15)
+
+
+def hexe():
+    """Hexe: blubbernder Kessel, Zauberglitzern, Hexenlachen."""
+    m = Mix(7)
+    m.add(load('loop_bubbles_02.ogg', 0, 6.8, -6), 0)
+    m.add(pad([note(41), note(48), note(53)], 6.5, 600), 0, -14)
+    m.add(load('fairy-dust-shimmer.wav', 0, 3.0, -14), 0.8, 0, 0.3)
+    m.add(reverb(load('witch_cackle_2.ogg'), 1.6, 0.25), 2.6, -1, -0.2)
+    m.render('hexe', fout=1.2)
+
+
+def morgen():
+    """Morgen: Hahn weckt das Dorf, Vögel, warmer Dur-Akkord."""
+    m = Mix(8)
+    birds = load('atmo-tag.mp3', 5, 13, -8) if os.path.exists(os.path.join(RAW, 'atmo-tag.mp3')) else None
+    if birds is not None:
+        m.add(fade(birds, 1.5, 1.5), 0)
+    m.add(load('2023-04-28 Learning As I Go - The Elusive Major Chord.wav', gain=-12), 1.0)
+    m.add(reverb(load('onion-rooster0.wav'), 1.5, 0.25), 0.3, -2, 0.3)
+    m.add(distant(load('onion-rooster1.wav'), 3000, 0.5), 3.4, -10, -0.6)
+    m.render('morgen', fout=1.8)
+
+
+def opfer():
+    """Opfer verkünden: Krähe, Totenglocke, gedämpfter Moll-Akkord."""
+    m = Mix(10)
+    m.add(pad([note(38), note(45), note(53)], 9.5, 600), 0, -10)
+    m.add(distant(load('crow-536732-0.ogg'), 4000, 0.3), 0.1, -8, -0.6)
+    toll = load('rip_bell_toll.ogg', 0, 7.0)
+    m.add(toll, 0.9, -3)
+    m.add(toll, 4.4, -6)
+    m.add(distant(load('crow-536732-1.ogg'), 3000, 0.5), 7.2, -14, 0.6)
+    m.render('opfer', fout=2.5)
+
+
+def hauptmann():
+    """Hauptmann-Wahl: Trommelwirbel, dann Hornfanfare."""
+    m = Mix(7)
+    m.add(load('snare.mp3', 0, 2.6, -1) if os.path.exists(os.path.join(RAW, 'snare.mp3')) else np.zeros((1, 2), np.float32), 0)
+    fan = [(55, 0.0, 0.35), (60, 0.38, 0.35), (64, 0.76, 0.35), (67, 1.14, 0.9), (64, 2.1, 0.25), (67, 2.38, 1.5)]
+    h = Mix(4.5)
+    for n, t, d in fan:
+        h.add(brass(note(n), d), t, -6)
+        h.add(brass(note(n - 12), d), t, -14)
+    m.add(reverb(h.buf, 2.0, 0.3), 2.3, 0)
+    m.add(load('impactWood_heavy_000.ogg'), 2.3, -8)
+    m.render('hauptmann', fout=1.5)
+
+
+def abstimmung():
+    """Diskussion & Abstimmung: Dorfgemurmel schwillt an, drei Richterhammer-Schläge."""
+    m = Mix(7)
+    crowd = load('tavern-394290-0.ogg', 2, 8.5, -6)
+    n = len(crowd)
+    env = np.clip(np.arange(n) / (SR * 2.5), 0, 1)
+    m.add(crowd * env[:, None], 0)
+    m.add(load('tavern-455732-0.ogg', 5, 11.5, -10), 0)
+    for i, t in enumerate([4.7, 5.25, 5.8]):
+        m.add(reverb(load(f'impactWood_heavy_00{i}.ogg'), 1.0, 0.2), t, -2 if i < 2 else 0)
+    m.render('abstimmung', fout=0.8)
+
+
+def jaeger():
+    """Jäger, Variante 1: Gewehrschuss mit Echo, Krähen fliegen auf."""
+    m = Mix(6)
+    m.add(load('model-1894-mid-shot1.flac'), 0.15, -1)
+    m.add(distant(load('model-1894-mid-shot1.flac', 0, 1.5), 1200, 0.7), 0.55, -14, 0.5)
+    m.add(load('wings-19295-0.ogg'), 0.8, -10, 0.4)
+    m.add(load('wings-701283-0.ogg'), 1.1, -12, -0.3)
+    m.add(distant(load('crow-536732-0.ogg'), 5000, 0.3), 1.3, -10, 0.6)
+    m.add(distant(load('crow-741366-0.ogg'), 4000, 0.4), 2.0, -12, -0.5)
+    m.render('jaeger', fout=1.0, tp=-1.0)
+
+
+def jaeger2():
+    """Jäger, Variante 2: Bogen wird gespannt, Pfeil fliegt und schlägt ein."""
+    m = Mix(4)
+    # Spannen: knarrendes Holz + Lederknarzen gedehnt
+    m.add(load('creak1.ogg', rate=0.6), 0.1, -6, -0.2)
+    m.add(load('creak3.ogg', rate=0.5), 0.6, -8, -0.2)
+    m.add(load('scythian-recurve-heavy-arrow-pass-1.flac'), 1.35, -3, -0.4)
+    m.add(load('scythian-recurve-arrow-passby-1.flac'), 1.4, -4, 0.2)
+    m.add(reverb(load('arrow-wood-521242-0.ogg'), 1.2, 0.25), 2.05, -2, 0.5)
+    m.render('jaeger-2', fout=0.8)
+
+
+def suendenbock():
+    m = Mix(3.2)
+    m.add(reverb(load('goat-581240-0.ogg'), 1.2, 0.2), 0.1, 0)
+    m.add(reverb(load('goat-581240-1.ogg'), 1.2, 0.2), 1.3, -3, 0.2)
+    m.render('suendenbock', fout=0.6)
+
+
+# ---------- Atmo-Betten (Schleifen) und Einzel-Ereignisse ----------
+
+def loopify(a, xf=2.0):
+    """Ende in den Anfang überblenden -> nahtlose Schleife."""
+    x = int(xf * SR)
+    head, body, tail = a[:x], a[x:-x], a[-x:]
+    w = np.linspace(0, 1, x)[:, None]
+    return np.concatenate([body, tail * (1 - w) + head * w]).astype(np.float32)
+
+
+def bett_wolf():
+    """Spannungs-Bett während der Werwolf-Phase: tiefer, pulsierender Bordun mit Herzschlag."""
+    dur = 26
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    drone = np.sin(2 * np.pi * note(31) * t) + 0.5 * np.sin(2 * np.pi * note(38) * t + 1)
+    drone *= 1 - 0.35 * (1 + np.sin(2 * np.pi * 0.2 * t)) / 2
+    out = np.stack([drone, drone], 1).astype(np.float32) * 0.25
+    sp = load('2022-04-23 Occult Blood - Spooky Times.wav', 0, 17.5, -6)
+    out[: len(sp)] += sp
+    k = int(9 * SR)
+    out[k:k + len(sp)] += sp[: n - k] * 0.8
+    hb = lp(load('liebende.mp3', 0, 1.1, -8), 180)
+    for s0 in np.arange(0.4, dur, 1.5):
+        i = int(s0 * SR); j = min(n, i + len(hb))
+        out[i:j] += hb[: j - i]
+    write('bett-wolf', loopify(out), lufs=-24, mono=True, br='64k')
+
+
+def bett_dorf():
+    """Spannungs-Bett der Diskussion: Dorfgemurmel als Schleife."""
+    a = load('tavern-394290-0.ogg', 0, 22, -6) + load('tavern-455732-0.ogg', 0, 22, -12)
+    write('bett-dorf', loopify(a, 3.0), lufs=-26, mono=True, br='64k')
+
+
+def events():
+    """Einzel-Ereignisse für lebendige Atmo (werden zufällig, leise und gestreut abgespielt)."""
+    ev = {
+        'ev-eule-1': distant(load('owl-450214-0.ogg'), 3500, 0.45),
+        'ev-eule-2': distant(load('owl-558396-1.ogg'), 3500, 0.45),
+        'ev-wolf-fern': distant(load('howl-500646-3.ogg', 0.2, 6.0), 1500, 0.6),
+        'ev-hund-fern': distant(np.concatenate([load('dog-832435-1.ogg'), np.zeros((int(0.25 * SR), 2), np.float32), load('dog-832435-1.ogg')]), 2000, 0.6),
+        'ev-wind': fade(load('weather-windStrong-708746-0.ogg', 3, 9), 1.5, 2.5),
+        'ev-donner': fade(load('thunderFar-568969-0.ogg'), 0.05, 2.0),
+        'ev-kraehe': distant(load('crow-536732-1.ogg'), 5000, 0.35),
+        'ev-huhn': distant(load('hen-233097-0.ogg'), 5000, 0.3),
+        'ev-kuh': distant(load('cow-59245-0.ogg'), 3000, 0.45),
+        'ev-pferd': distant(load('horse-0863-0.ogg'), 4000, 0.35),
+        'ev-hahn-fern': distant(load('onion-rooster1.wav'), 2500, 0.6),
+    }
+    for k, a in ev.items():
+        write(k, fade(a, 0.01, 0.5), lufs=-22, mono=True, br='64k', tp=-3)
+
+
+ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events]
+
+if __name__ == '__main__':
+    pick = set(sys.argv[2:])
+    for f in ALL:
+        if not pick or f.__name__ in pick:
+            f()

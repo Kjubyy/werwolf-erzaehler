@@ -33,7 +33,7 @@ Der Erzähler spricht alle Texte **selbst**. Die App liefert nur Ablauf und Atmo
 
 | Modus | Rollen, die angeboten werden |
 |---|---|
-| **Standard** | Basisspiel: Werwölfe, Dorfbewohner, Seherin, Hexe, Jäger, Amor, Dieb, Mädchen, Hauptmann |
+| **Standard** | Basisspiel: Werwölfe, Dorfbewohner, Seherin, Hexe, Jäger, Amor, Dieb, Mädchen, Bürgermeister |
 | **Neumond** | Basisspiel + Heiler, Flötenspieler, Alter, Sündenbock, Dorfdepp + Ereignis-Phase |
 
 Im Startbildschirm sind je nach Modus alle Rollen vorausgewählt. Der Erzähler hakt ab, was in der
@@ -66,7 +66,7 @@ Rollen, die im Menü als *tot* markiert sind, werden übersprungen.
 | 1 | Morgen (Tag-Atmo ersetzt Nacht-Atmo) | immer | Pflicht |
 | 2 | Opfer verkünden | immer | Pflicht |
 | 3 | Ereignis ziehen | Neumond, ab Tag 2 | Pflicht |
-| 4 | Hauptmann-Wahl | Rolle aktiv, nur Tag 1 | Pflicht |
+| 4 | Bürgermeister-Wahl | Rolle aktiv, nur Tag 1 | Pflicht |
 | 5 | Diskussion & Abstimmung | immer | Pflicht |
 | 6 | Jäger schießt | Rolle aktiv & lebt | optional |
 | 7 | Sündenbock (Stimmengleichstand) | Neumond, Rolle aktiv & lebt | optional |
@@ -107,7 +107,7 @@ startet der Sound automatisch, sobald der Schritt erreicht wird.
 - Zwei **Atmo-Schleifen** (Nacht, Tag) mit 2 s Überblendung, Pegel 50 % der Hauptlautstärke
 - **Effekt-Sounds**, einer pro Schritt (Zuordnung in einer Tabelle im Code, mehrfach verwendbar):
   Nacht beginnt, Dieb, Amor, Liebende, Heiler, Seherin, Werwölfe, Hexe, Flötenspieler, Verzauberte,
-  Morgen, Opfer, Ereignis, Hauptmann, Abstimmung, Jäger, Sündenbock, Dorfdepp, Alter, Sieg Dorf,
+  Morgen, Opfer, Ereignis, Bürgermeister, Abstimmung, Jäger, Sündenbock, Dorfdepp, Alter, Sieg Dorf,
   Sieg Werwölfe
 - **Fehlt eine Datei** oder lässt sie sich nicht laden, läuft der Ablauf ohne Ton weiter und der Schritt
   zeigt ein kleines 🔇

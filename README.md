@@ -38,6 +38,14 @@ Tipp: Für mehr Lautstärke das Handy mit einer **Bluetooth-Box** koppeln.
 ## Sounds
 Alle Sounds stehen unter **CC0** (gemeinfrei). Quelle und Nachweis je Datei: [`sounds/LICENSES.md`](sounds/LICENSES.md)
 
+Klang-Ebenen:
+- **Rollen-Sounds** je Schritt; der Jäger hat zwei Varianten (Gewehr oder Bogen), zufällig gewählt
+- **Atmo-Schleife** je Phase (Nacht: Grillen und Wind · Tag: Vögel)
+- **Atmo-Ereignisse:** zufällig verstreute, leise Einzelklänge (Eule, ferner Wolf, Hund, Donner · Hahn, Kuh, Pferd, Krähe)
+- **Spannungs-Betten** unter einzelnen Schritten (Werwölfe: Bordun mit Herzschlag · Diskussion: Dorfgemurmel)
+- **Ducking:** Atmo wird leiser, solange ein Rollen-Sound läuft; eigener Regler „Atmosphäre“
+- Gemischt mit [`tools/mix-sounds.py`](tools/mix-sounds.py) (ffmpeg + numpy, teils eigene Synthese)
+
 ## Bilder
 Die Figuren stammen von [game-icons.net](https://game-icons.net) (Lorc, Delapouite, DarkZaitzev, Skoll), Lizenz [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Liste pro Figur: [`icons/LICENSES.md`](icons/LICENSES.md). Bedien-Icons, Dorf-Horizont und Ornamente sind eigene Zeichnungen. Neu bauen: `tools/build-sprite.py` (Anleitung im Kopf der Datei).
 

@@ -18,7 +18,7 @@ Die Figuren stammen von [game-icons.net](https://game-icons.net) und stehen unte
 | morgen | rooster | Delapouite |
 | opfer | grave-flowers | Delapouite |
 | ereignis | evil-moon | Lorc |
-| hauptmann | ribbon-medal | Delapouite |
+| buergermeister | top-hat | Lorc |
 | abstimmung | discussion | Delapouite |
 | glocke | ringing-bell | Lorc |
 | jaeger | bow-arrow | Delapouite |

@@ -47,7 +47,7 @@ test('Tag 1 Standard', () => {
     ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'sonderfaelle']);
 });
 
-test('Neumond: Ereignis erst ab Tag 2, Hauptmann nur Tag 1', () => {
+test('Neumond: Ereignis erst ab Tag 2, Bürgermeister nur Tag 1', () => {
   assert.deepEqual(day({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] }),
     ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'sonderfaelle']);
   assert.deepEqual(day({ mode: 'neumond', roles: all('neumond'), round: 2, dead: [] }),
@@ -82,7 +82,7 @@ test('Sieger: Flötenspieler nur im Neumond-Modus', () => {
 
 test('SOUND_NAMES enthält alle Schritt-, Sieg- und Atmo-Sounds, ohne Duplikate', () => {
   const steps = buildRound({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] });
-  for (const s of steps) for (const n of s.optional ? s.cases.map((c) => c.sound) : [s.sound]) assert.ok(SOUND_NAMES.includes(n), n);
+  for (const s of steps) for (const n of (s.optional ? s.cases.map((c) => c.sound) : [s.sound]).flat()) assert.ok(SOUND_NAMES.includes(n), n);
   for (const n of ['ereignis', 'sieg-dorf', 'sieg-werwoelfe', 'atmo-nacht', 'atmo-tag']) assert.ok(SOUND_NAMES.includes(n), n);
   assert.equal(new Set(SOUND_NAMES).size, SOUND_NAMES.length);
 });

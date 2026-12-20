@@ -15,7 +15,7 @@ FIGURES = {  # Symbol-ID: (game-icons-Name, Künstler)
     'werwolf': ('wolf-howl', 'Lorc'), 'hexe': ('witch-flight', 'Lorc'),
     'floete': ('pan-flute', 'Delapouite'), 'verzauberte': ('fairy-wand', 'Lorc'),
     'morgen': ('rooster', 'Delapouite'), 'opfer': ('grave-flowers', 'Delapouite'),
-    'ereignis': ('evil-moon', 'Lorc'), 'hauptmann': ('ribbon-medal', 'Delapouite'),
+    'ereignis': ('evil-moon', 'Lorc'), 'buergermeister': ('top-hat', 'Lorc'),
     'abstimmung': ('discussion', 'Delapouite'), 'glocke': ('ringing-bell', 'Lorc'),
     'jaeger': ('bow-arrow', 'Delapouite'), 'suendenbock': ('goat', 'Skoll'),
     'dorfdepp': ('jester-hat', 'Delapouite'), 'alter': ('beard', 'Lorc'),
@@ -34,6 +34,7 @@ UI = {
     'i-close': f'<path {L} d="M6 6l12 12M18 6 6 18"/>',
     'i-volume': f'<path {L} d="M4 10v4h4l5 4V6L8 10H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
     'i-muted': f'<path {L} d="M4 10v4h4l5 4V6L8 10H4zM17 10l4 4M21 10l-4 4"/>',
+    'i-atmo': f'<path {L} d="M12 3l5 7h-3l4 6h-5v5h-2v-5H6l4-6H7z"/>',
     'i-edit': f'<path {L} d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>',
     'i-help': f'<circle {L} cx="12" cy="12" r="9"/><path {L} d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>',
 }

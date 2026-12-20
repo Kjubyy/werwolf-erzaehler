@@ -163,9 +163,10 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 .checklist .name { min-width: 0; hyphens: auto; overflow-wrap: break-word; line-height: 1.2; }
 .checklist .name small { display: block; color: var(--muted); font-size: 0.8rem; }
 
-.vol { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.vols { display: grid; gap: 0; }
+.vol { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
 .vol svg.art { color: var(--muted); width: 22px; height: 22px; }
-.vol-text { color: var(--muted); }
+.vol-text { color: var(--muted); min-width: 6.5em; }
 .vol input { flex: 1; min-height: 44px; accent-color: var(--accent); }
 .switch { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); }
 .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
@@ -322,7 +323,7 @@ dialog .checklist label { background: var(--bg); }
 /* Start auf dem Handy: Rollen vor Lautstärke und Start-Knopf */
 .start-side, .start-roles { display: contents; }
 .start-roles { order: 1; }
-.start-side .vol { order: 2; }
+.start-side .vols { order: 2; }
 #btn-start { order: 3; }
 
 /* Tablet hochkant: mehr Spalten, etwas breiter */
