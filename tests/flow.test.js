@@ -86,3 +86,23 @@ test('SOUND_NAMES enthält alle Schritt-, Sieg- und Atmo-Sounds, ohne Duplikate'
   for (const n of ['ereignis', 'sieg-dorf', 'sieg-werwoelfe', 'atmo-nacht', 'atmo-tag']) assert.ok(SOUND_NAMES.includes(n), n);
   assert.equal(new Set(SOUND_NAMES).size, SOUND_NAMES.length);
 });
+
+// Belegt in der Neumond-Anleitung (docs/regeln.md)
+test('Regeln Neumond: Tipps und Hinweise nach Anleitung', () => {
+  const r2 = buildRound({ mode: 'neumond', roles: all('neumond'), round: 2, dead: [] });
+  const get = (id) => r2.find((s) => s.id === id);
+  assert.match(get('heiler').cue, /nicht zweimal hintereinander/); // S. 27
+  assert.match(get('ereignis').cue, /zuletzt ausgeschiedene Spieler/); // S. 21
+  const cases = Object.fromEntries(get('sonderfaelle').cases.map((c) => [c.id, c.hint]));
+  assert.match(cases.dorfdepp, /keine neue Abstimmung/); // S. 24
+  assert.match(cases.alter, /Dorf, Hexe oder Jäger/); // S. 25
+  assert.match(cases.suendenbock, /wer morgen abstimmen darf/); // S. 26
+});
+
+test('Regeln Neumond: Ereignis an jedem Morgen außer dem ersten, direkt nach dem Opfer', () => {
+  for (const round of [1, 2, 3]) {
+    const ids = buildRound({ mode: 'neumond', roles: all('neumond'), round, dead: [] }).map((s) => s.id);
+    assert.equal(ids.includes('ereignis'), round >= 2, `Runde ${round}`);
+    if (round >= 2) assert.equal(ids[ids.indexOf('opfer') + 1], 'ereignis');
+  }
+});

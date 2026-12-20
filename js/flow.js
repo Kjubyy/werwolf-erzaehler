@@ -1,5 +1,5 @@
 // Erzeugt die Schrittliste einer Runde (Nacht + Tag) aus Modus, gewählten Rollen, Runde und toten Rollen.
-// Reihenfolge der Nacht laut Neumond-Anleitung S. 30.
+// Reihenfolge der Nacht laut Neumond-Anleitung S. 30. Regeln und Quellen: docs/regeln.md
 import { rolesForMode } from './roles.js';
 
 // cue: kurzer Hinweis für den Erzähler (eigene Worte, abschaltbar im Menü).
@@ -8,7 +8,7 @@ export const NIGHT = [
   { id: 'dieb', label: 'Dieb', art: 'dieb', cue: 'Der Dieb darf seine Karte gegen eine übrige tauschen.', when: (c) => c.round === 1 && c.has('dieb') },
   { id: 'amor', label: 'Amor', art: 'amor', cue: 'Amor zeigt auf zwei Spieler, die sich verlieben.', when: (c) => c.round === 1 && c.has('amor') },
   { id: 'liebende', label: 'Liebende', art: 'liebende', cue: 'Die Verliebten erkennen sich und schließen die Augen wieder.', when: (c) => c.round === 1 && c.has('amor') },
-  { id: 'heiler', label: 'Heiler', art: 'heiler', cue: 'Der Heiler zeigt, wen er heute Nacht schützt.', when: (c) => c.alive('heiler') },
+  { id: 'heiler', label: 'Heiler', art: 'heiler', cue: 'Der Heiler zeigt, wen er heute Nacht schützt. Sich selbst ist erlaubt, nicht zweimal hintereinander dieselbe Person.', when: (c) => c.alive('heiler') },
   { id: 'seherin', label: 'Seherin', art: 'seherin', cue: 'Die Seherin zeigt auf einen Spieler und sieht seine Karte.', when: (c) => c.alive('seherin') },
   { id: 'werwolf', label: 'Werwölfe', art: 'werwolf', cue: 'Die Werwölfe einigen sich leise auf ein Opfer.', when: () => true },
   { id: 'hexe', label: 'Hexe', art: 'hexe', cue: 'Zeig der Hexe das Opfer. Sie darf heilen oder vergiften.', when: (c) => c.alive('hexe') },
@@ -19,15 +19,15 @@ export const NIGHT = [
 // Sonderfälle am Ende des Tages: ein gemeinsamer Schritt, Sound nur bei Bedarf.
 export const CASES = [
   { id: 'jaeger', label: 'Jäger schießt', art: 'jaeger', hint: 'falls der Jäger gestorben ist' },
-  { id: 'suendenbock', label: 'Sündenbock', art: 'suendenbock', hint: 'bei Stimmengleichstand' },
-  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', art: 'dorfdepp', hint: 'falls der Dorfdepp verurteilt wurde' },
-  { id: 'alter', label: 'Der Alte', art: 'alter', hint: 'falls der Alte angegriffen wurde' },
+  { id: 'suendenbock', label: 'Sündenbock', art: 'suendenbock', hint: 'bei Stimmengleichstand. Er bestimmt, wer morgen abstimmen darf' },
+  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', art: 'dorfdepp', hint: 'falls das Dorf ihn verurteilt hat. Begnadigt, ohne Stimme, keine neue Abstimmung' },
+  { id: 'alter', label: 'Der Alte stirbt', art: 'alter', hint: 'falls Dorf, Hexe oder Jäger ihn getötet haben. Alle verlieren ihre Fähigkeiten' },
 ];
 
 export const DAY = [
   { id: 'morgen', label: 'Morgen', art: 'morgen', cue: 'Alle öffnen die Augen.', when: () => true },
   { id: 'opfer', label: 'Opfer verkünden', art: 'opfer', cue: 'Sag, wer in der Nacht gestorben ist. Die Karte wird aufgedeckt.', when: () => true },
-  { id: 'ereignis', label: 'Ereignis ziehen', art: 'ereignis', cue: 'Zieh eine Neumond-Karte und lies sie vor.', when: (c) => c.neumond && c.round >= 2 },
+  { id: 'ereignis', label: 'Ereignis ziehen', art: 'ereignis', cue: 'Der zuletzt ausgeschiedene Spieler zieht die oberste Ereigniskarte und liest sie laut vor.', when: (c) => c.neumond && c.round >= 2 },
   { id: 'hauptmann', label: 'Bürgermeister-Wahl', art: 'buergermeister', cue: 'Das Dorf wählt einen Bürgermeister. Seine Stimme zählt doppelt.', when: (c) => c.round === 1 && c.has('hauptmann') },
   { id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', cue: 'Das Dorf diskutiert und stimmt ab, wer sterben soll.', when: () => true },
   {
