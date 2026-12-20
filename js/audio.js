@@ -15,6 +15,8 @@ export class SoundBoard {
     this.atmoReq = 0;
     this.atmoName = null;
     this.atmoNode = null;
+    this.onPlaying = null; // Rückmeldung: Effekt läuft (true) / ist zu Ende (false)
+    this.lastFail = null; // 'blocked' (Browser sperrt Ton) oder 'missing' (Datei fehlt)
   }
 
   // Muss aus einer Nutzergeste (Tippen) heraus aufgerufen werden, sonst blockiert der Browser den Ton.
@@ -59,23 +61,33 @@ export class SoundBoard {
     this.stopFx();
     const gen = this.fxGen;
     await this.resume();
-    if (this.ctx.state !== 'running') return false; // Browser sperrt den Ton weiterhin
+    if (this.ctx.state !== 'running') { this.lastFail = 'blocked'; return false; } // Browser sperrt den Ton weiterhin
     if (gen !== this.fxGen) return false;
     const buf = await this.load(name);
+    if (!buf && gen === this.fxGen) this.lastFail = 'missing';
     if (!buf || gen !== this.fxGen) return false; // fehlt oder inzwischen überholt
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.connect(this.master);
+    src.onended = () => {
+      if (this.fx !== src) return;
+      this.fx = null;
+      this.onPlaying?.(false);
+    };
     src.start();
     this.fx = src;
+    this.lastFail = null;
+    this.onPlaying?.(true);
     return true;
   }
 
   // Beendet den laufenden Effekt und verwirft noch ladende Effekt-Anfragen.
   stopFx() {
     this.fxGen++;
+    const had = !!this.fx;
     try { this.fx?.stop(); } catch { /* bereits beendet */ }
     this.fx = null;
+    if (had) this.onPlaying?.(false);
   }
 
   async atmo(name) {

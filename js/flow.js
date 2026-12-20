@@ -21,10 +21,10 @@ const DAY = [
   { id: 'ereignis', label: 'Ereignis ziehen', icon: '🌑', when: (c) => c.neumond && c.round >= 2 },
   { id: 'hauptmann', label: 'Hauptmann-Wahl', icon: '🎖️', when: (c) => c.round === 1 && c.has('hauptmann') },
   { id: 'abstimmung', label: 'Diskussion & Abstimmung', icon: '⚖️', when: () => true },
-  { id: 'jaeger', label: 'Jäger schießt', icon: '🏹', optional: true, when: (c) => c.alive('jaeger') },
-  { id: 'suendenbock', label: 'Sündenbock', icon: '🐐', optional: true, when: (c) => c.alive('suendenbock') },
-  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', icon: '🤪', optional: true, when: (c) => c.alive('dorfdepp') },
-  { id: 'alter', label: 'Der Alte', icon: '👴', optional: true, when: (c) => c.alive('alter') },
+  { id: 'jaeger', label: 'Jäger schießt', icon: '🏹', optional: true, hint: 'Nur falls der Jäger gestorben ist', when: (c) => c.alive('jaeger') },
+  { id: 'suendenbock', label: 'Sündenbock', icon: '🐐', optional: true, hint: 'Nur bei Stimmengleichstand', when: (c) => c.alive('suendenbock') },
+  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', icon: '🤪', optional: true, hint: 'Nur falls der Dorfdepp verurteilt wurde', when: (c) => c.alive('dorfdepp') },
+  { id: 'alter', label: 'Der Alte', icon: '👴', optional: true, hint: 'Nur falls der Alte angegriffen wurde', when: (c) => c.alive('alter') },
 ];
 
 const WINNERS = [
@@ -52,7 +52,7 @@ function context({ mode, roles = [], round = 1, dead = [] }) {
 function pick(defs, phase, c) {
   return defs
     .filter((d) => d.when(c))
-    .map(({ id, label, icon, optional }) => ({ id, label, icon, phase, optional: !!optional, sound: id }));
+    .map(({ id, label, icon, optional, hint }) => ({ id, label, icon, phase, optional: !!optional, hint: hint ?? '', sound: id }));
 }
 
 export function buildRound(cfg) {

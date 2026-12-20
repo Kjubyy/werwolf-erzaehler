@@ -45,3 +45,33 @@ export function setDead(g, roleId, isDead) {
 export function endGame(g, winnerId) {
   return { ...g, ended: winnerId };
 }
+
+// Spielende zurücknehmen (z. B. nach einem Fehltipp).
+export function resumeGame(g) {
+  return { ...g, ended: null };
+}
+
+// Zurück ist nur möglich, wenn es einen vorherigen Schritt gibt.
+export function canPrev(g) {
+  return !g.ended && !(g.round === 1 && g.index === 0);
+}
+
+// Position innerhalb der aktuellen Phase (Nacht oder Tag), z. B. 3 von 7.
+export function progress(g) {
+  const list = steps(g);
+  const phase = list[g.index].phase;
+  const inPhase = list.filter((s) => s.phase === phase);
+  return { pos: inPhase.indexOf(list[g.index]) + 1, total: inPhase.length };
+}
+
+// true, wenn der nächste Schritt schon zur nächsten Runde gehört.
+export function isLastOfRound(g) {
+  return g.index === steps(g).length - 1;
+}
+
+// Restliche optionale Sonderfälle des Tages überspringen und direkt die nächste Nacht beginnen.
+export function skipOptional(g) {
+  if (g.ended) return g;
+  const rest = steps(g).slice(g.index);
+  return rest.every((s) => s.optional) ? { ...g, round: g.round + 1, index: 0 } : next(g);
+}

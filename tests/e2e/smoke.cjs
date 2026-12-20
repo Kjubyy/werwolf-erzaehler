@@ -23,11 +23,17 @@ const { chromium } = require('playwright');
 
   await page.click('#btn-start');
   expect(await text('#phase'), 'Nacht 1', 'Phase');
+  if (!(await page.isDisabled('#btn-prev'))) throw new Error('Zurück am ersten Schritt nicht gesperrt');
+  if (await page.isHidden('#first-hint')) throw new Error('Erst-Hinweis fehlt');
+  await page.click('#btn-hint-ok');
   expect(await text('#step-label'), 'Nacht beginnt', 'Schritt');
   expect(await text('#up-next'), 'Als Nächstes: 🃏 Dieb', 'Vorschau');
 
-  // Nacht 1 Neumond hat 10 Schritte → 10× Weiter = Morgen
-  for (let i = 0; i < 10; i++) await page.click('#btn-next');
+  // Nacht 1 Neumond hat 10 Schritte → 9× Weiter + 1× Tastatur = Morgen
+  for (let i = 0; i < 9; i++) await page.click('#btn-next');
+  expect(await text('#up-next'), 'Als Nächstes: 🌅 Morgen', 'Vorschau vor dem Morgen');
+  await page.locator('body').focus();
+  await page.keyboard.press('ArrowRight');
   expect(await text('#phase'), 'Tag 1', 'Phase nach der Nacht');
   expect(await text('#step-label'), 'Morgen', 'Schritt nach der Nacht');
   if (!(await page.evaluate(() => document.body.classList.contains('day')))) throw new Error('Tag-Klasse fehlt am Morgen');
@@ -53,9 +59,30 @@ const { chromium } = require('playwright');
   if (!(await page.isVisible('#menu'))) throw new Error('Menü schließt nach Sound-Button');
   expect(await text('#step-label'), labelBefore, 'Schritt nach Menü-Sound');
   await page.check('#dead-list input[value="seherin"]');
+  // Spielende braucht eine Bestätigung; Abbrechen lässt das Spiel laufen
   await page.click('#winners button:has-text("Dorf gewinnt")');
+  await page.click('#confirm-no');
+  if (!(await page.isVisible('#menu'))) throw new Error('Menü nach Abbrechen geschlossen');
+  expect(await text('#step-label'), labelBefore, 'Schritt nach abgebrochenem Spielende');
+  await page.click('#winners button:has-text("Dorf gewinnt")');
+  await page.click('#confirm-yes');
+  await page.waitForFunction(() => document.getElementById('phase').textContent === 'Spielende', null, { timeout: 3000 }).catch(() => {});
   expect(await text('#phase'), 'Spielende', 'Spielende');
   expect(await text('#step-label'), 'Dorf gewinnt', 'Sieger');
+  if (!(await text('#end-recap')).includes('Seherin')) throw new Error('Bilanz nennt die tote Seherin nicht');
+  if (out) await page.screenshot({ path: `${out}/ende.png` });
+  // Spielende zurücknehmen
+  await page.click('#btn-unend');
+  expect(await text('#step-label'), labelBefore, 'Zurück ins Spiel');
+  if ((await page.locator('#dead-strip .dead').count()) !== 1) throw new Error('Tote Seherin nicht in der Rollenleiste');
+  // Neues Spiel aus dem Menü braucht Bestätigung
+  await page.click('#btn-menu');
+  await page.click('#btn-new');
+  await page.click('#confirm-yes');
+  await page.waitForSelector('#start.active', { timeout: 3000 }).catch(() => {});
+  if (!(await page.isVisible('#start'))) throw new Error('Start-Bildschirm nach Neues Spiel fehlt');
+  if (await page.isVisible('#btn-resume')) throw new Error('Fortsetzen nach Neues Spiel noch sichtbar');
+  expect(await page.getAttribute('#modes button[data-mode="neumond"]', 'aria-pressed'), 'true', 'Spielart gemerkt');
 
   // Beschädigter Spielstand wird verworfen
   await page.evaluate(() => localStorage.setItem('werwolf-game', '{"mode":"neumond","roles":[],"dead":[],"round":1,"index":99,"ended":null}'));

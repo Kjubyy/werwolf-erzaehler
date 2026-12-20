@@ -3,57 +3,133 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d17" />
+  <meta name="theme-color" content="#090b12" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Werwolf-Erzähler</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="preload" href="fonts/grenze-gotisch-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <section id="start" class="screen active">
-    <h1>🐺 Werwolf-Erzähler</h1>
-    <div id="modes" class="seg">
-      <button data-mode="standard" aria-pressed="true">Standard</button>
-      <button data-mode="neumond" aria-pressed="false">Neumond</button>
+    <header class="masthead">
+      <h1><span aria-hidden="true">🐺</span> Werwolf-Erzähler</h1>
+      <p class="tagline">Für den Spielleiter von Düsterwald. Du sprichst, die App gibt Reihenfolge und Klang.</p>
+    </header>
+
+    <div id="resume-box" hidden>
+      <button id="btn-resume" class="primary">
+        <span>Spiel fortsetzen</span>
+        <small id="resume-info"></small>
+      </button>
     </div>
-    <h2>Rollen</h2>
-    <ul id="roles" class="checklist"></ul>
-    <label class="vol">🔊 <input id="volume" aria-label="Lautstärke" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
+
+    <h2>Spielart</h2>
+    <div id="modes" class="seg">
+      <button data-mode="standard" aria-pressed="true">Basisspiel</button>
+      <button data-mode="neumond" aria-pressed="false">Mit Neumond</button>
+    </div>
+
+    <h2>Rollen in dieser Runde</h2>
+    <div id="roles"></div>
+
+    <label class="vol"><span aria-hidden="true">🔊</span> <span class="vol-text">Lautstärke</span>
+      <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
+
     <button id="btn-start" class="primary">Spiel starten</button>
-    <button id="btn-resume" class="secondary" hidden>Spiel fortsetzen</button>
   </section>
 
   <section id="play" class="screen">
-    <header>
-      <span id="phase"></span>
-      <button id="btn-menu" aria-label="Menü">☰</button>
+    <header class="playbar">
+      <div class="playbar-top">
+        <span id="phase"></span>
+        <span id="mode-badge" hidden>Neumond</span>
+      </div>
+      <ol id="dots" aria-hidden="true"></ol>
+      <button id="dead-strip" aria-label="Rollen: tote markieren"></button>
     </header>
     <main>
-      <div id="step-icon"></div>
+      <div id="step-icon" aria-hidden="true"></div>
       <div id="step-label" aria-live="polite"></div>
-      <div id="step-muted" hidden>🔇 Kein Sound</div>
-      <button id="btn-opt-play" class="secondary" hidden>Sound abspielen</button>
+      <div id="step-hint" hidden></div>
+      <div id="step-muted" hidden></div>
+      <div id="opt-actions" hidden>
+        <button id="btn-opt-play" class="secondary">Sound abspielen</button>
+        <button id="btn-opt-skip" class="quiet">Keine Sonderfälle, weiter zur Nacht</button>
+      </div>
+      <div id="end-recap" hidden></div>
       <div id="up-next"></div>
     </main>
-    <footer>
-      <button id="btn-prev" aria-label="Zurück">↩️</button>
-      <button id="btn-repeat" aria-label="Sound wiederholen">🔁</button>
-      <button id="btn-skip" aria-label="Überspringen ohne Sound">⏭️</button>
-      <button id="btn-next" class="primary">▶️ Weiter</button>
+    <p id="first-hint" hidden>
+      <span><b>Weiter</b> spielt den nächsten Schritt mit Sound. Im <b>Menü</b>: tote Rollen, Sonder-Sounds, Spielende.</span>
+      <button id="btn-hint-ok" class="quiet">OK</button>
+    </p>
+    <footer id="controls">
+      <div class="tools">
+        <button id="btn-menu"><span aria-hidden="true">☰</span><small>Menü</small></button>
+        <button id="btn-prev"><span aria-hidden="true">↩︎</span><small>Zurück</small></button>
+        <button id="btn-repeat"><span aria-hidden="true">↻</span><small>Nochmal</small></button>
+        <button id="btn-skip"><span aria-hidden="true">⇥</span><small>Ohne Ton</small></button>
+      </div>
+      <button id="btn-next" class="primary">Weiter <span aria-hidden="true">▸</span></button>
+    </footer>
+    <footer id="end-controls" hidden>
+      <div class="tools tools-3">
+        <button id="btn-unend"><span aria-hidden="true">↩︎</span><small>Zurück ins Spiel</small></button>
+        <button id="btn-end-repeat"><span aria-hidden="true">↻</span><small>Sound</small></button>
+        <button id="btn-end-menu"><span aria-hidden="true">☰</span><small>Menü</small></button>
+      </div>
+      <button id="btn-again" class="primary">Neues Spiel</button>
     </footer>
   </section>
 
-  <dialog id="menu">
-    <h2>Tote Rollen</h2>
+  <dialog id="menu" aria-labelledby="menu-title">
+    <div class="dialog-head">
+      <h2 id="menu-title">Menü</h2>
+      <button id="btn-close-x" class="icon" aria-label="Menü schließen">✕</button>
+    </div>
+    <h3>Tote Rollen</h3>
+    <p class="note">Abgehakte Rollen werden nachts nicht mehr aufgerufen.</p>
     <ul id="dead-list" class="checklist"></ul>
-    <h2>Sounds</h2>
-    <div id="menu-sounds"></div>
-    <h2>Spiel beenden</h2>
-    <div id="winners"></div>
-    <button id="btn-new" class="secondary">Neues Spiel</button>
-    <button id="btn-close" class="primary">Schließen</button>
+    <h3 id="menu-sounds-title">Sonder-Sounds</h3>
+    <div id="menu-sounds" class="grid2"></div>
+    <label class="vol"><span aria-hidden="true">🔊</span> <span class="vol-text">Lautstärke</span>
+      <input id="menu-volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
+    <button id="btn-help" class="quiet">So funktioniert's</button>
+    <button id="btn-close" class="primary">Zurück zum Spiel</button>
+
+    <section class="danger-zone" aria-labelledby="end-title">
+      <h3 id="end-title">Spiel beenden</h3>
+      <p class="note">Wer hat gewonnen? Du kannst es danach noch zurücknehmen.</p>
+      <div id="winners" class="grid2"></div>
+      <button id="btn-new" class="danger">Spiel abbrechen und neu beginnen</button>
+    </section>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="confirm-text">
+    <p id="confirm-text"></p>
+    <div class="grid2">
+      <button id="confirm-no">Abbrechen</button>
+      <button id="confirm-yes" class="primary"></button>
+    </div>
+  </dialog>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <div class="dialog-head">
+      <h2 id="help-title">So funktioniert's</h2>
+      <button class="icon" data-close aria-label="Hilfe schließen">✕</button>
+    </div>
+    <ul class="help-list">
+      <li><b>Weiter</b> geht zum nächsten Schritt und spielt seinen Sound. Du sprichst den Text selbst.</li>
+      <li><b>Zurück</b> geht einen Schritt zurück, ohne Ton. <b>Nochmal</b> wiederholt den Sound. <b>Ohne Ton</b> geht weiter, ohne Sound.</li>
+      <li><b>Sonderfälle</b> (Jäger, Sündenbock, Dorfdepp, Alter) kommen am Ende des Tages. Spiel den Sound nur, wenn es passiert ist.</li>
+      <li><b>Tote Rollen</b> im Menü abhaken: Sie werden nachts übersprungen. Oben siehst du sie durchgestrichen.</li>
+      <li><b>Spiel beenden</b> im Menü: Sieger wählen. Ein Fehltipp lässt sich mit <b>Zurück ins Spiel</b> rückgängig machen.</li>
+      <li><b>Tastatur / Klicker:</b> Leertaste oder → weiter, ← zurück, R nochmal, M Menü.</li>
+    </ul>
+    <button class="primary" data-close>Verstanden</button>
   </dialog>
 
   <script type="module" src="js/app.js"></script>

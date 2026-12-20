@@ -1,15 +1,20 @@
 // Verbindet Oberfläche, Spielzustand und Audio.
 import { rolesForMode } from './roles.js';
 import { winnersFor } from './flow.js';
-import { createGame, currentStep, peekNext, next, prev, setDead, endGame } from './game.js';
+import {
+  createGame, currentStep, peekNext, next, prev, setDead, endGame,
+  resumeGame, canPrev, progress, isLastOfRound, skipOptional,
+} from './game.js';
 import { SoundBoard } from './audio.js';
 
 const KEY = 'werwolf-game';
+const SETUP_KEY = 'werwolf-setup';
+const HINT_KEY = 'werwolf-hint-seen';
 const $ = (id) => document.getElementById(id);
 const audio = new SoundBoard('sounds/');
 
 let mode = 'standard';
-let chosen = new Set();
+let chosenByMode = {}; // gemerkte Rollenwahl je Spielart
 let game = null;
 
 // --- Speichern ---------------------------------------------------------
@@ -29,6 +34,24 @@ function loadGame() {
 function saveGame() {
   if (game) localStorage.setItem(KEY, JSON.stringify(game));
   else localStorage.removeItem(KEY);
+}
+
+function loadSetup() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SETUP_KEY)) || {};
+    const valid = (m) => new Set(rolesForMode(m).map((r) => r.id));
+    for (const m of ['standard', 'neumond']) {
+      if (Array.isArray(s.chosen?.[m])) chosenByMode[m] = new Set(s.chosen[m].filter((id) => valid(m).has(id)));
+    }
+    return {
+      mode: s.mode === 'neumond' ? 'neumond' : 'standard',
+      volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
+    };
+  } catch { return { mode: 'standard', volume: 0.8 }; }
+}
+function saveSetup() {
+  const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
+  try { localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, chosen })); } catch { /* voll/gesperrt */ }
 }
 
 // --- Bildschirm an lassen ----------------------------------------------
@@ -58,12 +81,49 @@ document.addEventListener('visibilitychange', () => {
   if (game) keepAwake();
 });
 
-// --- Start-Bildschirm ----------------------------------------------------
+// --- Hilfen ------------------------------------------------------------
 function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
 }
 
-function checkItem({ value, text, checked, disabled, onChange }) {
+// Emoji für Screenreader ausblenden, Text vorlesen lassen.
+function iconText(icon, text) {
+  const frag = document.createDocumentFragment();
+  const emo = document.createElement('span');
+  emo.className = 'emo';
+  emo.setAttribute('aria-hidden', 'true');
+  emo.textContent = icon;
+  frag.append(emo, ' ', text);
+  return frag;
+}
+
+function button(icon, text, onClick) {
+  const b = document.createElement('button');
+  b.append(iconText(icon, text));
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+// Bestätigungs-Dialog. Liefert true, wenn der Nutzer bestätigt.
+function ask(text, yesLabel) {
+  const dlg = $('confirm');
+  $('confirm-text').textContent = text;
+  $('confirm-yes').textContent = yesLabel;
+  dlg.returnValue = '';
+  dlg.showModal();
+  $('confirm-no').focus();
+  return new Promise((resolve) => {
+    dlg.addEventListener('close', () => resolve(dlg.returnValue === 'yes'), { once: true });
+  });
+}
+$('confirm-yes').addEventListener('click', () => $('confirm').close('yes'));
+$('confirm-no').addEventListener('click', () => $('confirm').close(''));
+
+const phaseName = (step) => (step.phase === 'night' ? 'Nacht' : 'Tag');
+const modeName = (m) => (m === 'neumond' ? 'Neumond' : 'Basisspiel');
+
+// --- Start-Bildschirm ----------------------------------------------------
+function checkItem({ value, icon, text, sub, checked, disabled, onChange }) {
   const li = document.createElement('li');
   const label = document.createElement('label');
   const cb = document.createElement('input');
@@ -72,41 +132,142 @@ function checkItem({ value, text, checked, disabled, onChange }) {
   cb.checked = checked;
   cb.disabled = !!disabled;
   cb.addEventListener('change', () => onChange(cb.checked));
-  label.append(cb, text);
+  const emo = document.createElement('span');
+  emo.className = 'emo';
+  emo.setAttribute('aria-hidden', 'true');
+  emo.textContent = icon;
+  const name = document.createElement('span');
+  name.className = 'name';
+  name.textContent = text;
+  if (sub) {
+    const small = document.createElement('small');
+    small.textContent = sub;
+    name.append(small);
+  }
+  label.append(cb, emo, name);
   li.append(label);
   return li;
 }
 
+function defaultChoice(m) {
+  if (m === 'neumond' && chosenByMode.standard) {
+    // Wahl aus dem Basisspiel übernehmen, Neumond-Rollen dazu
+    return new Set([...chosenByMode.standard, ...rolesForMode('neumond').filter((r) => r.mode === 'neumond').map((r) => r.id)]);
+  }
+  return new Set(rolesForMode(m).map((r) => r.id));
+}
+
 function renderRoles() {
-  $('roles').replaceChildren(
-    ...rolesForMode(mode).map((r) =>
+  const chosen = chosenByMode[mode];
+  const groups = [{ key: 'standard', title: 'Basisspiel' }];
+  if (mode === 'neumond') groups.push({ key: 'neumond', title: 'Neumond' });
+  const nodes = [];
+  for (const g of groups) {
+    const roles = rolesForMode(mode).filter((r) => r.mode === g.key);
+    if (groups.length > 1) {
+      const t = document.createElement('p');
+      t.className = 'group-title';
+      t.textContent = g.title;
+      nodes.push(t);
+    }
+    const ul = document.createElement('ul');
+    ul.className = 'checklist';
+    ul.append(...roles.map((r) =>
       checkItem({
         value: r.id,
-        text: `${r.icon} ${r.name}`,
+        icon: r.icon,
+        text: r.name,
+        sub: r.fixed ? 'immer dabei' : '',
         checked: r.fixed || chosen.has(r.id),
         disabled: r.fixed,
-        onChange: (on) => (on ? chosen.add(r.id) : chosen.delete(r.id)),
+        onChange: (on) => { on ? chosen.add(r.id) : chosen.delete(r.id); saveSetup(); },
       }),
-    ),
-  );
+    ));
+    nodes.push(ul);
+  }
+  $('roles').replaceChildren(...nodes);
 }
 
 function setMode(m) {
   mode = m;
-  chosen = new Set(rolesForMode(m).map((r) => r.id));
+  chosenByMode[m] ??= defaultChoice(m);
   document.querySelectorAll('#modes button').forEach((b) => {
     b.classList.toggle('on', b.dataset.mode === m);
     b.setAttribute('aria-pressed', String(b.dataset.mode === m));
   });
   renderRoles();
+  saveSetup();
+}
+
+function renderStart() {
+  const resumable = !!game && !game.ended;
+  $('resume-box').hidden = !resumable;
+  if (resumable) {
+    const step = currentStep(game);
+    $('resume-info').textContent = `${modeName(game.mode)} · ${phaseName(step)} ${game.round} · ${step.label}`;
+  }
+  $('btn-start').classList.toggle('demoted', resumable);
+  $('btn-start').textContent = resumable ? 'Neues Spiel starten' : 'Spiel starten';
+}
+
+function goStart() {
+  for (const d of ['menu', 'confirm', 'help']) if ($(d).open) $(d).close();
+  audio.stopFx();
+  audio.stopAtmo();
+  releaseAwake();
+  lastKey = null;
+  game = null;
+  saveGame();
+  document.body.className = '';
+  renderStart();
+  show('start');
 }
 
 // --- Spiel-Bildschirm ----------------------------------------------------
+audio.onPlaying = (on) => document.body.classList.toggle('playing', on);
+
+function mutedText() {
+  if (audio.volume === 0) return '🔇 Lautstärke steht auf 0, im Menü lauter stellen';
+  if (audio.lastFail === 'blocked') return '🔇 Ton blockiert, tippe auf „Nochmal“';
+  return '🔇 Für diesen Schritt fehlt der Sound';
+}
+
 let soundGen = 0;
 async function playSound(name) {
   const my = ++soundGen;
   const ok = await audio.play(name);
-  if (my === soundGen) $('step-muted').hidden = ok; // nur wenn nicht überholt
+  if (my !== soundGen) return; // überholt
+  const silent = !ok || audio.volume === 0;
+  $('step-muted').hidden = !silent;
+  if (silent) $('step-muted').textContent = mutedText();
+}
+
+function renderDots() {
+  if (game.ended) return $('dots').replaceChildren();
+  const { pos, total } = progress(game);
+  $('dots').replaceChildren(...Array.from({ length: total }, (_, i) => {
+    const li = document.createElement('li');
+    if (i + 1 < pos) li.className = 'done';
+    if (i + 1 === pos) li.className = 'now';
+    return li;
+  }));
+}
+
+function roleState() {
+  return rolesForMode(game.mode).filter((r) => r.canDie && game.roles.includes(r.id));
+}
+
+function renderDeadStrip() {
+  const roles = roleState();
+  $('dead-strip').replaceChildren(...roles.map((r) => {
+    const s = document.createElement('span');
+    s.textContent = r.icon;
+    s.title = r.name;
+    if (game.dead.includes(r.id)) s.className = 'dead';
+    return s;
+  }));
+  const dead = roles.filter((r) => game.dead.includes(r.id)).map((r) => r.name);
+  $('dead-strip').setAttribute('aria-label', `Rollen im Spiel${dead.length ? `, tot: ${dead.join(', ')}` : ''}. Tippen zum Markieren.`);
 }
 
 let lastKey = null;
@@ -120,26 +281,51 @@ function render(autoplay) {
     $('step-muted').hidden = true;
     lastKey = key;
   }
-  document.body.classList.toggle('day', !locked && currentStep(game).phase === 'day');
-  for (const id of ['btn-next', 'btn-skip', 'btn-prev']) $(id).disabled = locked;
+  const step = locked ? null : currentStep(game);
+  document.body.classList.toggle('day', !locked && step.phase === 'day');
+  document.body.classList.toggle('night', !locked && step.phase === 'night');
+  document.body.classList.toggle('optional', !locked && step.optional);
+  $('controls').hidden = locked;
+  $('end-controls').hidden = !locked;
+  $('mode-badge').hidden = game.mode !== 'neumond';
+  renderDots();
+  renderDeadStrip();
 
   if (locked) {
     const w = winnersFor(game.mode).find((x) => x.id === game.ended);
+    const dead = roleState().filter((r) => game.dead.includes(r.id));
     $('phase').textContent = 'Spielende';
     $('step-icon').textContent = w.icon;
     $('step-label').textContent = w.label;
+    $('step-hint').hidden = true;
+    $('opt-actions').hidden = true;
     $('up-next').textContent = '';
-    $('btn-opt-play').hidden = true;
+    $('end-recap').hidden = false;
+    $('end-recap').replaceChildren(
+      `${game.round} ${game.round === 1 ? 'Runde' : 'Runden'} gespielt`,
+      document.createElement('br'),
+      dead.length ? `Gestorben: ${dead.map((r) => r.name).join(', ')}` : 'Keine Sonderrolle als tot markiert',
+    );
     return;
   }
 
-  const step = currentStep(game);
-  const n = peekNext(game);
-  $('phase').textContent = `${step.phase === 'night' ? 'Nacht' : 'Tag'} ${game.round}`;
+  $('end-recap').hidden = true;
+  $('phase').textContent = `${phaseName(step)} ${game.round}`;
   $('step-icon').textContent = step.icon;
   $('step-label').textContent = step.label;
-  $('up-next').textContent = `Als Nächstes: ${n.icon} ${n.label}`;
-  $('btn-opt-play').hidden = !step.optional;
+  $('step-hint').hidden = !step.hint;
+  $('step-hint').textContent = step.hint;
+  $('opt-actions').hidden = !step.optional;
+
+  const n = peekNext(game);
+  const nextLabel = isLastOfRound(game) ? `Nacht ${game.round + 1}` : n.label;
+  $('up-next').replaceChildren('Als Nächstes: ', iconText(n.icon, nextLabel));
+
+  $('btn-prev').disabled = !canPrev(game);
+  // Auf Sonderfall-Schritten gibt es den großen Sound-Knopf; „Nochmal“ und „Ohne Ton“ wären doppelt.
+  $('btn-repeat').disabled = step.optional;
+  $('btn-skip').disabled = step.optional;
+
   audio.atmo(step.phase === 'night' ? 'atmo-nacht' : 'atmo-tag');
   if (autoplay && !step.optional) playSound(step.sound);
 }
@@ -154,100 +340,140 @@ async function enterPlay() {
   try { await audio.unlock(); } catch { /* ohne Ton weiterspielen */ }
   show('play');
   keepAwake();
+  $('first-hint').hidden = !!localStorage.getItem(HINT_KEY);
 }
 
 // --- Menü ------------------------------------------------------------------
 function renderMenu() {
-  $('dead-list').replaceChildren(
-    ...rolesForMode(game.mode)
-      .filter((r) => r.canDie && game.roles.includes(r.id))
-      .map((r) =>
-        checkItem({
-          value: r.id,
-          text: `${r.icon} ${r.name}`,
-          checked: game.dead.includes(r.id),
-          onChange: (on) => go(setDead(game, r.id, on), false),
-        }),
-      ),
-  );
+  const roles = roleState();
+  $('dead-list').replaceChildren(...roles.map((r) =>
+    checkItem({
+      value: r.id,
+      icon: r.icon,
+      text: r.name,
+      checked: game.dead.includes(r.id),
+      onChange: (on) => go(setDead(game, r.id, on), false),
+    }),
+  ));
+  $('dead-list').previousElementSibling.hidden = roles.length === 0;
+  $('dead-list').previousElementSibling.previousElementSibling.hidden = roles.length === 0;
+
   const menuSounds = [
-    { role: 'jaeger', sound: 'jaeger', text: '🏹 Jäger schießt' },
-    { role: 'alter', sound: 'alter', text: '👴 Der Alte' },
+    { role: 'jaeger', sound: 'jaeger', icon: '🏹', text: 'Jäger schießt' },
+    { role: 'alter', sound: 'alter', icon: '👴', text: 'Der Alte' },
   ].filter((s) => game.roles.includes(s.role));
-  $('menu-sounds').replaceChildren(
-    ...menuSounds.map((s) => {
-      const b = document.createElement('button');
-      b.textContent = s.text;
-      b.addEventListener('click', () => {
-        audio.resume();
-        audio.play(s.sound); // Menü-Klicks lassen die 🔇-Anzeige des Schritts unberührt
-      });
-      return b;
+  $('menu-sounds').replaceChildren(...menuSounds.map((s) =>
+    button(s.icon, s.text, () => {
+      audio.resume();
+      audio.play(s.sound); // Menü-Klicks lassen die 🔇-Anzeige des Schritts unberührt
     }),
-  );
-  $('menu-sounds').previousElementSibling.hidden = menuSounds.length === 0;
-  $('winners').replaceChildren(
-    ...winnersFor(game.mode).map((w) => {
-      const b = document.createElement('button');
-      b.textContent = `${w.icon} ${w.label}`;
-      b.addEventListener('click', () => {
-        audio.resume();
-        $('menu').close();
-        audio.stopAtmo();
-        go(endGame(game, w.id), false);
-        playSound(w.sound);
-      });
-      return b;
+  ));
+  $('menu-sounds-title').hidden = menuSounds.length === 0;
+
+  $('winners').replaceChildren(...winnersFor(game.mode).map((w) =>
+    button(w.icon, w.label, async () => {
+      if (!(await ask(`${w.label}? Das Spiel wird beendet. Du kannst es danach mit „Zurück ins Spiel“ zurücknehmen.`, 'Spiel beenden'))) return;
+      audio.resume();
+      $('menu').close();
+      audio.stopAtmo();
+      go(endGame(game, w.id), false);
+      playSound(w.sound);
     }),
-  );
+  ));
+  document.querySelector('.danger-zone').hidden = !!game.ended;
+}
+
+function openMenu() {
+  if (!game || $('menu').open) return;
+  renderMenu();
+  $('menu').showModal();
 }
 
 // --- Ereignisse ----------------------------------------------------------
 document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-$('volume').addEventListener('input', (e) => audio.setVolume(Number(e.target.value)));
+
+function setVolume(v) {
+  audio.setVolume(v);
+  $('volume').value = v;
+  $('menu-volume').value = v;
+  saveSetup();
+}
+$('volume').addEventListener('input', (e) => setVolume(Number(e.target.value)));
+$('menu-volume').addEventListener('input', (e) => setVolume(Number(e.target.value)));
 
 $('btn-start').addEventListener('click', async () => {
+  if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
   await enterPlay();
-  go(createGame(mode, [...chosen]), true);
+  lastKey = null;
+  go(createGame(mode, [...chosenByMode[mode]]), true);
 });
 $('btn-resume').addEventListener('click', async () => {
   await enterPlay();
   go(game, false);
 });
 
-$('btn-next').addEventListener('click', () => { audio.resume(); go(next(game), true); });
-$('btn-skip').addEventListener('click', () => { audio.resume(); go(next(game), false); });
-$('btn-prev').addEventListener('click', () => { audio.resume(); go(prev(game), false); });
-$('btn-repeat').addEventListener('click', () => {
+const doNext = () => { audio.resume(); go(next(game), true); };
+const doPrev = () => { if (!canPrev(game)) return; audio.resume(); go(prev(game), false); };
+const doRepeat = () => {
   audio.resume();
   const sound = game.ended ? winnersFor(game.mode).find((w) => w.id === game.ended).sound : currentStep(game).sound;
   playSound(sound);
+};
+$('btn-next').addEventListener('click', doNext);
+$('btn-skip').addEventListener('click', () => { audio.resume(); go(next(game), false); });
+$('btn-prev').addEventListener('click', doPrev);
+$('btn-repeat').addEventListener('click', doRepeat);
+$('btn-opt-play').addEventListener('click', () => { audio.resume(); playSound(currentStep(game).sound); });
+$('btn-opt-skip').addEventListener('click', () => { audio.resume(); go(skipOptional(game), true); });
+
+$('btn-menu').addEventListener('click', openMenu);
+$('btn-end-menu').addEventListener('click', openMenu);
+$('dead-strip').addEventListener('click', openMenu);
+$('btn-close').addEventListener('click', () => $('menu').close());
+$('btn-close-x').addEventListener('click', () => $('menu').close());
+$('btn-new').addEventListener('click', async () => {
+  if (await ask('Laufendes Spiel abbrechen? Der Spielstand wird gelöscht.', 'Abbrechen und neu')) goStart();
 });
-$('btn-opt-play').addEventListener('click', () => {
-  audio.resume();
-  playSound(currentStep(game).sound);
+$('btn-help').addEventListener('click', () => $('help').showModal());
+document.querySelectorAll('#help [data-close]').forEach((b) => b.addEventListener('click', () => $('help').close()));
+$('btn-hint-ok').addEventListener('click', () => {
+  localStorage.setItem(HINT_KEY, '1');
+  $('first-hint').hidden = true;
 });
 
-$('btn-menu').addEventListener('click', () => {
-  renderMenu();
-  $('menu').showModal();
+// Spielende zurücknehmen
+$('btn-unend').addEventListener('click', () => { audio.resume(); go(resumeGame(game), false); });
+$('btn-end-repeat').addEventListener('click', doRepeat);
+$('btn-again').addEventListener('click', () => {
+  // Gleiche Spielart und Rollen für die nächste Partie vorauswählen
+  chosenByMode[game.mode] = new Set(game.roles);
+  const m = game.mode;
+  goStart();
+  setMode(m);
 });
-$('btn-close').addEventListener('click', () => $('menu').close());
-$('btn-new').addEventListener('click', () => {
-  $('menu').close();
-  audio.stopAtmo();
-  releaseAwake();
-  lastKey = null;
-  game = null;
-  saveGame();
-  document.body.classList.remove('day');
-  $('btn-resume').hidden = true;
-  show('start');
+
+// Tastatur, Bluetooth-Klicker und Präsentations-Fernbedienungen (senden meist Bild↓/Bild↑)
+document.addEventListener('keydown', (e) => {
+  if (!playActive() || !game || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (e.target.closest?.('input')) return;
+  const onButton = !!e.target.closest?.('button');
+  const k = e.key;
+  if ((k === ' ' || k === 'Enter') && onButton) return; // fokussierter Knopf reagiert selbst
+  if (game.ended) {
+    if (k === 'm' || k === 'M') { e.preventDefault(); openMenu(); }
+    return;
+  }
+  if (k === ' ' || k === 'ArrowRight' || k === 'PageDown' || k === 'Enter') { e.preventDefault(); doNext(); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); doPrev(); }
+  else if (k === 'r' || k === 'R') { e.preventDefault(); doRepeat(); }
+  else if (k === 'm' || k === 'M') { e.preventDefault(); openMenu(); }
 });
 
 // --- Init --------------------------------------------------------------------
-setMode('standard');
-audio.setVolume(Number($('volume').value));
+const setup = loadSetup();
+setMode(setup.mode);
+setVolume(setup.volume);
 game = loadGame();
-$('btn-resume').hidden = !game;
+renderStart();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

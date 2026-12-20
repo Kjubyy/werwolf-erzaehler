@@ -1,10 +1,11 @@
 // Offline-Cache für den Werwolf-Erzähler: App-Shell + Sounds (stale-while-revalidate).
 // Bei Änderungen an Dateien CACHE hochzählen.
-const CACHE = 'werwolf-v2';
+const CACHE = 'werwolf-v3';
 const SHELL = [
   './',
   'index.html',
   'styles.css',
+  'fonts/grenze-gotisch-latin.woff2',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-180.png',

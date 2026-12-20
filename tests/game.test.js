@@ -87,3 +87,37 @@ test('Neumond: Flötenspieler stirbt bei "verzauberte" → springt auf "morgen" 
   assert.equal(g.round, 1);
   assert.equal(currentStep(g).id, 'morgen');
 });
+
+test('resumeGame nimmt das Spielende zurück', async () => {
+  const { createGame, endGame, resumeGame, next } = await import('../js/game.js');
+  const g = endGame(next(createGame('standard', ['seherin'])), 'dorf');
+  const r = resumeGame(g);
+  assert.equal(r.ended, null);
+  assert.equal(r.index, g.index);
+});
+
+test('canPrev: nicht am allerersten Schritt und nicht nach Spielende', async () => {
+  const { createGame, endGame, next, canPrev } = await import('../js/game.js');
+  const g = createGame('standard', []);
+  assert.equal(canPrev(g), false);
+  assert.equal(canPrev(next(g)), true);
+  assert.equal(canPrev(endGame(next(g), 'dorf')), false);
+});
+
+test('progress zählt innerhalb der Phase', async () => {
+  const { createGame, next, progress } = await import('../js/game.js');
+  let g = createGame('standard', []); // Nacht: nacht, werwolf · Tag: morgen, opfer, abstimmung
+  assert.deepEqual(progress(g), { pos: 1, total: 2 });
+  g = next(next(g));
+  assert.deepEqual(progress(g), { pos: 1, total: 3 });
+});
+
+test('skipOptional springt von Sonderfällen direkt in die nächste Nacht', async () => {
+  const { createGame, next, skipOptional, currentStep, isLastOfRound } = await import('../js/game.js');
+  let g = createGame('standard', ['jaeger']);
+  while (currentStep(g).id !== 'jaeger') g = next(g);
+  assert.equal(isLastOfRound(g), true);
+  const s = skipOptional(g);
+  assert.equal(s.round, 2);
+  assert.equal(s.index, 0);
+});

@@ -7,22 +7,30 @@ die App liefert Ablauf und Atmosphäre.
 **Öffnen:** https://kjubyy.github.io/werwolf-erzaehler/
 
 ## Funktionen
-- **Modi:** *Standard* (Basisspiel) und *Neumond* (Erweiterung mit Heiler, Flötenspieler, Altem, Sündenbock,
-  Dorfdepp und Ereignis-Phase ab Tag 2)
-- **Geführter Ablauf** in der offiziellen Reihenfolge: ▶️ Weiter · ↩️ Zurück · 🔁 Wiederholen · ⏭️ ohne Sound weiter
-- **Menü ☰:** Rollen als tot markieren · Sound-Buttons *Jäger schießt* / *Der Alte* · Spiel beenden · Neues Spiel
-- **Atmosphäre** mit Nacht- und Tag-Schleife, weich überblendet
+- **Spielarten:** *Basisspiel* und *Mit Neumond* (Heiler, Flötenspieler, Alter, Sündenbock, Dorfdepp,
+  Ereignis-Phase ab Tag 2). Spielart, Rollenwahl und Lautstärke werden gemerkt
+- **Geführter Ablauf** in der offiziellen Reihenfolge: **Weiter** · Zurück · Nochmal · Ohne Ton,
+  mit Fortschrittsbalken je Nacht/Tag und Anzeige, ob ein Sound gerade läuft
+- **Sonderfälle** (Jäger, Sündenbock, Dorfdepp, Alter) klar als optional markiert, mit einem Tipp überspringbar
+- **Menü ☰:** tote Rollen markieren (oben in der Rollenleiste durchgestrichen) · Sonder-Sounds · Lautstärke ·
+  Hilfe · Spiel beenden
+- **Sicher gegen Fehltipps:** Spielende und Neues Spiel mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar
+- **Für das Halbdunkel:** nachts gedimmte Farben, tagsüber warmer Dämmerungston
+- **Tastatur & Klicker:** Leertaste/→/Bild↓ weiter, ←/Bild↑ zurück, R nochmal, M Menü
 - **Offline** nach dem ersten Öffnen, auch als App auf dem Home-Bildschirm. Der Spielstand bleibt beim Neuladen erhalten
 
 ## Auf dem Handy nutzen
 1. Link oben in **Safari** (iPhone) bzw. Chrome (Android) öffnen
 2. *Teilen → Zum Home-Bildschirm*
-3. Rollen anhaken → **Spiel starten** → **▶️ Weiter**
+3. Rollen anhaken → **Spiel starten** → **Weiter**
 
 Tipp: Für mehr Lautstärke das Handy mit einer **Bluetooth-Box** koppeln.
 
 ## Sounds
 Alle Sounds stehen unter **CC0** (gemeinfrei). Quelle und Nachweis je Datei: [`sounds/LICENSES.md`](sounds/LICENSES.md)
+
+## Schrift
+*Grenze Gotisch* (Omnibus-Type), lokal eingebunden, Lizenz: SIL Open Font License 1.1 ([`fonts/OFL.txt`](fonts/OFL.txt))
 
 ## Entwicklung
 - Kein Build-Schritt: reines HTML/CSS/JavaScript (ES-Module)
