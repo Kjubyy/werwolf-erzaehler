@@ -17,60 +17,103 @@
 </head>
 <body>
   <main id="start" class="screen active">
-    <header class="masthead">
-      <svg class="cover-art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#werwolf"/></svg>
-      <h1><span class="initial">W</span>erwolf-Erzähler</h1>
-      <div class="flourish" aria-hidden="true"></div>
-      <p class="tagline">Für den Spielleiter von Düsterwald. Du sprichst, die App gibt Reihenfolge und Klang.</p>
-      <button class="quiet help-link" data-help>So funktioniert's</button>
-    </header>
-
-    <div class="start-side">
-      <div id="resume-box" hidden>
-        <button id="btn-resume" class="primary">
-          <span id="resume-title">Spiel fortsetzen</span>
-          <small id="resume-info"></small>
-        </button>
-        <button id="btn-setup" class="quiet">Stattdessen neues Spiel einrichten</button>
-      </div>
-
-      <h2 class="setup">Spielart</h2>
-      <div id="modes" class="seg setup">
-        <button data-mode="standard" aria-pressed="true">Basisspiel</button>
-        <button data-mode="neumond" aria-pressed="false">Mit Neumond</button>
-      </div>
-      <div id="event-every-box" class="setup" hidden>
-        <h2 id="event-every-title">Ereigniskarte ziehen</h2>
-        <div id="event-every" class="seg seg3" role="group" aria-labelledby="event-every-title">
-          <button data-every="1" aria-pressed="true">Jeden Morgen</button>
-          <button data-every="2" aria-pressed="false">Jeden 2.</button>
-          <button data-every="3" aria-pressed="false">Jeden 3.</button>
+    <!-- Titelbild: Szene „Düsterwald bei Nacht“, darüber Titel und Einstieg -->
+    <section id="title" class="title-view">
+      <canvas id="title-canvas" aria-hidden="true"></canvas>
+      <header class="masthead">
+        <svg class="cover-art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#werwolf"/></svg>
+        <h1><span class="initial">W</span>erwolf-Erzähler</h1>
+        <div class="flourish" aria-hidden="true"></div>
+        <p class="tagline">Für den Spielleiter von Düsterwald. Du sprichst, die App gibt Reihenfolge und Klang.</p>
+      </header>
+      <div class="title-actions">
+        <div id="resume-box" hidden>
+          <button id="btn-resume" class="primary">
+            <span id="resume-title">Spiel fortsetzen</span>
+            <small id="resume-info"></small>
+          </button>
         </div>
-        <p class="note">Ab dem zweiten Morgen. Für Einsteiger empfiehlt die Anleitung jeden 2. oder 3.</p>
+        <button id="btn-quick" class="quick-start" hidden>
+          <span>Wie letztes Mal starten</span>
+          <small id="quick-info"></small>
+        </button>
+        <button id="btn-setup" class="primary">Neues Spiel</button>
+        <button class="quiet help-link" data-help>So funktioniert's</button>
+      </div>
+    </section>
+
+    <!-- Einrichtung in vier Schritten -->
+    <section id="wizard" class="wizard" hidden>
+      <nav class="wiz-dots" aria-label="Einrichtung">
+        <button data-goto="1" aria-label="Schritt 1: Spielart"><span>1</span> Spielart</button>
+        <button data-goto="2" aria-label="Schritt 2: Rollen"><span>2</span> Rollen</button>
+        <button data-goto="3" aria-label="Schritt 3: Spieler"><span>3</span> Spieler</button>
+        <button data-goto="4" aria-label="Schritt 4: Klang und Los"><span>4</span> Klang &amp; Los</button>
+      </nav>
+
+      <div class="wiz-step" data-step="1">
+        <h2 class="wiz-title">Welche Spielart?</h2>
+        <div id="modes" class="mode-cards">
+          <button data-mode="standard" aria-pressed="true">
+            <svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#werwolf"/></svg>
+            <b>Basisspiel</b><small>Die Werwölfe von Düsterwald</small>
+          </button>
+          <button data-mode="neumond" aria-pressed="false">
+            <svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#nacht"/></svg>
+            <b>Mit Neumond</b><small>Neue Rollen und Ereigniskarten</small>
+          </button>
+        </div>
+        <div id="event-every-box" hidden>
+          <h3 id="event-every-title">Ereigniskarte ziehen</h3>
+          <div id="event-every" class="seg seg3" role="group" aria-labelledby="event-every-title">
+            <button data-every="1" aria-pressed="true">Jeden Morgen</button>
+            <button data-every="2" aria-pressed="false">Jeden 2.</button>
+            <button data-every="3" aria-pressed="false">Jeden 3.</button>
+          </div>
+          <p class="note">Ab dem zweiten Morgen. Für Einsteiger empfiehlt die Anleitung jeden 2. oder 3.</p>
+        </div>
       </div>
 
-      <label class="switch setup"><input id="dash-toggle-setup" class="dash-toggle" type="checkbox" /> <span>Spieler-Dashboard<br><small class="note">Namen, Tränke, Verliebte, Verlauf</small></span></label>
-      <details id="players-setup" class="setup players-setup" hidden>
-        <summary>Spieler eintragen <small>(optional)</small></summary>
-        <label for="player-names" class="note">Ein Name pro Zeile. Rollen, Bürgermeister, Verliebte usw. trägst du im Spiel unter Menü → Spieler ein.</label>
-        <textarea id="player-names" rows="5" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="Anna&#10;Ben&#10;Cem"></textarea>
-        <p class="note" id="player-count" role="status"></p>
-      </details>
-
-      <div class="vols setup">
-        <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-volume"/></svg> <span class="vol-text">Lautstärke</span>
-          <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
-        <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-atmo"/></svg> <span class="vol-text">Atmosphäre</span>
-          <input id="atmo-volume" type="range" min="0" max="1" step="0.05" value="0.7" /></label>
+      <div class="wiz-step" data-step="2" hidden>
+        <h2 class="wiz-title">Rollen in dieser Runde <small id="role-count" role="status"></small></h2>
+        <div id="roles"></div>
       </div>
 
-      <button id="btn-start" class="primary setup">Spiel starten</button>
-    </div>
+      <div class="wiz-step" data-step="3" hidden>
+        <h2 class="wiz-title">Spieler <small>(optional)</small></h2>
+        <p class="note">Mit Namen zeigt die App, wer welche Rolle hat, zählt Tränke und merkt sich Verliebte. Ohne Namen einfach weiter.</p>
+        <label class="switch"><input id="dash-toggle-setup" class="dash-toggle" type="checkbox" /> <span>Spieler-Dashboard<br><small class="note">Namen, Tränke, Verliebte, Verlauf</small></span></label>
+        <div id="players-setup" class="players-setup" hidden>
+          <label for="player-names" class="note">Ein Name pro Zeile. Rollen, Bürgermeister, Verliebte usw. trägst du im Spiel unter Menü → Spieler ein.</label>
+          <textarea id="player-names" rows="6" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="Anna&#10;Ben&#10;Cem"></textarea>
+          <p class="note" id="player-count" role="status"></p>
+        </div>
+      </div>
 
-    <div class="start-roles setup">
-      <h2>Rollen in dieser Runde</h2>
-      <div id="roles"></div>
-    </div>
+      <div class="wiz-step" data-step="4" hidden>
+        <h2 class="wiz-title">Klang &amp; Los</h2>
+        <div class="vols">
+          <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-volume"/></svg> <span class="vol-text">Lautstärke</span>
+            <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" /></label>
+          <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-atmo"/></svg> <span class="vol-text">Atmosphäre</span>
+            <input id="atmo-volume" type="range" min="0" max="1" step="0.05" value="0.7" /></label>
+        </div>
+        <button class="test-tone" data-preview="fx"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg> Testton abspielen</button>
+        <h3 id="fx-setup-title">Effekte <small>(Mond, Nebel, Morgenrot, Funken)</small></h3>
+        <div id="fx-quality-setup" class="seg seg3 fx-seg" role="group" aria-labelledby="fx-setup-title">
+          <button data-fx="aus" aria-pressed="false">Aus</button>
+          <button data-fx="sparsam" aria-pressed="false">Sparsam</button>
+          <button data-fx="voll" aria-pressed="false">Voll</button>
+        </div>
+        <label class="switch"><input id="calldead-setup" type="checkbox" /> <span>Tote Rollen trotzdem aufrufen<br><small class="note">Hausregel, wenn Karten verdeckt bleiben</small></span></label>
+      </div>
+
+      <footer class="wiz-nav">
+        <button id="btn-wiz-back" class="round-btn" aria-label="Zurück"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-back"/></svg></button>
+        <button id="btn-wiz-next" class="primary">Weiter <svg class="art next" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button>
+        <button id="btn-start" class="primary" hidden>Spiel starten</button>
+      </footer>
+    </section>
   </main>
 
   <main id="play" class="screen">

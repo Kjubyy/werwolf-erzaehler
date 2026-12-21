@@ -148,10 +148,63 @@ body:has(#start.active)::after {
 #resume-box { display: flex; flex-direction: column; gap: 4px; }
 #btn-resume { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 68px; font-size: 1.3rem; }
 #btn-resume small { font-family: var(--ui); font-weight: 500; font-size: 0.78rem; opacity: 0.85; letter-spacing: 0; }
-#btn-setup { display: none; }
-#start.collapsed #btn-setup { display: block; }
-#start.collapsed .setup { display: none; }
-#btn-start.demoted { background: transparent; color: var(--text); border: 2px solid var(--line); font-weight: 600; }
+
+/* --- Paket B: Titelbild ------------------------------------------------ */
+.title-view {
+  position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; text-align: center; min-height: calc(100dvh - 40px); padding-bottom: 18vh;
+}
+#title-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: none; pointer-events: none; }
+body.scene #title-canvas { display: block; }
+body.scene #horizon, body.scene #fx { display: none; }
+body.scene .title-view .cover-art { display: none; }
+body.scene:has(#start.active)::after { display: none; }
+/* weicher dunkler Verlauf hinter Titel und Knöpfen: Text bleibt auf der bewegten Szene lesbar */
+body.scene .title-view::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse min(70vw, 720px) min(48vh, 420px) at 50% 42%, rgb(5 7 15 / 0.72), rgb(5 7 15 / 0.35) 55%, transparent 80%);
+}
+body.scene .title-view h1 { text-shadow: 0 2px 18px rgb(0 0 0 / 0.6); }
+.title-actions { display: grid; gap: 10px; width: min(100%, 380px); }
+.title-actions button { min-height: 60px; font-size: 1.2rem; }
+.quick-start { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.quick-start:not(.primary) { background: color-mix(in srgb, var(--panel) 85%, transparent); border: 1px solid var(--line); }
+.quick-start small, #btn-resume small { font-family: var(--ui); font-weight: 500; font-size: 0.82rem; opacity: 0.85; }
+.title-actions .secondary { border-width: 1px; border-color: var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+
+/* --- Paket B: Einrichtung in vier Schritten ------------------------------ */
+.wizard { display: flex; flex-direction: column; gap: 16px; min-height: calc(100dvh - 40px); }
+.wiz-dots { display: flex; gap: 6px; }
+.wiz-dots button {
+  flex: 1; min-width: 0; min-height: 48px; padding: 6px 2px 8px; background: transparent; box-shadow: none; border: 0;
+  border-bottom: 3px solid var(--line); border-radius: 0; color: var(--muted); font-size: 0.82rem; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.1;
+}
+.wiz-dots button span { font-family: var(--display); font-size: 1.15rem; }
+.wiz-dots button.done { border-bottom-color: color-mix(in srgb, var(--accent) 55%, var(--bg)); color: var(--text); }
+.wiz-dots button[aria-current="step"] { border-bottom-color: var(--accent); color: var(--accent); }
+.wiz-step { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.wiz-title { margin: 4px 0 0; font-family: var(--display); font-size: clamp(1.7rem, 6.5vw, 2.3rem); line-height: 1.1; color: var(--accent); font-weight: 700; }
+.wiz-title:focus { outline: none; }
+.wiz-title small { display: block; margin-top: 4px; font-family: var(--ui); font-size: 0.92rem; font-weight: 500; color: var(--muted); }
+.mode-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mode-cards button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 168px; padding: 20px 12px; text-align: center; line-height: 1.2;
+}
+.mode-cards svg.art { width: 56px; height: 56px; color: var(--muted); }
+.mode-cards b { font-family: var(--display); font-size: 1.4rem; font-weight: 700; }
+.mode-cards small { color: var(--muted); font-size: 0.85rem; }
+.mode-cards button.on { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); box-shadow: 0 0 28px var(--accent-glow); }
+.mode-cards button.on svg.art, .mode-cards button.on b { color: var(--accent); }
+.test-tone { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+.test-tone svg.art { width: 20px; height: 20px; }
+.wiz-nav {
+  position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 12px;
+  padding-top: 16px; background: linear-gradient(to top, var(--bg) 55%, transparent);
+}
+#btn-wiz-next, #btn-start { flex: 1; min-height: 68px; font-size: 1.5rem; font-family: var(--display); display: flex; align-items: center; justify-content: center; gap: 8px; }
+#btn-wiz-next svg.next { width: 24px; height: 24px; }
 
 .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
@@ -186,7 +239,6 @@ body:has(#start.active)::after {
 .mix-row button.preview { flex: none; }
 .switch { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); }
 .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
-#btn-start { min-height: 64px; font-size: 1.3rem; }
 
 /* --- Spiel: aufgeschlagene Seite ----------------------------------------- */
 #play { gap: 10px; padding-bottom: max(20px, env(safe-area-inset-bottom)); overflow: clip; } /* Umblättern ragt nicht über den Rand */
@@ -532,11 +584,6 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 
 /* ===== Layouts nach Bildschirm ======================================= */
 
-/* Start auf dem Handy: Rollen vor Lautstärke und Start-Knopf */
-.start-side, .start-roles { display: contents; }
-.start-roles { order: 1; }
-.start-side .vols { order: 2; }
-#btn-start { order: 3; }
 
 /* Tablet hochkant: mehr Spalten, etwas breiter */
 @media (min-width: 700px) {
@@ -584,16 +631,9 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 
 /* Breit und quer (Tablet quer, Laptop, TV): Bühne, Steuerung darunter, Ablauf als Seitenleiste */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
-  #start.active {
-    display: grid; max-width: 1100px; gap: 12px 40px; align-content: start;
-    grid-template-columns: minmax(300px, 380px) 1fr;
-    grid-template-areas: "head head" "side roles";
-  }
-  .masthead { grid-area: head; }
-  .start-side { grid-area: side; display: flex; flex-direction: column; gap: 14px; }
-  .start-roles { grid-area: roles; display: flex; flex-direction: column; gap: 10px; }
-  #start.collapsed .start-roles { display: none; }
-  #btn-start { margin-top: 12px; }
+  #start.active { max-width: 1100px; }
+  body.wiz #start.active { max-width: 980px; }
+  .mode-cards button { min-height: 220px; }
   #roles .checklist { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 
   #play.active {
@@ -632,11 +672,6 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 }
 
 /* ===== Audit + taste: Feinschliff ===================================== */
-/* Startseite: „Spiel starten“ bleibt am Handy unten sichtbar, auch wenn die Rollenliste lang ist */
-@media (max-width: 699px) and (min-height: 541px) {
-  #btn-start:not(.demoted) { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3;
-    box-shadow: 0 -18px 24px -6px var(--bg); }
-}
 /* Keine automatische Silbentrennung: Namen bleiben ganz, Umbruch nur an weichen Trennstellen (Flöten-spieler) */
 .checklist .name, #cases button, .grid2 button, .seg button { hyphens: manual; overflow-wrap: normal; }
 /* Weiter: nachts gedimmt, aber mit klarem Rand; gesperrt eindeutig anders (gestrichelt, Schloss-Text) */

@@ -16,10 +16,22 @@ const { chromium } = require('playwright');
   const expect = (actual, wanted, what) => { if (actual !== wanted) throw new Error(`${what}: "${actual}" statt "${wanted}"`); };
 
   await page.goto(url);
+  // Titelbild → Einrichtung in vier Schritten
+  if (!(await page.isVisible('#btn-setup')) || (await page.isVisible('#btn-quick'))) throw new Error('Titelbild beim ersten Besuch falsch');
+  await page.click('#btn-setup');
+  await page.waitForSelector('#wizard:not([hidden])');
   await page.click('#modes button[data-mode="neumond"]');
+  await page.click('#btn-wiz-next');
   const roleCount = await page.locator('#roles li').count();
   expect(roleCount, 13, 'Rollen im Neumond-Modus');
+  expect(await text('#role-count'), '13 Rollen gewählt', 'Rollen-Zähler');
   if (out) await page.screenshot({ path: `${out}/start.png` });
+  await page.reload(); // Schritt und Auswahl überstehen Neuladen
+  if (!(await page.isVisible('#roles li'))) throw new Error('Einrichtungs-Schritt nach Neuladen verloren');
+  await page.click('#btn-wiz-back');
+  expect(await page.getAttribute('#modes button[data-mode="neumond"]', 'aria-pressed'), 'true', 'Spielart nach Neuladen');
+  await page.click('.wiz-dots button[data-goto="4"]');
+  if (!(await page.isVisible('#btn-start')) || (await page.isVisible('#btn-wiz-next'))) throw new Error('Schritt 4 ohne Startknopf');
 
   await page.click('#btn-start');
   expect(await text('#phase'), 'Die erste Nacht', 'Phase');
@@ -65,7 +77,7 @@ const { chromium } = require('playwright');
   if ((await page.locator('.mixer [data-level]').count()) !== 4) throw new Error('Klang-Mischung: nicht 4 Regler');
   await page.fill('#menu-level-bed', '0.3');
   await page.locator('#menu-level-bed').dispatchEvent('input');
-  for (const k of ['fx', 'atmo', 'bed', 'ev']) await page.click(`[data-preview="${k}"]`);
+  for (const k of ['fx', 'atmo', 'bed', 'ev']) await page.click(`#menu [data-preview="${k}"]`);
   if (!(await page.isVisible('#menu'))) throw new Error('Menü schließt nach Probehören');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('werwolf-setup')).levels);
   if (saved?.bed !== 0.3) throw new Error(`Pegel Spannung nicht gespeichert: ${JSON.stringify(saved)}`);
@@ -147,9 +159,9 @@ const { chromium } = require('playwright');
   // Layouts: Ablauf-Liste nur breit, kein Überlauf quer/breit
   for (const [w, h, listVisible] of [[390, 844, false], [844, 390, false], [1280, 800, true], [1920, 1080, true]]) {
     await page.setViewportSize({ width: w, height: h });
-    await page.evaluate(() => localStorage.removeItem('werwolf-game'));
+    await page.evaluate(() => { localStorage.removeItem('werwolf-game'); sessionStorage.clear(); });
     await page.goto(url);
-    await page.click('#btn-start');
+    await page.click('#btn-quick');
     await page.waitForFunction(() => document.getElementById('step-label').textContent !== '');
     if ((await page.isVisible('#round-list')) !== listVisible) throw new Error(`Ablauf-Liste bei ${w}x${h} falsch`);
     const over = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth);

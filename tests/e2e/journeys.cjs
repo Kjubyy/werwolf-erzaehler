@@ -22,8 +22,7 @@ async function open(browser, { setup = {}, ctx = {}, block = false } = {}) {
   await page.goto(url);
   await page.evaluate((s) => {
     localStorage.clear();
-    localStorage.setItem('werwolf-hint-seen', '1');
-    localStorage.setItem('werwolf-setup', JSON.stringify({ volume: 0, fx: 'aus', ...s }));
+    localStorage.setItem('werwolf-setup', JSON.stringify({ volume: 0, fx: 'aus', started: true, ...s }));
   }, setup);
   await page.reload();
   return { context, page, errors };
@@ -76,7 +75,7 @@ const journeys = {
   async A_standard(browser) {
     const all = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dieb', 'maedchen', 'hauptmann'];
     const { page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: all } } });
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     const seen = await playRounds(p, 3);
     for (const s of ['1:Dieb', '1:Amor', '1:Liebende', '1:Seherin', '1:Werwölfe', '1:Hexe', '1:Opfer verkünden']) ok(seen.includes(s), `Standard: ${s} fehlt`);
     ok(!seen.some((s) => s.startsWith('2:') && /Dieb|Amor/.test(s)), 'Dieb/Amor in Nacht 2');
@@ -95,7 +94,7 @@ const journeys = {
   async B_neumond(browser) {
     const all = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dieb', 'maedchen', 'hauptmann', 'heiler', 'floetenspieler', 'alter', 'suendenbock', 'dorfdepp'];
     const { page: p, errors } = await open(browser, { setup: { mode: 'neumond', chosen: { neumond: all } } });
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     const seen = await playRounds(p, 3, { reloadEach: true });
     for (const s of ['1:Heiler', '1:Flötenspieler', '1:Verzauberte', '2:Heiler', '2:Flötenspieler', '2:Ereignis ziehen', '3:Ereignis ziehen']) ok(seen.includes(s), `Neumond: ${s} fehlt`);
     ok(!seen.includes('1:Ereignis ziehen'), 'Ereignis schon an Tag 1');
@@ -107,7 +106,7 @@ const journeys = {
 
   async B2_event_every_2(browser) {
     const { page: p, errors } = await open(browser, { setup: { mode: 'neumond', eventEvery: 2 } });
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     const seen = await playRounds(p, 5);
     const ev = seen.filter((s) => s.endsWith('Ereignis ziehen')).map((s) => s[0]);
     ok(JSON.stringify(ev) === '["2","4"]', `Ereignis jeden 2.: ${ev}`);
@@ -116,7 +115,7 @@ const journeys = {
 
   async C_back_repeat(browser) {
     const { page: p, errors } = await open(browser, { setup: { mode: 'neumond', dashboard: true, names: ['Anna', 'Ben', 'Cem'] } });
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     while ((await label(p)) !== 'Ereignis ziehen') await advance(p);
     await advance(p);
     const g1 = await state(p);
@@ -130,18 +129,18 @@ const journeys = {
 
   async D_missing_audio(browser) {
     const { page: p, errors } = await open(browser, { setup: { volume: 0.8, mode: 'neumond' }, block: true });
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     await playRounds(p, 2);
     await p.click('#btn-menu');
     await p.click('.mixer summary');
-    for (const k of ['fx', 'atmo', 'bed', 'ev']) await p.click(`[data-preview="${k}"]`);
+    for (const k of ['fx', 'atmo', 'bed', 'ev']) await p.click(`#menu [data-preview="${k}"]`);
     await p.click('#btn-close');
     return { errors, info: 'alle Sounds blockiert, Spiel läuft' };
   },
 
   async E_reduced_motion(browser) {
     const { page: p, errors } = await open(browser, { setup: { fx: 'voll', mode: 'neumond' }, ctx: { reducedMotion: 'reduce' } });
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     await playRounds(p, 2);
     await endWith(p, 'Dorf gewinnt');
     return { errors, info: 'Effekte voll + Bewegung reduzieren' };
@@ -150,7 +149,7 @@ const journeys = {
   async F_fx_logic(browser) {
     const run = async (fx) => {
       const { page: p, context, errors } = await open(browser, { setup: { fx, mode: 'neumond' } });
-      await p.click('#btn-start');
+      await p.click('#btn-quick');
       await playRounds(p, 3);
       const g = await state(p);
       await context.close();
@@ -164,14 +163,14 @@ const journeys = {
 
   async G_rapid(browser) {
     const { page: p, errors } = await open(browser, { setup: { fx: 'voll', mode: 'standard' } });
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     const n = (await p.evaluate(() => 0)) + 15;
     for (let i = 0; i < n; i++) await p.click('#btn-next', { delay: 0, noWaitAfter: true });
     const g = await state(p);
     const pos = g.round * 100 + g.index;
     // Vergleich mit langsamem Durchlauf
     const { page: q, context } = await open(browser, { setup: { fx: 'aus', mode: 'standard' } });
-    await q.click('#btn-start');
+    await q.click('#btn-quick');
     for (let i = 0; i < n; i++) await q.click('#btn-next');
     const h = await state(q);
     await context.close();
@@ -185,7 +184,7 @@ const journeys = {
     await p.reload();
     await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 10000 });
     // alle Dateien einmal laden lassen
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     await p.waitForTimeout(1500);
     await context.setOffline(true);
     await p.reload();
@@ -198,7 +197,7 @@ const journeys = {
 
   async J_dead_chips(browser) {
     const { page: p, errors } = await open(browser, { setup: { fx: 'aus', mode: 'standard' } });
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     while ((await label(p)) !== 'Opfer verkünden') await advance(p);
     await p.click('#dead-chips button[data-role="seherin"]');
     ok((await p.getAttribute('#dead-chips button[data-role="seherin"]', 'aria-pressed')) === 'true', 'Chip nicht gedrückt');
@@ -210,6 +209,31 @@ const journeys = {
     const g = await state(p);
     ok(g.callDead === true, 'Hausregel nicht gespeichert');
     return { errors, info: 'Abhaken beim Opfer, Hausregel an' };
+  },
+
+  async K_title(browser) {
+    // mit WebGL: Szene läuft, Kamerafahrt, dann Schritt 1; Effekte aus: SVG-Dorf; Bewegung reduzieren: sofort weiter
+    const { page: p, errors } = await open(browser, { setup: { fx: 'voll', started: false } });
+    await p.waitForFunction(() => document.body.classList.contains('scene'), null, { timeout: 8000 });
+    ok(await p.isVisible('#title-canvas'), 'Titel-Szene unsichtbar');
+    ok(!(await p.isVisible('#btn-quick')), 'Schnellstart ohne früheres Spiel');
+    const t0 = Date.now();
+    await p.click('#btn-setup');
+    await p.waitForSelector('#wizard:not([hidden])');
+    const push = Date.now() - t0;
+    ok(!(await p.evaluate(() => document.body.classList.contains('scene'))), 'Szene nach Start nicht freigegeben');
+    await p.click('#btn-wiz-back');
+    await p.waitForFunction(() => document.body.classList.contains('scene'), null, { timeout: 8000 });
+    const { page: q } = await open(browser, { setup: { fx: 'aus' } });
+    await q.waitForTimeout(800);
+    ok(!(await q.evaluate(() => document.body.classList.contains('scene'))) && (await q.isVisible('#horizon')), 'Rückfall ohne Effekte fehlt');
+    const { page: r } = await open(browser, { setup: { fx: 'voll' }, ctx: { reducedMotion: 'reduce' } });
+    await r.waitForTimeout(1500);
+    const t1 = Date.now();
+    await r.click('#btn-setup');
+    await r.waitForSelector('#wizard:not([hidden])');
+    ok(Date.now() - t1 < 800, 'Bewegung reduzieren: Kamerafahrt nicht übersprungen');
+    return { errors, info: `Szene an, Fahrt ${push} ms, Rückfall und reduziert ok` };
   },
 
   async I_perf(browser) {
@@ -227,7 +251,7 @@ async function perfRun(browser, fx) {
     const { page: p, context, errors } = await open(browser, { setup: { fx, mode: 'neumond' } });
     const cdp = await context.newCDPSession(p);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    await p.click('#btn-start');
+    await p.click('#btn-quick');
     const frames = await p.evaluate(() => new Promise((res) => {
       const t = []; let last = performance.now(); const end = last + 3000;
       const tick = (now) => { t.push(now - last); last = now; if (now < end) requestAnimationFrame(tick); else res(t); };

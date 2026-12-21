@@ -12,6 +12,7 @@ import { snapshot, fxEvents } from './fxevents.js';
 import { setPlayers, withPlayerFields } from './players.js';
 import { initDashboard } from './dashboard.js';
 import { parseGame, serializeGame } from './storage.js';
+import { TitleScene } from './title-scene.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
@@ -30,6 +31,7 @@ let fxPrev = null; // zuletzt an die Effekte gemeldeter Zustand
 let mode = 'standard';
 let chosenByMode = {}; // gemerkte Rollenwahl je Spielart
 let showCues = true; // Erzähler-Tipps unter jedem Schritt
+let started = false; // schon einmal ein Spiel gestartet: Schnellstart anbieten
 let callDead = false; // Hausregel für neue Spiele: tote Rollen trotzdem aufrufen
 let eventEvery = 1; // Ereigniskarte jeden (1), jeden 2. oder 3. Morgen
 let game = null;
@@ -56,6 +58,7 @@ function loadSetup() {
     showCues = s.cues !== false;
     eventEvery = [1, 2, 3].includes(s.eventEvery) ? s.eventEvery : 1;
     callDead = s.callDead === true;
+    started = s.started === true;
     return {
       mode: s.mode === 'neumond' ? 'neumond' : 'standard',
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
@@ -73,7 +76,7 @@ function loadSetup() {
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, callDead, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, callDead, started, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -230,12 +233,17 @@ function renderRoles() {
         sub: r.fixed ? 'immer dabei' : r.note ?? '',
         checked: r.fixed || chosen.has(r.id),
         disabled: r.fixed,
-        onChange: (on) => { on ? chosen.add(r.id) : chosen.delete(r.id); saveSetup(); },
+        onChange: (on) => { on ? chosen.add(r.id) : chosen.delete(r.id); saveSetup(); renderRoleCount(); },
       }),
     ));
     nodes.push(ul);
   }
   $('roles').replaceChildren(...nodes);
+  renderRoleCount();
+}
+function renderRoleCount() {
+  const n = chosenByMode[mode].size;
+  $('role-count').textContent = `${n} ${n === 1 ? 'Rolle' : 'Rollen'} gewählt`;
 }
 
 function setMode(m) {
@@ -261,7 +269,7 @@ function setEventEvery(n) {
 }
 document.querySelectorAll('#event-every button').forEach((b) => b.addEventListener('click', () => setEventEvery(Number(b.dataset.every))));
 
-function renderStart(openSetup = false) {
+function renderStart() {
   const has = !!game;
   $('resume-box').hidden = !has;
   if (has && game.ended) {
@@ -272,12 +280,75 @@ function renderStart(openSetup = false) {
     $('resume-title').textContent = 'Spiel fortsetzen';
     $('resume-info').textContent = `${modeName(game.mode)} · ${phaseName(step)} ${game.round} · ${step.label}`;
   }
-  // Mit gespeichertem Spiel die Einrichtung einklappen, bis sie gewünscht wird
-  $('start').classList.toggle('collapsed', has && !openSetup);
-  $('btn-start').classList.toggle('demoted', has);
-  $('btn-start').textContent = has ? 'Neues Spiel starten' : 'Spiel starten';
+  // Schnellstart mit der zuletzt benutzten Einrichtung
+  $('btn-quick').hidden = !started;
+  if (started) {
+    const n = chosenByMode[mode].size;
+    const players = dash.enabled ? dash.namesForNewGame().length : 0;
+    $('quick-info').textContent = [modeName(mode), `${n} Rollen`, players ? `${players} Spieler` : ''].filter(Boolean).join(' · ');
+  }
+  // Ein Hauptknopf: Fortsetzen, sonst Schnellstart, sonst Neues Spiel
+  $('btn-quick').classList.toggle('primary', !has && started);
+  $('btn-setup').classList.toggle('primary', !has && !started);
+  $('btn-setup').classList.toggle('secondary', has || started);
   setThemeColor();
 }
+
+// --- Titelbild und Einrichtungs-Schritte --------------------------------
+const WIZ_KEY = 'werwolf-wizard';
+let wizStep = 0; // 0 = Titelbild, 1–4 = Schritte
+let titleScene = null;
+
+async function startTitleScene() {
+  if (titleScene || !$('start').classList.contains('active') || wizStep !== 0) return;
+  const scene = new TitleScene({ quality: fx.quality, reduced: reducedMotion.matches });
+  titleScene = scene;
+  // frische Zeichenfläche: dispose() gibt den WebGL-Kontext der alten endgültig frei
+  const old = $('title-canvas');
+  const canvas = old.cloneNode(false);
+  old.replaceWith(canvas);
+  const ok = await scene.start(canvas);
+  if (titleScene !== scene) { scene.dispose(); return; }
+  document.body.classList.toggle('scene', ok);
+  if (!ok) { titleScene = null; scene.dispose(); }
+}
+function stopTitleScene() {
+  titleScene?.dispose();
+  titleScene = null;
+  document.body.classList.remove('scene');
+}
+$('title').addEventListener('pointermove', (e) => titleScene?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1));
+
+function setWizStep(n, { focus = true } = {}) {
+  wizStep = n;
+  try { sessionStorage.setItem(WIZ_KEY, String(n)); } catch { /* gesperrt */ }
+  $('title').hidden = n !== 0;
+  $('wizard').hidden = n === 0;
+  document.body.classList.toggle('wiz', n !== 0);
+  if (n === 0) { startTitleScene(); return; }
+  stopTitleScene();
+  document.querySelectorAll('.wiz-step').forEach((el) => { el.hidden = Number(el.dataset.step) !== n; });
+  document.querySelectorAll('.wiz-dots button').forEach((b) => {
+    const k = Number(b.dataset.goto);
+    b.classList.toggle('done', k < n);
+    if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  $('btn-wiz-next').hidden = n === 4;
+  $('btn-start').hidden = n !== 4;
+  if (n === 4) { $('calldead-setup').checked = callDead; syncFxButtons(); }
+  window.scrollTo({ top: 0 });
+  if (focus) $('wizard').querySelector(`.wiz-step[data-step="${n}"] .wiz-title`)?.focus({ preventScroll: true });
+}
+document.querySelectorAll('.wiz-title').forEach((h) => h.setAttribute('tabindex', '-1'));
+document.querySelectorAll('.wiz-dots button').forEach((b) => b.addEventListener('click', () => setWizStep(Number(b.dataset.goto))));
+$('btn-wiz-next').addEventListener('click', () => setWizStep(Math.min(4, wizStep + 1)));
+$('btn-wiz-back').addEventListener('click', () => setWizStep(wizStep - 1));
+$('btn-setup').addEventListener('click', async () => {
+  audio.unlock().catch(() => {});
+  if (titleScene) { $('btn-setup').disabled = true; await titleScene.enterVillage(); $('btn-setup').disabled = false; }
+  setWizStep(1);
+});
+$('calldead-setup').addEventListener('change', (e) => { callDead = e.target.checked; saveSetup(); });
 
 function goStart(openSetup = false) {
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
@@ -287,8 +358,9 @@ function goStart(openSetup = false) {
   lastKey = null;
   lastChapter = null;
   document.body.className = '';
-  renderStart(openSetup);
+  renderStart();
   show('start');
+  setWizStep(openSetup ? 1 : 0, { focus: false });
 }
 
 // --- Spiel-Bildschirm ----------------------------------------------------
@@ -687,9 +759,12 @@ function previewSound(kind) {
   if (kind === 'bed') return step?.bed ?? (phase === 'night' ? 'bett-wolf' : 'bett-dorf');
   return AMBIENT_EVENTS[phase];
 }
+function syncFxButtons() {
+  document.querySelectorAll('button[data-fx]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === fx.quality)));
+}
 function setFx(q) {
   fx.setQuality(q);
-  document.querySelectorAll('#fx-quality button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === q)));
+  syncFxButtons();
   saveSetup();
   updateFxStatus();
   if (q !== 'aus' && game && playActive()) { // sofort sichtbar, im aktuellen Zustand
@@ -699,7 +774,7 @@ function setFx(q) {
     fxPrev = snap;
   }
 }
-document.querySelectorAll('#fx-quality button').forEach((b) => b.addEventListener('click', () => setFx(b.dataset.fx)));
+document.querySelectorAll('button[data-fx]').forEach((b) => b.addEventListener('click', () => setFx(b.dataset.fx)));
 // Zeigt im Menü, warum keine Effekte zu sehen sind (z. B. Hardwarebeschleunigung im Browser aus)
 async function updateFxStatus() {
   const el = $('fx-status');
@@ -716,9 +791,15 @@ document.querySelectorAll('[data-preview]').forEach((b) =>
     audio.preview(b.dataset.preview, previewSound(b.dataset.preview));
   }));
 
-$('btn-start').addEventListener('click', async () => {
+async function startGame() {
   audio.unlock().catch(() => {}); // sofort in der Geste entsperren (iOS), auch wenn danach noch eine Rückfrage kommt
   if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
+  stopTitleScene();
+  started = true;
+  wizStep = 0;
+  try { sessionStorage.setItem(WIZ_KEY, '0'); } catch { /* gesperrt */ }
+  document.body.classList.remove('wiz');
+  saveSetup();
   await enterPlay();
   lastKey = null;
   lastChapter = null;
@@ -727,18 +808,17 @@ $('btn-start').addEventListener('click', async () => {
   const fresh = createGame(mode, [...chosenByMode[mode]], { eventEvery, callDead });
   go(names.length ? setPlayers(fresh, names) : withPlayerFields(fresh), true);
   focusMain();
-});
+}
+$('btn-start').addEventListener('click', startGame);
+$('btn-quick').addEventListener('click', startGame);
 $('btn-resume').addEventListener('click', async () => {
+  stopTitleScene();
   await enterPlay();
   lastKey = null;
   lastChapter = null;
   fxPrev = null; // Fortsetzen: Himmel sofort im richtigen Zustand
   go(game, false);
   focusMain();
-});
-$('btn-setup').addEventListener('click', () => {
-  $('start').classList.remove('collapsed');
-  $('modes').querySelector('button.on')?.focus();
 });
 
 const doNext = () => {
@@ -816,7 +896,11 @@ setEventEvery(eventEvery);
 setVolume(setup.volume);
 for (const k of LEVELS) setLevel(k, setup.levels[k]);
 fx.quality = setup.fx;
-document.querySelectorAll('#fx-quality button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === setup.fx)));
+syncFxButtons();
 game = loadGame();
 renderStart();
+let savedStep = 0;
+// Neuladen mitten in der Einrichtung bleibt im Schritt; mit gespeichertem Spiel zuerst das Titelbild (Fortsetzen)
+if (!game) { try { savedStep = Number(sessionStorage.getItem(WIZ_KEY)) || 0; } catch { /* gesperrt */ } }
+setWizStep(Math.max(0, Math.min(4, savedStep)), { focus: false });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
