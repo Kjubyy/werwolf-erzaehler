@@ -498,6 +498,30 @@ dialog .checklist label { background: var(--bg); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; }
 .dialog-head h2 { margin: 0; font-family: var(--display); font-size: 1.75rem; color: var(--accent); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+/* Menü: am Handy Blatt von unten, breit als Seitenleiste rechts */
+dialog#menu {
+  margin: auto 0 0; width: 100%; max-width: none; max-height: 88dvh; overscroll-behavior: contain;
+  border-radius: var(--radius-l) var(--radius-l) 0 0; border-bottom: 0;
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+dialog#menu .dialog-head { position: sticky; top: -18px; margin: -18px -18px 8px; padding: 14px 18px 10px; background: var(--panel); z-index: 1; }
+dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
+@keyframes sheet-up { from { transform: translateY(32px); opacity: 0; } }
+@media (min-width: 640px) and (max-width: 899px) { dialog#menu { width: min(640px, 100%); margin: auto auto 0; } }
+@media (min-width: 900px) {
+  dialog#menu {
+    margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(440px, 92vw);
+    border-radius: var(--radius-l) 0 0 var(--radius-l); border: 1px solid var(--line); border-right: 0;
+  }
+  dialog#menu[open] { animation: sheet-in 0.28s var(--ease-out); }
+  @keyframes sheet-in { from { transform: translateX(32px); opacity: 0; } }
+  dialog#menu .grid2, dialog#menu .checklist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  dialog#menu { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(420px, 60vw); border-radius: var(--radius-l) 0 0 var(--radius-l); border: 1px solid var(--line); border-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) { dialog#menu[open] { animation: none; } }
 .grid2 button, .seg button { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .grid2 button:not(.primary):not(.danger) { background: var(--bg); }
 .menu-actions { margin-top: 14px; }
