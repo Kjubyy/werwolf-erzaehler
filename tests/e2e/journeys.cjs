@@ -196,6 +196,22 @@ const journeys = {
     return { errors, info: `offline neu geladen und gespielt, Effekt-Ebene ${fx ? 'da' : 'fehlt'}` };
   },
 
+  async J_dead_chips(browser) {
+    const { page: p, errors } = await open(browser, { setup: { fx: 'aus', mode: 'standard' } });
+    await p.click('#btn-start');
+    while ((await label(p)) !== 'Opfer verkünden') await advance(p);
+    await p.click('#dead-chips button[data-role="seherin"]');
+    ok((await p.getAttribute('#dead-chips button[data-role="seherin"]', 'aria-pressed')) === 'true', 'Chip nicht gedrückt');
+    while ((await p.textContent('#phase')).trim() !== 'Die zweite Nacht') await advance(p);
+    const seen = [];
+    for (let i = 0; i < 6; i++) { seen.push(await label(p)); await advance(p); }
+    ok(!seen.includes('Seherin'), 'Tote Seherin wird aufgerufen');
+    await p.click('#btn-menu'); await p.check('#calldead-toggle'); await p.click('#btn-close');
+    const g = await state(p);
+    ok(g.callDead === true, 'Hausregel nicht gespeichert');
+    return { errors, info: 'Abhaken beim Opfer, Hausregel an' };
+  },
+
   async I_perf(browser) {
     const out = []; const errs = [];
     for (const fx of ['aus', 'sparsam', 'voll']) {

@@ -99,6 +99,10 @@
         <p id="step-cue" hidden></p>
         <div id="step-muted" role="status" hidden></div>
         <div id="cases" hidden></div>
+        <div id="dead-chips" class="dead-chips" hidden>
+          <p class="event-q">Wer ist gestorben?</p>
+          <div class="chips" role="group" aria-label="Tote Rollen abhaken"></div>
+        </div>
         <div id="event-panel" hidden>
           <div id="event-form">
             <p class="event-q" id="event-kind-title">Wie wirkt die Karte? <small>(Symbol auf der Karte, optional)</small></p>
@@ -197,8 +201,9 @@
     <ol id="log-list" class="log-list" hidden></ol>
     <button id="btn-undo" class="quiet" hidden>Letzten Eintrag rückgängig</button>
     <h3 id="dead-title">Tote Rollen</h3>
-    <p class="note" id="dead-note">Abgehakte Rollen werden nachts nicht mehr&nbsp;aufgerufen.</p>
+    <p class="note" id="dead-note">Abgehakte Rollen werden nachts nicht mehr aufgerufen, außer mit der Hausregel&nbsp;unten.</p>
     <ul id="dead-list" class="checklist"></ul>
+    <label class="switch" id="calldead-row"><input id="calldead-toggle" type="checkbox" /> <span>Tote Rollen trotzdem aufrufen<br><small class="note">Hausregel, wenn Karten verdeckt bleiben</small></span></label>
     <h3 id="menu-sounds-title">Sonder-Sounds</h3>
     <div id="menu-sounds" class="grid2"></div>
     <h3 id="events-title" hidden>Ereignisse</h3>

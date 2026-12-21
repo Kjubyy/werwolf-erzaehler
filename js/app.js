@@ -4,7 +4,7 @@ import { winnersFor, soundFor, AMBIENT_EVENTS, AMBIENT_LAYERS } from './flow.js'
 import {
   createGame, currentStep, peekNext, next, prev, setDead, endGame,
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
-  canNext, confirmEvent, endEvent, eventList,
+  canNext, confirmEvent, endEvent, eventList, setCallDead,
 } from './game.js';
 import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
@@ -30,6 +30,7 @@ let fxPrev = null; // zuletzt an die Effekte gemeldeter Zustand
 let mode = 'standard';
 let chosenByMode = {}; // gemerkte Rollenwahl je Spielart
 let showCues = true; // Erzähler-Tipps unter jedem Schritt
+let callDead = false; // Hausregel für neue Spiele: tote Rollen trotzdem aufrufen
 let eventEvery = 1; // Ereigniskarte jeden (1), jeden 2. oder 3. Morgen
 let game = null;
 
@@ -54,6 +55,7 @@ function loadSetup() {
     }
     showCues = s.cues !== false;
     eventEvery = [1, 2, 3].includes(s.eventEvery) ? s.eventEvery : 1;
+    callDead = s.callDead === true;
     return {
       mode: s.mode === 'neumond' ? 'neumond' : 'standard',
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
@@ -71,7 +73,7 @@ function loadSetup() {
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, callDead, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -351,6 +353,7 @@ function renderRoundList() {
       if (i < game.index) li.className = 'past';
       if (i === game.index) { li.className = 'now'; li.setAttribute('aria-current', 'step'); }
       if (st.optional) li.classList.add('opt');
+      if (st.dead) li.classList.add('dead');
       ol.append(li);
     }
     nodes.push(h, ol);
@@ -494,7 +497,7 @@ function render(autoplay) {
   }
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
-  if (locked) { $('btn-repeat').disabled = false; $('btn-skip').disabled = true; }
+  if (locked) { $('btn-repeat').disabled = false; $('btn-skip').disabled = true; $('dead-chips').hidden = true; }
   $('mode-badge').hidden = game.mode !== 'neumond';
   renderDots();
   renderEventsBadge();
@@ -531,6 +534,7 @@ function render(autoplay) {
   $('cases').hidden = step.cases.length === 0;
   if (step.cases.length && changed) renderCases(step);
   renderEventPanel(step, changed);
+  renderDeadChips(step);
   dash.renderTrack(step);
   if (changed) $('announce').textContent = `${phaseName(step)} ${game.round}: ${step.label}`;
 
@@ -572,6 +576,23 @@ async function enterPlay() {
 const focusMain = () => (game.ended ? $('btn-unend') : $('btn-next')).focus({ preventScroll: true });
 
 // --- Menü ------------------------------------------------------------------
+// „Wer ist gestorben?“ direkt beim Opfer-Schritt
+function renderDeadChips(step) {
+  const box = $('dead-chips');
+  const roles = roleState();
+  box.hidden = !step || step.id !== 'opfer' || roles.length === 0;
+  if (box.hidden) return;
+  box.querySelector('.chips').replaceChildren(...roles.map((r) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.dataset.role = r.id;
+    b.setAttribute('aria-pressed', String(game.dead.includes(r.id)));
+    b.append(art(r.art, 'art'), r.name);
+    b.addEventListener('click', () => go(setDead(game, r.id, !game.dead.includes(r.id)), false));
+    return b;
+  }));
+}
+
 function renderMenu() {
   const roles = roleState();
   $('dead-list').replaceChildren(...roles.map((r) =>
@@ -583,7 +604,8 @@ function renderMenu() {
       onChange: (on) => go(setDead(game, r.id, on), false),
     }),
   ));
-  for (const id of ['dead-title', 'dead-note', 'dead-list']) $(id).hidden = roles.length === 0;
+  for (const id of ['dead-title', 'dead-note', 'dead-list', 'calldead-row']) $(id).hidden = roles.length === 0;
+  $('calldead-toggle').checked = !!game.callDead;
 
   const menuSounds = [
     { role: 'jaeger', sound: soundFor('jaeger'), icon: 'jaeger', text: 'Jäger schießt' },
@@ -702,7 +724,7 @@ $('btn-start').addEventListener('click', async () => {
   lastChapter = null;
   fxPrev = { key: 'start', phase: 'day', ended: null }; // neues Spiel: die Nacht bricht sichtbar herein
   const names = dash.enabled ? dash.namesForNewGame() : [];
-  const fresh = createGame(mode, [...chosenByMode[mode]], { eventEvery });
+  const fresh = createGame(mode, [...chosenByMode[mode]], { eventEvery, callDead });
   go(names.length ? setPlayers(fresh, names) : withPlayerFields(fresh), true);
   focusMain();
 });
@@ -733,6 +755,7 @@ const doRepeat = () => {
 };
 $('btn-next').addEventListener('click', doNext);
 $('btn-prev').addEventListener('click', doPrev);
+$('calldead-toggle').addEventListener('change', (e) => { callDead = e.target.checked; saveSetup(); go(setCallDead(game, callDead), false); });
 // Schnellaktionen im Menü: erst schließen, dann ausführen
 $('btn-repeat').addEventListener('click', () => { $('menu').close(); doRepeat(); });
 $('btn-skip').addEventListener('click', () => { $('menu').close(); if (game.ended || !canNext(game)) return; audio.resume(); go(next(game), false); });

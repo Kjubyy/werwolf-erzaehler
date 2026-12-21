@@ -292,6 +292,12 @@ body:has(#start.active)::after {
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .chip[aria-pressed="true"] small { color: var(--on-accent); }
 .chip:disabled { opacity: 0.45; }
+.dead-chips { width: 100%; display: grid; gap: 6px; }
+.dead-chips .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dead-chips .chip { flex-direction: row; gap: 6px; }
+.dead-chips .chip svg.art { width: 22px; height: 22px; }
+.dead-chips .chip[aria-pressed="true"] { background: transparent; color: var(--muted); border-color: var(--danger); text-decoration: line-through; font-weight: 400; }
+#round-list li.dead { color: var(--muted); text-decoration: line-through; }
 .track-hint { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--accent); border-radius: var(--radius); color: var(--text); font-size: 0.9rem; }
 .track-hint button { justify-self: start; }
 .players-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
