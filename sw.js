@@ -15,6 +15,7 @@ const SHELL = [
   'icons/icon-maskable-512.png',
   'js/app.js',
   'js/chronicle.js',
+  'js/controls.js',
   'js/dashboard.js',
   'js/audio.js',
   'js/flow.js',
