@@ -1,0 +1,192 @@
+// Oberfläche der optionalen Spielerverwaltung: Spieler-Dialog, Sonderaktionen im Schritt, Verlauf im Menü.
+// Alle Änderungen laufen über players.js; die App übergibt nur Zugriff auf den Spielstand.
+import {
+  assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, protect, lastProtected,
+  setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, cleanName,
+} from './players.js';
+
+const $ = (id) => document.getElementById(id);
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, '');
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  e.append(...kids.filter((x) => x != null));
+  return e;
+}
+
+// Auswahl-Chips für Spieler (aria-pressed zeigt die Auswahl)
+function chips(list, { pressed = () => false, disabled = () => false, note = () => null, onPick }) {
+  return el('div', { class: 'chips' }, ...list.map((p) => {
+    const n = note(p);
+    return el('button', {
+      class: 'chip', 'aria-pressed': String(pressed(p)), disabled: disabled(p),
+      onclick: () => onPick(p),
+    }, p.name, n ? el('small', {}, n) : null);
+  }));
+}
+
+export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
+  let enabled = false; // Schalter „Spieler-Dashboard“: aus = alles ausgeblendet, Daten bleiben im Spielstand
+  const has = () => (getGame()?.players?.length ?? 0) > 0;
+
+  // --- Start-Bildschirm: Namen eintragen ---------------------------------
+  const names = () => $('player-names').value.split('\n').map(cleanName).filter(Boolean);
+  const countText = () => {
+    const n = new Set(names().map((x) => x.toLowerCase())).size;
+    $('player-count').textContent = n ? `${n} Spieler` : 'Leer lassen für den Schnellstart ohne Namen.';
+  };
+  $('player-names').addEventListener('input', countText);
+
+  // --- Spieler-Dialog -------------------------------------------------------
+  function renderPlayers() {
+    const g = getGame();
+    if (!g) return;
+    const roles = assignableRoles(g);
+    const t = withPlayerFields(g).track;
+    $('players-list').replaceChildren(...withPlayerFields(g).players.map((p) => {
+      const badges = [];
+      if (t.mayor === p.id) badges.push(['buergermeister', 'Bürgermeister']);
+      if (t.lovers.includes(p.id)) badges.push(['liebende', 'verliebt']);
+      if (t.charmed.includes(p.id)) badges.push(['verzauberte', 'verzaubert']);
+      const select = el('select', { 'aria-label': `Rolle von ${p.name}`, onchange: (e) => go(setRole(getGame(), p.id, e.target.value || null)) },
+        el('option', { value: '' }, 'Rolle …'),
+        ...roles.map((r) => el('option', { value: r.id, selected: p.role === r.id }, r.name)));
+      const dead = el('input', { type: 'checkbox', checked: p.dead, onchange: (e) => go(setPlayerDead(getGame(), p.id, e.target.checked)) });
+      return el('li', { class: p.dead ? 'is-dead' : '' },
+        el('span', { class: 'p-name' }, p.name, ...badges.map(([icon, text]) => {
+          const b = el('span', { class: 'badge', title: text }, art(icon));
+          b.append(el('span', { class: 'sr-only' }, text));
+          return b;
+        })),
+        select,
+        el('label', { class: 'p-dead' }, dead, 'tot'));
+    }));
+  }
+  $('player-add').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const g = getGame();
+    const out = addPlayer(g, $('player-add-name').value);
+    if (out !== g) { $('player-add-name').value = ''; go(out); }
+    $('player-add-name').focus();
+  });
+  function openPlayers() {
+    renderPlayers();
+    $('players-dialog').showModal();
+  }
+
+  // --- Sonderaktionen im aktuellen Schritt ----------------------------------
+  // Hexe ohne Namen nutzbar; die übrigen Helfer brauchen eingetragene Spieler.
+  function renderTrack(step) {
+    const g = getGame();
+    const panel = $('track-panel');
+    const parts = [];
+    if (enabled && step && !g.ended) {
+      const t = withPlayerFields(g).track;
+      const alive = alivePlayers(g);
+      if (step.id === 'hexe') {
+        const potion = (kind, label) => {
+          const used = t[kind];
+          return el('button', { class: 'chip potion', 'aria-pressed': String(!!used), onclick: () => go(usePotion(getGame(), kind, !used)) },
+            label, el('small', {}, used ? `verbraucht in Nacht ${used}` : 'noch da'));
+        };
+        parts.push(el('p', { class: 'track-q' }, 'Tränke'), el('div', { class: 'chips' }, potion('heal', 'Heiltrank'), potion('poison', 'Gifttrank')));
+      }
+      if (has() && step.id === 'heiler') {
+        const last = lastProtected(g);
+        parts.push(el('p', { class: 'track-q' }, 'Geschützt heute Nacht'), chips(alive, {
+          pressed: (p) => t.protect[g.round] === p.id,
+          disabled: (p) => p.id === last,
+          note: (p) => (p.id === last ? 'letzte Nacht' : null),
+          onPick: (p) => go(protect(getGame(), p.id)),
+        }));
+      }
+      if (has() && step.id === 'amor') {
+        parts.push(el('p', { class: 'track-q' }, `Verliebte (${t.lovers.length}/2)`), chips(withPlayerFields(g).players, {
+          pressed: (p) => t.lovers.includes(p.id),
+          onPick: (p) => go(toggleLover(getGame(), p.id)),
+        }));
+      }
+      if (has() && step.id === 'floetenspieler') {
+        parts.push(el('p', { class: 'track-q' }, 'Verzaubert'), chips(alive, {
+          pressed: (p) => t.charmed.includes(p.id),
+          onPick: (p) => go(toggleCharmed(getGame(), p.id)),
+        }));
+      }
+      if (has() && step.id === 'hauptmann') {
+        parts.push(el('p', { class: 'track-q' }, 'Bürgermeister'), chips(alive, {
+          pressed: (p) => t.mayor === p.id,
+          onPick: (p) => go(setMayor(getGame(), p.id)),
+        }));
+      }
+      if (has() && (step.id === 'opfer' || step.id === 'abstimmung')) {
+        parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(withPlayerFields(g).players, {
+          pressed: (p) => p.dead,
+          note: (p) => (p.role && p.role !== 'dorf' ? assignableRoles(g).find((r) => r.id === p.role)?.name : null),
+          onPick: (p) => go(setPlayerDead(getGame(), p.id, !p.dead)),
+        }));
+      }
+      // Folgen nur vorschlagen, nie selbst ausführen
+      const lover = has() ? grievingLover(g) : null;
+      if (lover) {
+        parts.push(el('div', { class: 'track-hint', role: 'status' }, `Verliebt: ${lover.name} stirbt aus Kummer mit.`,
+          el('button', { class: 'quiet', onclick: () => go(setPlayerDead(getGame(), lover.id, true)) }, `${lover.name} auch tot markieren`)));
+      }
+      const mayor = has() ? mayorDead(g) : null;
+      if (mayor) {
+        parts.push(el('div', { class: 'track-hint', role: 'status' }, `${mayor.name} war Bürgermeister und ernennt einen Nachfolger:`,
+          chips(alive, { onPick: (p) => go(setMayor(getGame(), p.id)) })));
+      }
+    }
+    panel.hidden = parts.length === 0;
+    panel.replaceChildren(...parts);
+    document.body.classList.toggle('track', parts.length > 0); // Eingabe-Schritt: liegende Karte, mehr Platz
+  }
+
+  // --- Menü: Spieler-Übersicht und Verlauf ---------------------------------
+  function renderMenu() {
+    $('players-title').hidden = $('players-summary').hidden = !enabled;
+    if (!enabled) { $('log-title').hidden = $('log-list').hidden = $('btn-undo').hidden = true; return; }
+    const g = getGame();
+    const w = withPlayerFields(g);
+    const alive = alivePlayers(w).length;
+    $('players-summary').replaceChildren(
+      el('span', { class: 'note' }, w.players.length ? `${alive} von ${w.players.length} leben` : 'Optional: Namen, Rollen, Tränke, Verliebte'),
+      el('button', { onclick: openPlayers }, w.players.length ? 'Spieler verwalten' : 'Spieler eintragen'),
+    );
+    const log = history(w);
+    $('log-title').hidden = $('log-list').hidden = $('btn-undo').hidden = log.length === 0;
+    $('log-list').replaceChildren(...log.slice(0, 30).map((e) => el('li', {}, el('span', { class: 'log-when' }, e.phase), ' ', e.text)));
+    if (log[0]) $('btn-undo').textContent = `Rückgängig: ${log[0].text}`;
+  }
+  $('btn-undo').addEventListener('click', () => go(undo(getGame())));
+
+  function setEnabled(on) {
+    enabled = !!on;
+    document.querySelectorAll('.dash-toggle').forEach((c) => { c.checked = enabled; });
+    $('players-setup').hidden = !enabled;
+    if (!enabled && $('players-dialog').open) $('players-dialog').close();
+  }
+  document.querySelectorAll('.dash-toggle').forEach((c) => c.addEventListener('change', (e) => {
+    setEnabled(e.target.checked);
+    onToggle(enabled);
+  }));
+
+  return {
+    get enabled() { return enabled; },
+    setEnabled,
+    namesForNewGame: names,
+    setNames(list) { $('player-names').value = list.join('\n'); countText(); },
+    renderTrack,
+    renderMenu,
+    refresh() {
+      if ($('players-dialog').open) renderPlayers();
+      if ($('menu').open) renderMenu();
+    },
+    player: (id) => player(getGame(), id),
+  };
+}

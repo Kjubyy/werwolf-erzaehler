@@ -1,0 +1,66 @@
+# Phase 3: Audio
+
+## 1. Prüfung der Sounds (vorher)
+
+Gemessen mit `ffmpeg ebur128` (integrierte Lautheit, True Peak) und Länge.
+
+| Befund | Sounds | Maßnahme |
+|---|---|---|
+| **Zu kurz / keine eigene Identität** | `alter` (0,7 s, nur Knarren), `heiler` (1,3 s Glockenspiel) | neu gemischt, 6–6,5 s |
+| **Geteilter Klang** | `ereignis` = derselbe Wind wie `nacht`; `verzauberte` = dasselbe Funkeln wie `hexe` | neu, eigener Klang |
+| **Passt nicht zur Stimmung** | `floetenspieler` (elektronische Flöte), `dorfdepp` (Partytröte) | Holzflöte, Narrenschellen + Horn |
+| **Hart abgeschnitten** | `floetenspieler` (Ende bei −44 dB) | neu mit Ausklang |
+| **Zu laut** | `werwolf` −14,2, `suendenbock` −14,7, `abstimmung` −15,1 LUFS | auf ca. −16,5 LUFS |
+| **Zu leise** | `morgen` −17,6, `opfer` −17,7 LUFS | auf ca. −16,5 LUFS |
+| **Spitzen fast an 0 dB** | `ev-wind` −0,3, `ev-donner` −1,3 dBTP | auf ≤ −3 dBTP |
+
+Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist bewusst leiser (−20 LUFS, frühere Entscheidung). Alle neuen Sounds stammen aus eigener Synthese (`tools/mix-sounds.py`, CC0), Nachweise stehen in `sounds/LICENSES.md`.
+
+## 2. Audio-Engine (`js/audio.js`)
+
+| Anforderung | Umsetzung |
+|---|---|
+| 4 getrennte Regler | Ebenen **Rollen** (`fx`), **Atmosphäre** (`atmo`), **Spannung** (`bed`), **Umgebung** (`ev`), jeweils mit eigenem Gain; dazu Gesamt-Lautstärke |
+| Ducking | Atmosphäre, Spannung und Umgebung werden auf 35 % abgesenkt, solange ein Rollen-Sound läuft |
+| Überblendungen | Schleifen 2 s; Rollen-Sound wird bei Weiter/Zurück in 0,25 s ausgeblendet statt abgeschnitten; Regler mit kurzer Rampe (kein Knacken) |
+| Zufällige Ereignisse mit Abklingzeit | `pickEvent`: dasselbe Ereignis frühestens nach 60 s; keins in den ersten 4 s nach einem Rollen-Sound; nie über einem Rollen-Sound oder einer Probe |
+| Phasen-Atmosphäre | Nacht: Grillen/Wind + Eule, Wolf, Donner …; Tag: Vögel + Hahn, Kuh, Pferd … |
+| Keine konkurrierenden Sounds | immer nur ein Rollen-Sound; eine Probe stoppt beim nächsten Rollen-Sound |
+| Mobil entsperren | stiller Puffer in der ersten Geste (iOS), `resume()` bei jeder Berührung und beim Zurückkehren in die App |
+| Probehören | Menü → *Klang-Mischung*: je Ebene ein Pfeil-Knopf, passend zur aktuellen Phase |
+| Gespeichert | Pegel aller Ebenen in `werwolf-setup.levels`; ältere Spielstände übernehmen den alten Atmosphäre-Wert |
+
+## 3. Offen
+
+- **Synchronisation mit Übergängen** (Nacht/Tag-Effekte): kommt mit den VFX in Phase 5. Die Engine meldet Start und Ende eines Rollen-Sounds schon über `onPlaying`.
+- Die neuen Sounds sind **nicht auf echten Lautsprechern gegengehört**, sondern nur gemessen (Lautheit, Spitzen, Spektrum).
+
+## Natur-Schichten und weiche Übergänge (nach dem Audit)
+
+| Was | Wie |
+|---|---|
+| **Nacht-Schichten** | `atmo-nacht` + `atmo-grillen` (Grillen, Frösche) + `atmo-baeume` (Wind in den Bäumen) laufen gleichzeitig |
+| **Träge Wind-Wellen** | `atmo-baeume` schwillt in zufälligen Wellen von 6–14 s zwischen 30 und 100 % an und ab |
+| **Tag** | `atmo-tag` (jetzt nahtlose Schleife) + leiser Wind in den Bäumen |
+| **Übergang Nacht ↔ Tag** | 7 s Überblendung mit gleicher Leistung (kein Loch in der Mitte), Spannungs-Bett 4 s |
+| **Ducking** | Hintergrund geht in 0,8 s weg und kommt in 3 s zurück |
+| **Nacht-Ereignisse** | 14 Stück, davon 6 Eulen (nah, fern, mit Flügelschlag), 3× Unterholz (Rascheln, Knacken), Fuchs; alle 6–18 s eins |
+| **Tag-Ereignisse** | wie bisher, alle 9–26 s |
+
+Festgelegt in `js/flow.js` (`AMBIENT_LAYERS`, `AMBIENT_EVENTS`), Klang-Steuerung in `js/audio.js`, Mischung in `tools/mix-sounds.py` (`natur`, `natur_events`).
+
+## Vielfalt (Sound-Audit 2)
+
+**Befund vorher:** Lautstärke passte, aber jede Runde klang gleich. Nacht, Morgen, Werwölfe, Seherin, Hexe, Heiler, Opfer und Abstimmung hatten je genau einen Sound und kamen jede Runde wieder. Am Tag gab es nur 6 Umgebungs-Ereignisse und eine Vogel-Schleife.
+
+| Bereich | Vorher | Jetzt |
+|---|---|---|
+| Wiederkehrende Schritte | 1 Fassung je Schritt (nur Jäger 2) | Nacht, Morgen, Werwölfe je 3 · Seherin, Hexe, Heiler, Opfer, Abstimmung, Flötenspieler, Verzauberte je 2 |
+| Auswahl | – | zufällig, nie zweimal dieselbe hintereinander (`audio.pick`) |
+| Ereignisse Nacht | 14 | 19 verschiedene (Fledermäuse, Reh, Rudel fern, zweites Gewitter, Frösche); Eulen durch doppelte Einträge weiter am häufigsten |
+| Ereignisse Tag | 6 | 13 (Rotkehlchen, Amsel-Warnruf, Taube, Ziege, Schaf, Katze, Bussard) |
+| Tag-Schichten | Vögel + Bäume | dazu ein leiser Bach am Dorfrand (`atmo-bach`) |
+
+Jede neue Fassung behält das Erkennungsmerkmal der Rolle (Wolf heult, Hexe lacht, Seherin bleibt leise bei −20 LUFS), nutzt aber andere Aufnahmen, Tonarten und Abläufe. Alle Fassungen liegen bei −17 LUFS (±0,5) wie die bisherigen. Rezepte: `vielfalt_*` in `tools/mix-sounds.py`.
+
+**Noch offen:** Spannung, die mit den Runden steigt (z. B. dichteres Bett, wenn nur noch wenige leben); eigener Klang je Ereigniskarten-Art.

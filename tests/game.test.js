@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rolesForMode } from '../js/roles.js';
-import { createGame, currentStep, peekNext, next, prev, setDead, endGame } from '../js/game.js';
+import { createGame, currentStep, peekNext, next, prev, setDead, setCallDead, endGame } from '../js/game.js';
 
 const STD = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dieb', 'maedchen', 'hauptmann'];
 const times = (g, n, fn) => { for (let i = 0; i < n; i++) g = fn(g); return g; };
@@ -21,7 +21,7 @@ test('Nach dem letzten Tag-Schritt beginnt Runde 2 mit der Nacht', () => {
 });
 
 test('peekNext am Rundenende zeigt die nächste Nacht', () => {
-  const g = goTo(createGame('standard', STD), 'jaeger');
+  const g = goTo(createGame('standard', STD), 'sonderfaelle');
   assert.equal(peekNext(g).id, 'nacht');
   assert.equal(peekNext(createGame('standard', STD)).id, 'dieb');
 });
@@ -29,7 +29,7 @@ test('peekNext am Rundenende zeigt die nächste Nacht', () => {
 test('prev über die Rundengrenze zurück zum letzten Tag-Schritt', () => {
   const g = prev(times(createGame('standard', STD), 12, next));
   assert.equal(g.round, 1);
-  assert.equal(currentStep(g).id, 'jaeger');
+  assert.equal(currentStep(g).id, 'sonderfaelle');
 });
 
 test('prev am Spielanfang bleibt stehen', () => {
@@ -72,7 +72,7 @@ test('Funktionen verändern das Eingabeobjekt nicht', () => {
 });
 
 test('setDead des letzten Tagesschritts springt in die nächste Runde statt zurück', () => {
-  let g = goTo(createGame('standard', STD), 'jaeger');
+  let g = goTo(createGame('standard', STD), 'sonderfaelle');
   g = setDead(g, 'jaeger', true);
   assert.equal(g.round, 2);
   assert.equal(currentStep(g).id, 'nacht');
@@ -112,12 +112,48 @@ test('progress zählt innerhalb der Phase', async () => {
   assert.deepEqual(progress(g), { pos: 1, total: 3 });
 });
 
-test('skipOptional springt von Sonderfällen direkt in die nächste Nacht', async () => {
-  const { createGame, next, skipOptional, currentStep, isLastOfRound } = await import('../js/game.js');
-  let g = createGame('standard', ['jaeger']);
-  while (currentStep(g).id !== 'jaeger') g = next(g);
-  assert.equal(isLastOfRound(g), true);
-  const s = skipOptional(g);
-  assert.equal(s.round, 2);
-  assert.equal(s.index, 0);
+test('Ereignis: Weiter gesperrt bis zur Bestätigung, ohne Doppel-Einträge, übersteht Zurück', async () => {
+  const { createGame, next, prev, canNext, confirmEvent, currentStep, endEvent, eventList } = await import('../js/game.js');
+  const { rolesForMode } = await import('../js/roles.js');
+  let g = createGame('neumond', rolesForMode('neumond').map((r) => r.id));
+  while (!(g.round === 2 && currentStep(g).id === 'ereignis')) g = next(g);
+  assert.equal(canNext(g), false);
+  assert.equal(next(g), g, 'next darf nicht weitergehen');
+  g = confirmEvent(g, { kind: 'dauerhaft', title: '  Vollmond  ' });
+  g = confirmEvent(g, { kind: 'dauerhaft', title: 'Vollmond' }); // nochmal: kein Duplikat
+  assert.equal(eventList(g).length, 1);
+  assert.deepEqual(g.events[2], { kind: 'dauerhaft', title: 'Vollmond', active: true });
+  assert.equal(canNext(g), true);
+  const after = next(g);
+  assert.notEqual(currentStep(after).id, 'ereignis');
+  assert.equal(canNext(prev(after)), true, 'nach Zurück bleibt die Bestätigung erhalten');
+  assert.equal(endEvent(g, 2).events[2].active, false);
+});
+
+test('Ereignis: Unbekannte Effektart wird verworfen, sofort ist nicht aktiv', async () => {
+  const { createGame, next, confirmEvent, currentStep } = await import('../js/game.js');
+  const { rolesForMode } = await import('../js/roles.js');
+  let g = createGame('neumond', rolesForMode('neumond').map((r) => r.id));
+  assert.equal(confirmEvent(g, { kind: 'sofort' }), g, 'außerhalb des Ereignis-Schritts keine Wirkung');
+  while (currentStep(g).id !== 'ereignis') g = next(g);
+  assert.deepEqual(confirmEvent(g, { kind: 'quatsch' }).events[g.round], { kind: null, title: '', active: false });
+  assert.equal(confirmEvent(g, { kind: 'sofort' }).events[g.round].active, false);
+});
+
+test('Ereignis: Einsteiger-Option jeden 2. Morgen', async () => {
+  const { buildRound } = await import('../js/flow.js');
+  const { rolesForMode } = await import('../js/roles.js');
+  const roles = rolesForMode('neumond').map((r) => r.id);
+  const has = (round) => buildRound({ mode: 'neumond', roles, round, dead: [], eventEvery: 2 }).some((s) => s.id === 'ereignis');
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(has), [false, true, false, true, false, true]);
+});
+
+test('setCallDead behält den aktuellen Schritt', () => {
+  let g = createGame('standard', ['seherin', 'hexe']);
+  g = setDead(g, 'seherin', true);
+  g = goTo(g, 'hexe');
+  const h = setCallDead(g, true);
+  assert.equal(h.callDead, true);
+  assert.equal(currentStep(h).id, 'hexe');
+  assert.equal(createGame('standard', []).callDead, false);
 });

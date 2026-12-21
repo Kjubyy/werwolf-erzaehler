@@ -1,21 +1,35 @@
-// Offline-Cache für den Werwolf-Erzähler: App-Shell + Sounds (stale-while-revalidate).
+// Offline-Cache für den Werwolf-Erzähler.
+// App-Shell: stale-while-revalidate. Sounds, Schrift und vendor/: nur aus dem Cache (ändern sich nie, Version über CACHE).
 // Bei Änderungen an Dateien CACHE hochzählen.
-const CACHE = 'werwolf-v4';
+const CACHE = 'werwolf-v24';
 const SHELL = [
   './',
   'index.html',
   'styles.css',
   'fonts/grenze-gotisch-latin.woff2',
+  'icons/sprite.svg',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-180.png',
   'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
   'js/app.js',
+  'js/chronicle.js',
+  'js/controls.js',
+  'js/dashboard.js',
   'js/audio.js',
   'js/flow.js',
+  'js/fx.js',
+  'js/fxevents.js',
+  'js/living.js',
   'js/game.js',
+  'js/players.js',
+  'js/storage.js',
+  'js/title-scene.js',
   'js/roles.js',
 ];
+// Effekt-Bibliothek: groß, ändert sich nur mit dem Dateinamen; wie Sounds einzeln und nur aus dem Cache.
+const ASSETS = ['vendor/three-fx.min.js'];
 const SOUNDS = [
   'sounds/nacht.mp3',
   'sounds/dieb.mp3',
@@ -36,18 +50,71 @@ const SOUNDS = [
   'sounds/suendenbock.mp3',
   'sounds/dorfdepp.mp3',
   'sounds/alter.mp3',
+  'sounds/jaeger-2.mp3',
+  'sounds/bett-wolf.mp3',
+  'sounds/bett-dorf.mp3',
+  'sounds/ev-eule-1.mp3',
+  'sounds/ev-eule-2.mp3',
+  'sounds/ev-wolf-fern.mp3',
+  'sounds/ev-hund-fern.mp3',
+  'sounds/ev-wind.mp3',
+  'sounds/ev-donner.mp3',
+  'sounds/ev-kraehe.mp3',
+  'sounds/ev-huhn.mp3',
+  'sounds/ev-kuh.mp3',
+  'sounds/ev-pferd.mp3',
+  'sounds/ev-hahn-fern.mp3',
   'sounds/sieg-dorf.mp3',
   'sounds/sieg-werwoelfe.mp3',
+  'sounds/sieg-verliebte.mp3',
+  'sounds/sieg-floete.mp3',
   'sounds/atmo-nacht.mp3',
   'sounds/atmo-tag.mp3',
+  'sounds/ev-eule-nah-1.mp3',
+  'sounds/ev-eule-nah-2.mp3',
+  'sounds/ev-eule-fern-1.mp3',
+  'sounds/ev-eule-fern-2.mp3',
+  'sounds/ev-unterholz-1.mp3',
+  'sounds/ev-unterholz-2.mp3',
+  'sounds/ev-unterholz-3.mp3',
+  'sounds/ev-fuchs.mp3',
+  'sounds/atmo-grillen.mp3',
+  'sounds/atmo-baeume.mp3',
+  'sounds/nacht-2.mp3',
+  'sounds/nacht-3.mp3',
+  'sounds/morgen-2.mp3',
+  'sounds/morgen-3.mp3',
+  'sounds/werwolf-2.mp3',
+  'sounds/werwolf-3.mp3',
+  'sounds/seherin-2.mp3',
+  'sounds/hexe-2.mp3',
+  'sounds/heiler-2.mp3',
+  'sounds/opfer-2.mp3',
+  'sounds/abstimmung-2.mp3',
+  'sounds/floetenspieler-2.mp3',
+  'sounds/verzauberte-2.mp3',
+  'sounds/ev-rotkehlchen.mp3',
+  'sounds/ev-amsel-warn.mp3',
+  'sounds/ev-taube.mp3',
+  'sounds/ev-ziege.mp3',
+  'sounds/ev-schaf.mp3',
+  'sounds/ev-katze.mp3',
+  'sounds/ev-bussard.mp3',
+  'sounds/ev-fledermaus.mp3',
+  'sounds/ev-reh.mp3',
+  'sounds/ev-rudel-fern.mp3',
+  'sounds/ev-donner-2.mp3',
+  'sounds/ev-frosch.mp3',
+  'sounds/atmo-bach.mp3',
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE).then(async (c) => {
-      await c.addAll(SHELL);
+      // cache: 'reload' umgeht den HTTP-Cache, damit keine veralteten Dateien in die neue Version geraten.
+      await c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })));
       // Sounds einzeln: Eine fehlende Datei darf die Installation nicht abbrechen.
-      await Promise.all(SOUNDS.map((s) => c.add(s).catch(() => {})));
+      await Promise.all([...SOUNDS, ...ASSETS].map((s) => c.add(new Request(s, { cache: 'reload' })).catch(() => {})));
     }),
   );
   self.skipWaiting();
@@ -67,13 +134,16 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(e.request);
+      const nav = e.request.mode === 'navigate';
+      const cached = (await cache.match(e.request, { ignoreSearch: nav })) || (nav ? await cache.match('./index.html') : undefined);
+      const immutable = url.pathname.includes('/sounds/') || url.pathname.includes('/fonts/') || url.pathname.includes('/vendor/');
+      if (cached && immutable) return cached;
       const fresh = fetch(e.request)
         .then((res) => {
-          if (res.ok) cache.put(e.request, res.clone());
+          if (res.ok && !(nav && url.search)) e.waitUntil(cache.put(e.request, res.clone())); // Seiten mit ?… nicht doppelt cachen
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
       return cached || fresh;
     }),
   );

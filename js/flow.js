@@ -1,58 +1,149 @@
 // Erzeugt die Schrittliste einer Runde (Nacht + Tag) aus Modus, gewählten Rollen, Runde und toten Rollen.
-// Reihenfolge der Nacht laut Neumond-Anleitung S. 30.
+// Reihenfolge der Nacht laut Neumond-Anleitung S. 30. Regeln und Quellen: docs/regeln.md
 import { rolesForMode } from './roles.js';
 
-const NIGHT = [
-  { id: 'nacht', label: 'Nacht beginnt', icon: '🌙', when: () => true },
-  { id: 'dieb', label: 'Dieb', icon: '🃏', when: (c) => c.round === 1 && c.has('dieb') },
-  { id: 'amor', label: 'Amor', icon: '💘', when: (c) => c.round === 1 && c.has('amor') },
-  { id: 'liebende', label: 'Liebende', icon: '💑', when: (c) => c.round === 1 && c.has('amor') },
-  { id: 'heiler', label: 'Heiler', icon: '🩺', when: (c) => c.alive('heiler') },
-  { id: 'seherin', label: 'Seherin', icon: '🔮', when: (c) => c.alive('seherin') },
-  { id: 'werwolf', label: 'Werwölfe', icon: '🐺', when: () => true },
-  { id: 'hexe', label: 'Hexe', icon: '🧪', when: (c) => c.alive('hexe') },
-  { id: 'floetenspieler', label: 'Flötenspieler', icon: '🎶', when: (c) => c.alive('floetenspieler') },
-  { id: 'verzauberte', label: 'Verzauberte', icon: '✨', when: (c) => c.alive('floetenspieler') },
+// cue: kurzer Hinweis für den Erzähler (eigene Worte, abschaltbar im Menü).
+export const NIGHT = [
+  { id: 'nacht', label: 'Nacht beginnt', art: 'nacht', cue: 'Alle schließen die Augen.', when: () => true },
+  { id: 'dieb', label: 'Dieb', art: 'dieb', cue: 'Der Dieb darf seine Karte gegen eine der zwei übrigen tauschen. Sind beide Werwölfe, muss er tauschen.', when: (c) => c.round === 1 && c.has('dieb') },
+  { id: 'amor', label: 'Amor', art: 'amor', cue: 'Amor zeigt auf zwei Spieler, die sich verlieben. Er darf sich selbst wählen.', when: (c) => c.round === 1 && c.has('amor') },
+  { id: 'liebende', label: 'Liebende', art: 'liebende', cue: 'Die Verliebten erkennen sich und schließen die Augen wieder.', when: (c) => c.round === 1 && c.has('amor') },
+  { id: 'heiler', label: 'Heiler', art: 'heiler', cue: 'Der Heiler zeigt, wen er heute Nacht schützt. Sich selbst ist erlaubt, nicht zweimal hintereinander dieselbe Person.', when: (c) => c.alive('heiler') },
+  { id: 'seherin', label: 'Seherin', art: 'seherin', cue: 'Die Seherin zeigt auf einen Spieler und sieht seine Karte.', when: (c) => c.alive('seherin') },
+  { id: 'werwolf', label: 'Werwölfe', art: 'werwolf', cue: (c) => `Die Werwölfe einigen sich leise auf ein Opfer.${c.has('maedchen') ? ' Das Mädchen darf blinzeln.' : ''}`, when: () => true },
+  { id: 'hexe', label: 'Hexe', art: 'hexe', cue: 'Zeig der Hexe das Opfer. Sie darf heilen und/oder vergiften: je ein Trank pro Spiel, beide auch in derselben Nacht.', when: (c) => c.alive('hexe') },
+  { id: 'floetenspieler', label: 'Flötenspieler', art: 'floete', cue: 'Der Flötenspieler verzaubert zwei Spieler.', when: (c) => c.alive('floetenspieler') },
+  { id: 'verzauberte', label: 'Verzauberte', art: 'verzauberte', cue: 'Alle Verzauberten öffnen kurz die Augen und erkennen sich.', when: (c) => c.alive('floetenspieler') },
 ];
 
-const DAY = [
-  { id: 'morgen', label: 'Morgen', icon: '🌅', when: () => true },
-  { id: 'opfer', label: 'Opfer verkünden', icon: '💀', when: () => true },
-  { id: 'ereignis', label: 'Ereignis ziehen', icon: '🌑', when: (c) => c.neumond && c.round >= 2 },
-  { id: 'hauptmann', label: 'Hauptmann-Wahl', icon: '🎖️', when: (c) => c.round === 1 && c.has('hauptmann') },
-  { id: 'abstimmung', label: 'Diskussion & Abstimmung', icon: '⚖️', when: () => true },
-  { id: 'jaeger', label: 'Jäger schießt', icon: '🏹', optional: true, hint: 'Nur falls der Jäger gestorben ist', when: (c) => c.alive('jaeger') },
-  { id: 'suendenbock', label: 'Sündenbock', icon: '🐐', optional: true, hint: 'Nur bei Stimmengleichstand', when: (c) => c.alive('suendenbock') },
-  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', icon: '🤪', optional: true, hint: 'Nur falls der Dorfdepp verurteilt wurde', when: (c) => c.alive('dorfdepp') },
-  { id: 'alter', label: 'Der Alte', icon: '👴', optional: true, hint: 'Nur falls der Alte angegriffen wurde', when: (c) => c.alive('alter') },
+// Sonderfälle am Ende des Tages: ein gemeinsamer Schritt, Sound nur bei Bedarf.
+export const CASES = [
+  { id: 'jaeger', label: 'Jäger schießt', art: 'jaeger', hint: 'falls das Dorf den Jäger verurteilt hat. Er schießt sofort' },
+  { id: 'suendenbock', label: 'Sündenbock', art: 'suendenbock', hint: 'bei Stimmengleichstand. Er bestimmt, wer morgen abstimmen darf' },
+  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', art: 'dorfdepp', hint: 'falls das Dorf ihn verurteilt hat. Begnadigt, ohne Stimme, keine neue Abstimmung' },
+  { id: 'alter', label: 'Der Alte stirbt', art: 'alter', hint: 'falls Dorf, Hexe oder Jäger ihn getötet haben. Alle verlieren ihre Fähigkeiten' },
+];
+
+export const DAY = [
+  { id: 'morgen', label: 'Morgen', art: 'morgen', cue: 'Alle öffnen die Augen.', when: () => true },
+  {
+    id: 'opfer', label: 'Opfer verkünden', art: 'opfer', when: () => true,
+    cue: (c) => [
+      'Nenne die Opfer von Werwölfen und Hexe, ihre Karten werden aufgedeckt.',
+      c.has('amor') ? 'Ein Verliebter stirbt: Der andere stirbt mit.' : '',
+      c.has('hauptmann') ? 'Der Bürgermeister stirbt: Er ernennt einen Nachfolger.' : '',
+    ].filter(Boolean).join(' '),
+    // Basisspiel S. 15: Ist der Jäger ein Opfer, schießt er sofort.
+    cases: [{ id: 'jaeger', hint: 'falls der Jäger ein Opfer ist. Er schießt sofort' }],
+  },
+  {
+    // Neumond S. 21: an jedem Morgen außer dem ersten (für Einsteiger jeden 2. oder 3.). gate: Weiter erst nach Bestätigung.
+    id: 'ereignis', label: 'Ereignis ziehen', art: 'ereignis', gate: true,
+    cue: 'Der zuletzt ausgeschiedene Spieler zieht die oberste Ereigniskarte und liest sie laut vor.',
+    when: (c) => c.neumond && c.round >= 2 && (c.round - 2) % c.eventEvery === 0,
+  },
+  { id: 'hauptmann', label: 'Bürgermeister-Wahl', art: 'buergermeister', cue: 'Das Dorf wählt einen Bürgermeister. Seine Stimme zählt doppelt.', when: (c) => c.round === 1 && c.has('hauptmann') },
+  {
+    id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', when: () => true,
+    // Basisspiel S. 17, Neumond S. 26: Gleichstand
+    cue: (c) => `Das Dorf diskutiert und stimmt ab, wer stirbt. Gleichstand: ${
+      c.living('suendenbock') ? 'Der Sündenbock stirbt.'
+        : c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
+          : 'Neu abstimmen. Wieder Gleichstand: Niemand stirbt.'}`,
+  },
+  {
+    id: 'sonderfaelle', label: 'Was ist heute passiert?', art: 'glocke', optional: true,
+    cue: 'Spiel nur die Sounds der Fälle, die wirklich passiert sind.',
+    when: (c) => CASES.some((x) => c.living(x.id)),
+  },
 ];
 
 const WINNERS = [
-  { id: 'dorf', label: 'Dorf gewinnt', icon: '🏠', sound: 'sieg-dorf' },
-  { id: 'werwoelfe', label: 'Werwölfe gewinnen', icon: '🐺', sound: 'sieg-werwoelfe' },
-  { id: 'verliebte', label: 'Verliebte gewinnen', icon: '💑', sound: 'sieg-dorf' },
-  { id: 'floete', label: 'Flötenspieler gewinnt', icon: '🎶', sound: 'floetenspieler', neumond: true },
+  { id: 'dorf', label: 'Dorf gewinnt', art: 'dorf', sound: 'sieg-dorf' },
+  { id: 'werwoelfe', label: 'Werwölfe gewinnen', art: 'werwolf-sieg', sound: 'sieg-werwoelfe' },
+  { id: 'verliebte', label: 'Verliebte gewinnen', art: 'liebende', sound: 'sieg-verliebte' },
+  { id: 'floete', label: 'Flötenspieler gewinnt', art: 'floete', sound: 'sieg-floete', neumond: true },
 ];
 
-export const SOUND_NAMES = [
+// Schritte mit mehreren Sound-Varianten (eine wird zufällig gewählt).
+// Wiederkehrende Schritte haben 2–3 Fassungen, damit Runde 4 nicht klingt wie Runde 1 (nie zweimal dieselbe hintereinander).
+export const VARIANTS = {
+  jaeger: ['jaeger', 'jaeger-2'], // Gewehrschuss oder Bogen
+  nacht: ['nacht', 'nacht-2', 'nacht-3'], // Wind und Wolf · Gewitter und Fledermäuse · Grillen und Rudel
+  morgen: ['morgen', 'morgen-2', 'morgen-3'], // Hahn · Rotkehlchen und Dorfglocken · Hühnerhof
+  werwolf: ['werwolf', 'werwolf-2', 'werwolf-3'], // Heulen · Herzschlag und Rudel · Knurren im Kreis
+  seherin: ['seherin', 'seherin-2'],
+  hexe: ['hexe', 'hexe-2'],
+  heiler: ['heiler', 'heiler-2'],
+  opfer: ['opfer', 'opfer-2'],
+  abstimmung: ['abstimmung', 'abstimmung-2'],
+  floetenspieler: ['floetenspieler', 'floetenspieler-2'],
+  verzauberte: ['verzauberte', 'verzauberte-2'],
+};
+
+// Spannungs-Betten: leise Schleifen, die während eines Schritts über der Atmo liegen.
+export const BEDS = {
+  werwolf: 'bett-wolf',
+  abstimmung: 'bett-dorf',
+};
+
+// Zufällige Einzel-Ereignisse je Phase, damit die Atmo nicht nach Schleife klingt.
+// Doppelte Einträge wiegen schwerer: Eulen bleiben das häufigste Nacht-Geräusch.
+export const AMBIENT_EVENTS = {
+  night: ['ev-eule-1', 'ev-eule-2', 'ev-eule-nah-1', 'ev-eule-nah-2', 'ev-eule-fern-1', 'ev-eule-fern-2',
+    'ev-eule-nah-1', 'ev-eule-nah-2', 'ev-eule-fern-1',
+    'ev-unterholz-1', 'ev-unterholz-2', 'ev-unterholz-3', 'ev-fuchs', 'ev-wolf-fern', 'ev-rudel-fern', 'ev-hund-fern',
+    'ev-wind', 'ev-donner', 'ev-donner-2', 'ev-fledermaus', 'ev-reh', 'ev-frosch'],
+  day: ['ev-kraehe', 'ev-huhn', 'ev-kuh', 'ev-pferd', 'ev-hahn-fern', 'ev-hund-fern',
+    'ev-rotkehlchen', 'ev-amsel-warn', 'ev-taube', 'ev-ziege', 'ev-schaf', 'ev-katze', 'ev-bussard'],
+};
+
+// Dauer-Schichten je Phase: Haupt-Atmo plus Natur-Schichten (level relativ, swell = träge Wind-Wellen).
+export const AMBIENT_LAYERS = {
+  night: { atmo: 'atmo-nacht', layers: [{ name: 'atmo-grillen', level: 1.4 }, { name: 'atmo-baeume', level: 1, swell: true }] },
+  day: { atmo: 'atmo-tag', layers: [{ name: 'atmo-baeume', level: 0.45, swell: true }, { name: 'atmo-bach', level: 0.9 }] },
+};
+
+export const soundFor = (id) => VARIANTS[id] ?? id;
+
+export const SOUND_NAMES = [...new Set([
   ...NIGHT.map((d) => d.id),
-  ...DAY.map((d) => d.id),
-  'sieg-dorf',
-  'sieg-werwoelfe',
-  'atmo-nacht',
-  'atmo-tag',
-];
+  ...DAY.filter((d) => !d.optional).map((d) => d.id),
+  ...CASES.map((d) => d.id),
+  ...Object.values(VARIANTS).flat(),
+  ...Object.values(BEDS),
+  ...Object.values(AMBIENT_EVENTS).flat(),
+  ...WINNERS.map((w) => w.sound),
+  ...Object.values(AMBIENT_LAYERS).flatMap((p) => [p.atmo, ...p.layers.map((l) => l.name)]),
+])];
 
-function context({ mode, roles = [], round = 1, dead = [] }) {
+// callDead (Hausregel): Karten bleiben verdeckt, tote Rollen werden zum Schein weiter aufgerufen.
+// alive = wird aufgerufen; living = lebt wirklich (für Sonderfälle wie den Jäger-Schuss).
+function context({ mode, roles = [], round = 1, dead = [], eventEvery = 1, callDead = false }) {
   const allowed = new Set(rolesForMode(mode).map((r) => r.id));
   const has = (id) => allowed.has(id) && roles.includes(id);
-  return { neumond: mode === 'neumond', round, has, alive: (id) => has(id) && !dead.includes(id) };
+  const isDead = (id) => dead.includes(id);
+  return { neumond: mode === 'neumond', round, eventEvery, has, isDead,
+    alive: (id) => has(id) && (callDead || !isDead(id)),
+    living: (id) => has(id) && !isDead(id) };
 }
+
+const caseItem = (c, hint) => ({ id: c.id, label: c.label, art: c.art, hint: hint ?? c.hint, sound: soundFor(c.id) });
 
 function pick(defs, phase, c) {
   return defs
     .filter((d) => d.when(c))
-    .map(({ id, label, icon, optional, hint }) => ({ id, label, icon, phase, optional: !!optional, hint: hint ?? '', sound: id }));
+    .map(({ id, label, art, optional, cue, gate, cases }) => ({
+      id, label, art, phase, optional: !!optional, gate: !!gate,
+      cue: (typeof cue === 'function' ? cue(c) : cue) ?? '',
+      sound: optional ? null : soundFor(id),
+      bed: BEDS[id] ?? null,
+      dead: phase === 'night' && c.isDead(id), // nur mit Hausregel sichtbar: Rolle wird zum Schein aufgerufen
+      // Fall-Knöpfe: im Sonderfall-Schritt alle lebenden Fälle, sonst die am Schritt genannten
+      cases: optional
+        ? CASES.filter((x) => c.living(x.id)).map((x) => caseItem(x))
+        : (cases ?? []).filter((x) => c.living(x.id)).map((x) => caseItem(CASES.find((k) => k.id === x.id), x.hint)),
+    }));
 }
 
 export function buildRound(cfg) {

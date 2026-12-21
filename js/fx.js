@@ -1,0 +1,636 @@
+// Effekt-Ebene (Three.js) hinter der Oberfläche: dieselbe Düsterwald-Szene wie das Titelbild (title-scene.js),
+// im Spielmodus ruhiger und mit dem Dorf klein am unteren Rand. Dazu Tag und Nacht (Mond geht unter, Sonne auf),
+// der lebendige Hintergrund aus living.js (Mondlauf, Wetter, erlöschende Fenster, Himmel je Schritt)
+// und ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
+// Liest nur Ereignisse aus fxevents.js und den Zustand aus living.js, verändert nie den Spielzustand.
+// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so viele Partikel, Szene vierfach langsamer.
+import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS } from './title-scene.js';
+
+export const QUALITIES = ['aus', 'sparsam', 'voll'];
+const CAPACITY = { sparsam: 90, voll: 260 };
+const DPR = { sparsam: 1, voll: 1.5 };
+export const GAME_FPS = { sparsam: 20, voll: 30 }; // Szene läuft eine Stunde und länger: Bildrate gedeckelt
+const FIREFLIES = { sparsam: 8, voll: 22 };
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// Größe der Landschaft im Spiel (Bildhöhen je Szeneneinheit): Dorf so hoch wie der SVG-Horizont
+// (18,33vw, höchstens 22vh; quer auf dem Handy 14vh), Kirchturm bleibt unter dem Text.
+export function gameScale(w, h) {
+  const short = h <= 540 && w > h; // Handy quer: Text reicht weit nach unten, Dorf flacher
+  const px = Math.min(0.1833 * w, (short ? 0.14 : 0.22) * h);
+  return clamp(px / Math.max(1, h) / 0.3, 0.22, 0.72);
+}
+
+// Bevorzugte Mondstelle entlang der Bahn (Anteile von Breite und Höhe): Runde 1 tief rechts, dann höher und nach links
+export function arcTarget(arc) {
+  const a = clamp(Number.isFinite(arc) ? arc : 0.35, 0, 1);
+  return { x: 0.8 - a * 0.55, y: 0.3 - Math.sin(a * Math.PI) * 0.24 };
+}
+
+// Zielwerte der Szene aus dem lebendigen Zustand (living.js)
+export function livingTargets(l, { quality = 'voll', reduced = false } = {}) {
+  return {
+    phase: clamp(l?.moonPhase ?? 1, 0, 1),
+    rain: l?.weather === 'regen' ? 1 : 0,
+    mist: l?.weather === 'nebel' ? 1 : 0,
+    gloom: clamp(l?.gloom ?? 0, 0, 1),
+    shift: clamp(l?.skyShift ?? 0, -1, 1),
+    dark: l?.neumond ? 1 : 0,
+    rainLines: (quality === 'voll' ? 1 : 0.7) * (reduced ? 0.6 : 1),
+  };
+}
+// Überblendzeiten der langsamen Änderungen (Sekunden)
+const LIVING_SECS = { phase: 4, rain: 6, mist: 6, gloom: 3, shift: 4, dark: 4 };
+
+// Zeiten in Sekunden (gleich bei normaler und Zeitlupe-Prüfung über speed)
+export const TIMING = {
+  night: 2.6, // Abdunkeln, Mond geht auf, Nebel zieht auf
+  day: 4.4, // Mond sinkt und verblasst, Sonne geht auf, Morgenrot, Lichtstrahlen, Nebel löst sich
+  reveal: 0.25, // Funken, wenn die Karte aufgedeckt ist (Kartendrehung 0,6 s)
+};
+
+const PALETTE = {
+  night: [0.89, 0.71, 0.35],
+  day: [0.94, 0.68, 0.43],
+  event: [0.62, 0.52, 0.95],
+  dorf: [0.95, 0.78, 0.42],
+  werwoelfe: [0.86, 0.2, 0.18],
+  verliebte: [0.95, 0.45, 0.65],
+  floete: [0.45, 0.7, 0.98],
+};
+
+// Partikel: Position im Shader aus Start, Geschwindigkeit und Alter, also kein Rechnen pro Frame in JS.
+const PART_VERT = /* glsl */ `
+attribute vec3 vel; attribute vec4 meta; attribute vec3 tint;
+uniform float uTime, uDpr; uniform vec2 uRes;
+varying float vA; varying vec3 vC;
+void main() {
+  float t = uTime - meta.x; float life = meta.y;
+  float k = clamp(t / life, 0.0, 1.0);
+  vec3 p = position + vel * t + vec3(sin(t * 2.0 + meta.w * 6.28) * meta.w * 14.0, -0.5 * vel.z * t * t, 0.0);
+  vA = (t < 0.0 || t > life) ? 0.0 : smoothstep(0.0, 0.12, k) * (1.0 - smoothstep(0.55, 1.0, k));
+  vC = tint;
+  gl_PointSize = meta.z * uDpr * (1.0 - 0.4 * k);
+  gl_Position = vec4(p.xy / uRes * 2.0 - 1.0, 0.0, 1.0);
+}`;
+const PART_FRAG = /* glsl */ `
+precision mediump float;
+varying float vA; varying vec3 vC;
+void main() {
+  vec2 q = gl_PointCoord - 0.5; float d = length(q);
+  float s = smoothstep(0.5, 0.0, d); s *= s;
+  if (vA * s < 0.004) discard;
+  gl_FragColor = vec4(min(vec3(1.0), vC * (1.2 + 0.8 * s)) * s * vA, s * vA);
+}`;
+
+// Inhalte, die der Mond nie verdecken darf (Text, Knöpfe, Bedienelemente, Karte)
+const CONTENT = [
+  'h1', 'h2', 'h3', 'p', 'button', 'label', 'input', 'select', 'textarea', 'summary', 'li', 'svg', '.flourish',
+  '.playbar', '#dots', '#step-card', '.stage-text > *', '#controls', '#end-controls', '#round-list', '[role="status"]',
+].join(',');
+
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+export class FxLayer {
+  constructor({ quality = 'voll', reduced = false, speed = 1 } = {}) {
+    this.quality = QUALITIES.includes(quality) ? quality : 'voll';
+    this.reduced = reduced;
+    this.speed = speed; // < 1 = Zeitlupe zur Prüfung
+    this.T = null; // geladenes three.js
+    this.loading = null;
+    this.state = { night: 1, moon: 0, dawn: 0, fog: 0.55, tintAmt: 0, tint: PALETTE.night, disc: 1, hide: 0, swap: 0, // ruhiger Ausgangshimmel
+      phase: 1, rain: 0, mist: 0, gloom: 0, shift: 0, dark: 0 };
+    this.living = null; // letzter Zustand aus living.js (gilt auch, wenn die Szene erst später entsteht)
+    this.livingKey = '';
+    this.arc = null; // Mondbahn der aktuellen Runde
+    this.sceneTime = 0; // Uhr der Szene (bei reduzierter Bewegung langsamer)
+    this.moon = null; // aktuelle Mondstelle in CSS-Pixeln { x, y, r, disc } (auch für Tests: window.__fx.moon)
+    this.tweens = [];
+    this.clock = 0;
+    this.last = 0;
+    this.raf = 0;
+    this.cursor = 0;
+    this.alive = 0; // Zeitpunkt, bis zu dem Partikel sichtbar sind
+    this.failed = false;
+    this.scale = 1; // sinkt automatisch, wenn das Gerät die Bilder nicht schafft
+    this.slow = 0; // gleitender Schnitt der Bildzeit (ms)
+    this.frames = 0;
+    this.onVisible = () => (document.hidden ? this.stop() : this.kick());
+  }
+
+  get enabled() {
+    return this.quality !== 'aus' && !this.failed;
+  }
+
+  async setQuality(q) {
+    if (!QUALITIES.includes(q) || q === this.quality) return;
+    this.quality = q;
+    if (q === 'aus') return this.dispose();
+    if (this.renderer) { this.dispose(); await this.ensure(); }
+  }
+
+  // three.js erst laden, wenn Effekte wirklich gebraucht werden (Start eines Spiels)
+  async ensure() {
+    if (!this.enabled) return false;
+    if (this.renderer) return true;
+    this.loading ??= import('../vendor/three-fx.min.js').then((T) => (this.T = T)).catch(() => null);
+    const T = await this.loading;
+    this.loading = null;
+    if (!T || !this.enabled || this.renderer) return !!this.renderer;
+    try {
+      this.build(T);
+    } catch {
+      this.failed = true; // kein WebGL: still ohne Effekte weiter
+      this.dispose();
+      return false;
+    }
+    return true;
+  }
+
+  build(T) {
+    const canvas = document.createElement('canvas');
+    canvas.id = 'fx';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.prepend(canvas);
+    document.body.classList.add('fx');
+    this.canvas = canvas;
+    const renderer = new T.WebGLRenderer({ canvas, alpha: false, antialias: false, powerPreference: 'low-power' });
+    renderer.setClearColor(0x0b1020, 1);
+    this.renderer = renderer;
+    this.scene = new T.Scene();
+    this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    // Szene: derselbe Shader wie das Titelbild im Spielmodus
+    this.skyMat = new T.ShaderMaterial({
+      vertexShader: SCENE_VERT, fragmentShader: sceneFrag(true), depthTest: false, depthWrite: false,
+      uniforms: {
+        uRes: { value: new T.Vector2(1, 1) }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
+        uMoon: { value: new T.Vector3(0.3, 0.8, 0.04) }, uZoom: { value: new Float32Array([1, 1, 1, 1]) }, uPar: { value: new Float32Array(4) },
+        uTime: { value: 0 }, uFog: { value: 1 }, uFade: { value: 0 }, uHalf: { value: 0.5 },
+        uScale: { value: 0.5 }, uNight: { value: 1 }, uDawn: { value: 0 }, uSunX: { value: 0.4 }, uMoonA: { value: 0 }, uMoonSet: { value: 0 },
+        uDisc: { value: 1 }, uPhase: { value: 1 }, uMist: { value: 0 }, uRain: { value: 0 }, uRainLines: { value: 1 }, uGloom: { value: 0 },
+        uShift: { value: 0 }, uDark: { value: 0 }, uTintAmt: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
+      },
+    });
+    this.sky = new T.Mesh(new T.PlaneGeometry(2, 2), this.skyMat);
+    this.sky.frustumCulled = false;
+    this.scene.add(this.sky);
+    { // Glühwürmchen beim Dorf, nur nachts und ohne Regen
+      const { pos, aux } = fireflyData(FIREFLIES[this.quality] ?? 8);
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      g.setAttribute('aux', new T.BufferAttribute(aux, 3));
+      this.flyMat = new T.ShaderMaterial({
+        vertexShader: FLY_VERT, fragmentShader: FLY_FRAG, transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 }, uDpr: { value: 1 }, uHalf: { value: 0.5 }, uDensity: { value: 1 }, uFade: { value: 1 }, uZoomN: { value: 1 }, uZoomV: { value: 1 },
+          uPar: { value: 0 }, uScale: { value: 0.5 }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
+        },
+      });
+      this.flies = new T.Points(g, this.flyMat);
+      this.flies.frustumCulled = false;
+      this.flies.renderOrder = 1;
+      this.scene.add(this.flies);
+    }
+    // gespeicherter lebendiger Zustand gilt sofort (Neuladen, Effekte eingeschaltet): kein Überblenden
+    if (this.living) {
+      Object.assign(this.state, livingTargets(this.living, this));
+      this.arc = this.living.moonArc;
+    }
+    { // bei „Bewegung reduzieren“ sanfter: halb so viele Partikel, langsamer Drift, aber Himmel wie immer
+      const n = Math.round(CAPACITY[this.quality] * (this.reduced ? 0.5 : 1));
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute('vel', new T.BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute('meta', new T.BufferAttribute(new Float32Array(n * 4).fill(-999), 4)); // Start, Dauer, Größe, Wirbel
+      g.setAttribute('tint', new T.BufferAttribute(new Float32Array(n * 3), 3));
+      this.partMat = new T.ShaderMaterial({
+        vertexShader: PART_VERT, fragmentShader: PART_FRAG, transparent: true, depthTest: false, depthWrite: false,
+        blending: T.AdditiveBlending,
+        uniforms: { uTime: { value: 0 }, uDpr: { value: 1 }, uRes: { value: new T.Vector2(1, 1) } },
+      });
+      this.points = new T.Points(g, this.partMat);
+      this.points.frustumCulled = false;
+      this.points.renderOrder = 2;
+      this.scene.add(this.points);
+    }
+    this.resize = () => this.size();
+    window.addEventListener('resize', this.resize);
+    this.watchLayout();
+    window.__fx = this; // für Tests: aktuelle Mondstelle unter window.__fx.moon
+    document.addEventListener('visibilitychange', this.onVisible);
+    this.size();
+  }
+
+  size() {
+    if (!this.renderer) return;
+    const w = innerWidth, h = innerHeight;
+    const dpr = Math.max(0.5, Math.min(devicePixelRatio || 1, DPR[this.quality] ?? 1) * this.scale);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false);
+    const u = this.skyMat.uniforms, f = this.flyMat.uniforms;
+    u.uRes.value.set(w * dpr, h * dpr);
+    u.uHalf.value = f.uHalf.value = w / h / 2;
+    u.uScale.value = f.uScale.value = gameScale(w, h);
+    f.uDpr.value = dpr;
+    f.uDensity.value = fireflyDensity(w, h);
+    if (this.partMat) {
+      this.partMat.uniforms.uRes.value.set(w, h);
+      this.partMat.uniforms.uDpr.value = dpr;
+    }
+    this.placeMoon();
+    this.draw(); // sofort neu zeichnen, kein leeres Bild nach dem Drehen
+    this.kick();
+  }
+
+  // Rechtecke aller sichtbaren Inhalte (Text, Knöpfe, Karte) im aktiven Bildschirm.
+  // Nur bei Größenänderung, Schrittwechsel und Dialog auf/zu gelesen, nie pro Bild.
+  obstacles() {
+    const w = innerWidth, h = innerHeight;
+    const scope = document.querySelector('.screen.active') ?? document.body;
+    const out = [];
+    for (const el of scope.querySelectorAll(CONTENT)) {
+      if (el.closest('#horizon')) continue;
+      const b = el.getBoundingClientRect();
+      if (b.width < 1 || b.height < 1 || b.right < 0 || b.bottom < 0 || b.left > w || b.top > h) continue;
+      out.push(b);
+    }
+    return out;
+  }
+
+  // Freie Stelle für den Mond suchen: Kandidaten im oberen Teil gegen die Rechtecke der Inhalte prüfen.
+  // Gibt es keine, bleibt nur der Schein am oberen Rand (ohne Mondscheibe).
+  placeMoon() {
+    if (!this.skyMat) return;
+    const w = innerWidth, h = innerHeight;
+    const r = Math.max(14, Math.min(60, Math.min(w, h) * 0.045));
+    const gap = Math.max(10, r * 0.5); // Abstand der Scheibe zu jedem Inhalt
+    const rects = this.obstacles();
+    const clear = (x, y, rad) => rects.every((b) => {
+      const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
+      return dx * dx + dy * dy > rad * rad;
+    });
+    const fits = (x, y) => x - r >= gap && x + r <= w - gap && y - r >= gap && y <= h * 0.55 && clear(x, y, r + gap);
+    let pick = null;
+    const cur = this.moon;
+    const arc = this.arc ?? 0.35;
+    if (cur?.disc && Math.abs(cur.r - r) < 1 && this.placedArc === arc && fits(cur.x, cur.y)) pick = [cur.x, cur.y]; // nicht unnötig umziehen
+    else {
+      // möglichst nah an der Stelle der Mondbahn für diese Runde (living.js), sonst die nächste freie
+      const t = arcTarget(arc);
+      const step = Math.max(12, r * 0.6);
+      let best = Infinity;
+      for (let y = r + gap; y <= h * 0.55; y += step) {
+        for (let x = r + gap; x <= w - r - gap; x += step) {
+          const score = Math.abs(y / h - t.y) + Math.abs(x / w - t.x) * 0.6;
+          if (score < best && fits(x, y)) { best = score; pick = [x, y]; }
+        }
+      }
+    }
+    this.placedArc = arc;
+    const big = Math.max(30, r * 1.4);
+    const next = pick ? { x: pick[0], y: pick[1], r, disc: true } : { x: w * 0.72, y: -big * 1.1, r: big, disc: false };
+    this.setMoon(next);
+    // Sonne: über dem Horizont dort aufgehen lassen, wo unten am wenigsten Inhalt liegt
+    const sx = [0.86, 0.14, 0.5, 0.7, 0.3].find((f) => [0.72, 0.6].every((fy) => clear(f * w, fy * h, 1)));
+    this.skyMat.uniforms.uSunX.value = ((sx ?? 0.86) - 0.5) * (w / h); // Szenenkoordinaten: x ab Bildmitte in Bildhöhen
+  }
+
+  // Platzieren erst, wenn die Oberfläche fertig aufgebaut ist (vor dem nächsten Bild, einmal je Bild)
+  schedulePlace() {
+    if (this.placing || !this.skyMat) return;
+    this.placing = requestAnimationFrame(() => { this.placing = 0; this.placeMoon(); });
+  }
+
+  // Mond an die neue Stelle setzen; ist er gerade zu sehen, kurz aus- und an der neuen Stelle wieder einblenden
+  setMoon(next) {
+    const cur = this.moon;
+    const same = cur && cur.disc === next.disc && Math.hypot(cur.x - next.x, cur.y - next.y) < 2 && Math.abs(cur.r - next.r) < 1;
+    if (same) return;
+    const shown = cur && this.state.moon > 0.05 && this.state.hide < 0.5;
+    const commit = () => {
+      this.moon = next;
+      const u = this.skyMat?.uniforms;
+      if (!u) return;
+      const H = innerHeight;
+      u.uMoon.value.set((next.x - innerWidth / 2) / H, (H - next.y) / H, next.r / H); // Szenenkoordinaten
+      this.state.disc = next.disc ? 1 : 0;
+      if (this.canvas) this.canvas.dataset.moon = `${Math.round(next.x)},${Math.round(next.y)},${Math.round(next.r)},${next.disc ? 'disc' : 'glow'}`;
+    };
+    if (!shown) { this.tweens = this.tweens.filter((t) => t.key !== 'swap'); this.state.swap = 0; commit(); return; }
+    this.moon = next; // Ziel gilt sofort (für Tests und erneutes Platzieren), gezeichnet wird nach dem Ausblenden
+    this.tween('swap', 1, 0.25, 0, () => { commit(); this.tween('swap', 0, 0.4); });
+    this.kick();
+  }
+
+  // Dialoge und Bildschirmwechsel beobachten: offener Dialog blendet den Mond aus, danach neu platzieren
+  watchLayout() {
+    const onDialog = () => {
+      const open = !!document.querySelector('dialog[open]');
+      if (!open) this.schedulePlace();
+      this.tween('hide', open ? 1 : 0, this.reduced ? 0.15 : 0.35);
+      this.kick();
+    };
+    this.observer = new MutationObserver((list) => {
+      if (list.some((m) => m.target.tagName === 'DIALOG')) onDialog();
+      else if (list.some((m) => m.target.classList?.contains('screen'))) this.schedulePlace();
+    });
+    this.observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    for (const el of document.querySelectorAll('.screen')) this.observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    // Inhalt wächst oder schrumpft ohne Schrittwechsel (Stumm-Hinweis, Abhaken, Formular): Karte rückt, Mond prüft neu
+    if (typeof ResizeObserver === 'function') {
+      this.sizes = new ResizeObserver(() => this.schedulePlace());
+      for (const el of document.querySelectorAll('.screen, .stage-text, .playbar, #step-card, #controls, #end-controls, #round-list')) this.sizes.observe(el);
+    }
+    this.state.hide = document.querySelector('dialog[open]') ? 1 : 0;
+    this.state.swap = 0;
+  }
+
+  // --- Ereignisse --------------------------------------------------------
+  // rect: Bildschirm-Rechteck der Schrittkarte (für Funken); optional.
+  async handle(events, rect) {
+    if (!events.length) { if (this.renderer) this.schedulePlace(); return; } // Schrittwechsel: Inhalt kann sich verschoben haben
+    if (!(await this.ensure())) return;
+    this.placeMoon(); // sofort, damit der Mond gleich an der richtigen Stelle aufgeht
+    this.schedulePlace(); // und nach dem Aufbau der Oberfläche noch einmal prüfen
+    for (const e of events) {
+      if (e.type === 'night') this.toNight(e.instant);
+      else if (e.type === 'day') this.toDay(e.instant);
+      else if (e.type === 'reveal') this.burst(rect, PALETTE[document.body.classList.contains('day') ? 'day' : 'night'], 26, TIMING.reveal);
+      else if (e.type === 'event-card') { this.ring(rect, PALETTE.event, 40); this.tintTo(PALETTE.event, 0.45, 1.2); }
+      else if (e.type === 'victory') this.victory(e.winner, rect);
+    }
+    this.kick();
+  }
+
+  dur(secs) {
+    return secs;
+  }
+
+  tween(key, to, secs, delay = 0, done = null) {
+    this.tweens = this.tweens.filter((t) => t.key !== key); // unterbrochene Übergänge laufen vom aktuellen Wert weiter
+    const from = this.state[key];
+    if (secs <= 0) { this.state[key] = to; done?.(); return; }
+    this.tweens.push({ key, from, to, start: this.clock + delay, secs, done });
+  }
+
+  tintTo(color, amt, secs) {
+    if (color) this.state.tint = color;
+    this.tween('tintAmt', amt, this.dur(secs));
+  }
+
+  toNight(instant) {
+    const d = instant ? 0 : this.dur(TIMING.night);
+    this.tween('night', 1, d);
+    this.tween('moon', 1, d * 0.9, instant ? 0 : d * 0.1);
+    this.tween('dawn', 0, d * 0.6);
+    this.tween('fog', 0.55, d);
+    this.tintTo(PALETTE.night, 0, d ? 1 : 0);
+  }
+
+  toDay(instant) {
+    const d = instant ? 0 : this.dur(TIMING.day);
+    this.tween('moon', 0, d * 0.55);
+    this.tween('night', 0, d * 0.7, instant ? 0 : d * 0.3);
+    this.tween('fog', 0.08, d);
+    this.tintTo(PALETTE.day, 0, d ? 1 : 0);
+    // Morgenrot schwillt an und klingt auf einen leichten Rest ab
+    if (instant) this.tween('dawn', 0.35, d);
+    else {
+      this.tween('dawn', 1, d * 0.55, d * 0.2);
+      this.tweens.push({ key: 'dawn', from: 1, to: 0.3, start: this.clock + d * 0.95, secs: d * 1.2 });
+    }
+  }
+
+  victory(winner, rect) {
+    const c = PALETTE[winner] ?? PALETTE.dorf;
+    const d = this.dur(2.4);
+    if (winner === 'dorf') { this.toDay(false); this.tintTo(c, 0.25, 2); } else {
+      this.tween('night', 1, d);
+      this.tween('moon', 1, d);
+      this.tween('dawn', 0, d);
+      this.tintTo(c, winner === 'werwoelfe' ? 0.85 : 0.6, 2.4); // Werwölfe: Blutmond
+    }
+    this.burst(rect, c, 50, 0.4, 1.6);
+    // eigenes Finale je Partei
+    if (winner === 'werwoelfe') this.embers(c, 70, 5, 1); // Glut steigt auf
+    else if (winner === 'dorf') this.embers([1, 0.86, 0.55], 50, 5, 0.6); // Sonnenstaub
+    else if (winner === 'verliebte') { this.heart(rect, c, 56, 0.9); this.embers([1, 0.7, 0.8], 30, 5, 0.5); }
+    else if (winner === 'floete') this.spiral(rect, c, 70, 0.8);
+  }
+
+  // Funken, die über Sekunden vom unteren Rand aufsteigen (Glut, Sonnenstaub, Blüten)
+  embers(color, n, secs, speed = 1) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.4));
+    const w = innerWidth, h = innerHeight;
+    for (let k = 0; k < n; k++) {
+      this.spawn(Math.random() * w, h + 10, (Math.random() - 0.5) * 30, -(60 + Math.random() * 90) * speed, -8, 3 + Math.random() * 2.5, 6 + Math.random() * 10, 0.4 + Math.random() * 0.6, color, Math.random() * secs);
+    }
+  }
+
+  // Herzlinie um die Karte (Verliebte)
+  heart(rect, color, n, delay = 0) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.5));
+    const [cx, cy, w] = this.center(rect);
+    const s = (w * 0.75) / 32;
+    for (let k = 0; k < n; k++) {
+      const t = (k / n) * Math.PI * 2;
+      const x = 16 * Math.sin(t) ** 3, y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      this.spawn(cx + x * s, cy + y * s, x * 0.8, y * 0.8 - 10, -6, 2.6 + Math.random(), 9 + Math.random() * 8, 0.2, color, delay + (k / n) * 0.8);
+    }
+  }
+
+  // Spirale aus Funken, die sich wie eine Melodie ausbreitet (Flötenspieler)
+  spiral(rect, color, n, delay = 0) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.5));
+    const [cx, cy, w] = this.center(rect);
+    for (let k = 0; k < n; k++) {
+      const a = k * 0.42, r = 20 + k * (w * 0.9) / n;
+      this.spawn(cx + Math.cos(a) * r, cy + Math.sin(a) * r, -Math.sin(a) * 50, Math.cos(a) * 50 - 25, -10, 2.4 + Math.random(), 7 + Math.random() * 9, 0.9, color, delay + k * 0.03);
+    }
+  }
+
+  // --- Partikel (fester Pool, Ringpuffer) ----------------------------------
+  spawn(x, y, vx, vy, g, life, size, swirl, color, delay) {
+    if (!this.points) return;
+    const geo = this.points.geometry;
+    const i = this.cursor;
+    this.cursor = (this.cursor + 1) % geo.attributes.meta.count;
+    const H = innerHeight;
+    geo.attributes.position.setXYZ(i, x, H - y, 0);
+    geo.attributes.vel.setXYZ(i, vx, -vy, g);
+    geo.attributes.meta.setXYZW(i, this.clock + delay, life, size, swirl);
+    geo.attributes.tint.setXYZ(i, ...color);
+    for (const k of ['position', 'vel', 'meta', 'tint']) geo.attributes[k].needsUpdate = true;
+    this.alive = Math.max(this.alive, this.clock + delay + life);
+  }
+
+  center(rect) {
+    if (rect && rect.width) return [rect.left + rect.width / 2, rect.top + rect.height / 2, rect.width, rect.height];
+    return [innerWidth / 2, innerHeight * 0.4, 200, 280];
+  }
+
+  burst(rect, color, n, delay = 0, power = 1) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.4));
+    const [cx, cy, w, h] = this.center(rect);
+    for (let k = 0; k < n; k++) {
+      // vom Kartenrand nach außen und leicht nach oben
+      const a = Math.random() * Math.PI * 2;
+      const ex = cx + Math.cos(a) * w * 0.5, ey = cy + Math.sin(a) * h * 0.5;
+      const sp = (30 + Math.random() * 70) * power;
+      this.spawn(ex, ey, Math.cos(a) * sp, Math.sin(a) * sp - 40 * power, -25, 1.2 + Math.random() * 1.2, 8 + Math.random() * 12, Math.random(), color, delay + Math.random() * 0.15);
+    }
+  }
+
+  ring(rect, color, n) {
+    if (!this.points) return;
+    n = Math.round(n * (this.quality === 'voll' ? 1 : 0.4));
+    const [cx, cy, w, h] = this.center(rect);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const rx = w * 0.55, ry = h * 0.6;
+      this.spawn(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, -Math.sin(a) * 40, Math.cos(a) * 40 - 20, 0, 2.2 + Math.random(), 7 + Math.random() * 9, 0.6, color, Math.random() * 0.4);
+    }
+  }
+
+  // --- Lebendiger Hintergrund (living.js) ---------------------------------
+  // Wird bei jedem Rendern aufgerufen: gleicher Zustand kostet nichts. Ohne Szene nur merken.
+  setLiving(l) {
+    if (!l) return;
+    const t = livingTargets(l, this);
+    const key = [t.phase, t.rain, t.mist, t.gloom.toFixed(3), t.shift.toFixed(3), t.dark, t.rainLines, l.moonArc].join('|');
+    if (key === this.livingKey) return;
+    this.livingKey = key;
+    this.living = l;
+    if (!this.renderer) return; // build() übernimmt ihn sofort
+    for (const k of Object.keys(LIVING_SECS)) if (Math.abs(this.state[k] - t[k]) > 1e-4) this.tween(k, t[k], LIVING_SECS[k]);
+    this.state.rainLines = t.rainLines;
+    if (l.moonArc !== this.arc) {
+      // neue Runde: der Mond zieht weiter (meist ist er da gerade untergegangen; sonst kurz aus- und wieder einblenden)
+      this.arc = l.moonArc;
+      this.schedulePlace();
+    }
+    this.kick();
+  }
+
+  // --- Schleife: läuft, solange die Szene sichtbar ist, mit gedeckelter Bildrate ---
+  kick() {
+    if (!this.renderer || this.raf || document.hidden) return;
+    this.last = performance.now();
+    this.lastDraw = 0;
+    this.raf = requestAnimationFrame((t) => this.frame(t));
+  }
+
+  // Langsames Gerät: Auflösung der Szene schrittweise senken (nur Optik, nie die Spiellogik)
+  adapt(ms) {
+    if (ms > 250) return; // Pause, kein Messwert
+    const fps = GAME_FPS[this.quality] ?? 20;
+    this.slow = this.frames ? this.slow * 0.92 + ms * 0.08 : ms;
+    if (++this.frames < 40 || this.slow < (1000 / fps) * 1.5 || this.scale <= 0.5) return;
+    this.scale = Math.max(0.5, this.scale * 0.8);
+    this.frames = 0;
+    this.size();
+  }
+
+  stop() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  frame(now) {
+    this.raf = 0;
+    if (!this.renderer || document.hidden) return;
+    if (document.body.classList.contains('scene')) {
+      // Titelbild läuft (eigene Szene, #fx ausgeblendet): nicht zeichnen, nur gelegentlich nachsehen
+      clearTimeout(this.paused);
+      this.paused = setTimeout(() => { this.paused = 0; this.kick(); }, 500);
+      return;
+    }
+    this.raf = requestAnimationFrame((t) => this.frame(t));
+    // Funken laufen flüssig, sonst gedeckelt („voll“ 30, „sparsam“ 20 Bilder pro Sekunde)
+    const sparks = this.clock < this.alive;
+    const gap = sparks ? 0 : 1000 / (GAME_FPS[this.quality] ?? 20) - 3;
+    if (this.lastDraw && now - this.lastDraw < gap) return;
+    const real = now - this.last;
+    const dt = Math.min(0.1, real / 1000) * this.speed;
+    this.last = now;
+    this.lastDraw = now;
+    if (!sparks) this.adapt(real);
+    this.clock += dt;
+    this.sceneTime += dt * (this.reduced ? 0.25 : 1);
+    const finished = [];
+    this.tweens = this.tweens.filter((t) => {
+      const k = (this.clock - t.start) / t.secs;
+      if (k < 0) return true;
+      this.state[t.key] = t.from + (t.to - t.from) * ease(Math.min(1, k));
+      if (k >= 1) finished.push(t);
+      return k < 1;
+    });
+    for (const t of finished) t.done?.();
+    this.draw();
+  }
+
+  draw() {
+    if (!this.renderer) return;
+    this.apply();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  apply() {
+    const u = this.skyMat.uniforms;
+    const s = this.state;
+    u.uNight.value = s.night;
+    u.uMoonSet.value = s.moon;
+    u.uMoonA.value = s.moon * s.moon * (1 - Math.max(s.hide, s.swap)); // quadratisch: beim Auf- und Untergehen schon blass, bevor er Inhalte kreuzt; aus bei offenem Dialog oder Umzug
+    u.uDisc.value = s.disc;
+    u.uDawn.value = s.dawn;
+    u.uFog.value = 0.45 + s.fog + 0.7 * s.gloom; // Grundnebel, nachts dichter, mit jedem Toten dichter
+    u.uTintAmt.value = s.tintAmt;
+    u.uTint.value.set(...s.tint);
+    u.uPhase.value = s.phase;
+    u.uRain.value = s.rain;
+    u.uMist.value = s.mist;
+    u.uRainLines.value = s.rainLines ?? 1;
+    u.uGloom.value = s.gloom;
+    u.uShift.value = s.shift;
+    u.uDark.value = s.dark;
+    u.uTime.value = this.sceneTime;
+    const f = this.flyMat.uniforms;
+    f.uTime.value = this.sceneTime;
+    f.uFade.value = 1 - s.night * (1 - s.rain) * (1 - 0.6 * s.mist); // Glühwürmchen nur in trockenen Nächten
+    if (this.partMat) this.partMat.uniforms.uTime.value = this.clock;
+  }
+
+  // Alles freigeben (Qualität „aus“, kein WebGL, Seite verlassen)
+  dispose() {
+    this.stop();
+    clearTimeout(this.paused);
+    this.paused = 0;
+    this.tweens = [];
+    if (this.resize) window.removeEventListener('resize', this.resize);
+    this.observer?.disconnect();
+    this.sizes?.disconnect();
+    this.sizes = null;
+    cancelAnimationFrame(this.placing);
+    this.placing = 0;
+    this.observer = null;
+    this.moon = null;
+    if (window.__fx === this) delete window.__fx;
+    document.removeEventListener('visibilitychange', this.onVisible);
+    this.sky?.geometry.dispose();
+    this.skyMat?.dispose();
+    this.flies?.geometry.dispose();
+    this.flyMat?.dispose();
+    this.points?.geometry.dispose();
+    this.partMat?.dispose();
+    this.renderer?.dispose();
+    this.renderer?.forceContextLoss?.();
+    this.canvas?.remove();
+    document.body.classList.remove('fx');
+    this.renderer = this.scene = this.sky = this.skyMat = this.flies = this.flyMat = this.points = this.partMat = this.canvas = null;
+  }
+}

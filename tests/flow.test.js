@@ -44,25 +44,34 @@ test('Standard-Modus ignoriert Neumond-Rollen', () => {
 
 test('Tag 1 Standard', () => {
   assert.deepEqual(day({ mode: 'standard', roles: all('standard'), round: 1, dead: [] }),
-    ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'jaeger']);
+    ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'sonderfaelle']);
 });
 
-test('Neumond: Ereignis erst ab Tag 2, Hauptmann nur Tag 1', () => {
+test('Neumond: Ereignis erst ab Tag 2, Bürgermeister nur Tag 1', () => {
   assert.deepEqual(day({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] }),
-    ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'jaeger', 'suendenbock', 'dorfdepp', 'alter']);
+    ['morgen', 'opfer', 'hauptmann', 'abstimmung', 'sonderfaelle']);
   assert.deepEqual(day({ mode: 'neumond', roles: all('neumond'), round: 2, dead: [] }),
-    ['morgen', 'opfer', 'ereignis', 'abstimmung', 'jaeger', 'suendenbock', 'dorfdepp', 'alter']);
+    ['morgen', 'opfer', 'ereignis', 'abstimmung', 'sonderfaelle']);
 });
 
-test('Jäger, Sündenbock, Dorfdepp, Alter sind optional, Rest nicht', () => {
+test('Sonderfälle: ein optionaler Schritt mit Jäger, Sündenbock, Dorfdepp, Alter', () => {
   const steps = buildRound({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] });
-  const optional = steps.filter((s) => s.optional).map((s) => s.id);
-  assert.deepEqual(optional, ['jaeger', 'suendenbock', 'dorfdepp', 'alter']);
+  const optional = steps.filter((s) => s.optional);
+  assert.deepEqual(optional.map((s) => s.id), ['sonderfaelle']);
+  assert.deepEqual(optional[0].cases.map((c) => c.id), ['jaeger', 'suendenbock', 'dorfdepp', 'alter']);
 });
 
-test('Jeder Schritt hat label, icon und sound', () => {
+test('Sonderfälle: tote Rollen fallen weg, ohne lebende Fälle kein Schritt', () => {
+  const s = buildRound({ mode: 'neumond', roles: all('neumond'), round: 2, dead: ['jaeger', 'alter'] }).find((x) => x.optional);
+  assert.deepEqual(s.cases.map((c) => c.id), ['suendenbock', 'dorfdepp']);
+  assert.ok(!buildRound({ mode: 'standard', roles: ['seherin'], round: 1, dead: [] }).some((x) => x.optional));
+});
+
+test('Jeder Schritt hat label, Figur, Hinweis und sound (Sonderfälle: je Fall)', () => {
   for (const s of buildRound({ mode: 'neumond', roles: all('neumond'), round: 2, dead: [] })) {
-    assert.ok(s.label && s.icon && s.sound, s.id);
+    assert.ok(s.label && s.art && s.cue, s.id);
+    if (s.optional) for (const c of s.cases) assert.ok(c.sound && c.label && c.hint, c.id);
+    else assert.ok(s.sound, s.id);
   }
 });
 
@@ -73,7 +82,57 @@ test('Sieger: Flötenspieler nur im Neumond-Modus', () => {
 
 test('SOUND_NAMES enthält alle Schritt-, Sieg- und Atmo-Sounds, ohne Duplikate', () => {
   const steps = buildRound({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] });
-  for (const s of steps) assert.ok(SOUND_NAMES.includes(s.sound), s.sound);
+  for (const s of steps) for (const n of (s.optional ? s.cases.map((c) => c.sound) : [s.sound]).flat()) assert.ok(SOUND_NAMES.includes(n), n);
   for (const n of ['ereignis', 'sieg-dorf', 'sieg-werwoelfe', 'atmo-nacht', 'atmo-tag']) assert.ok(SOUND_NAMES.includes(n), n);
   assert.equal(new Set(SOUND_NAMES).size, SOUND_NAMES.length);
+});
+
+// Belegt in der Neumond-Anleitung (docs/regeln.md)
+test('Regeln Neumond: Tipps und Hinweise nach Anleitung', () => {
+  const r2 = buildRound({ mode: 'neumond', roles: all('neumond'), round: 2, dead: [] });
+  const get = (id) => r2.find((s) => s.id === id);
+  assert.match(get('heiler').cue, /nicht zweimal hintereinander/); // S. 27
+  assert.match(get('ereignis').cue, /zuletzt ausgeschiedene Spieler/); // S. 21
+  const cases = Object.fromEntries(get('sonderfaelle').cases.map((c) => [c.id, c.hint]));
+  assert.match(cases.dorfdepp, /keine neue Abstimmung/); // S. 24
+  assert.match(cases.alter, /Dorf, Hexe oder Jäger/); // S. 25
+  assert.match(cases.suendenbock, /wer morgen abstimmen darf/); // S. 26
+});
+
+test('Regeln Neumond: Ereignis an jedem Morgen außer dem ersten, direkt nach dem Opfer', () => {
+  for (const round of [1, 2, 3]) {
+    const ids = buildRound({ mode: 'neumond', roles: all('neumond'), round, dead: [] }).map((s) => s.id);
+    assert.equal(ids.includes('ereignis'), round >= 2, `Runde ${round}`);
+    if (round >= 2) assert.equal(ids[ids.indexOf('opfer') + 1], 'ereignis');
+  }
+});
+
+// Belegt im Basisspiel-Heft (docs/regeln.md)
+test('Regeln Basisspiel: Hinweise und Jäger am Morgen', () => {
+  const r = (mode, roles, dead = []) => buildRound({ mode, roles, round: 1, dead });
+  const get = (list, id) => list.find((s) => s.id === id);
+  const std = r('standard', all('standard'));
+  assert.match(get(std, 'dieb').cue, /muss er tauschen/); // S. 9
+  assert.match(get(std, 'hexe').cue, /je ein Trank pro Spiel/); // S. 7
+  assert.match(get(std, 'werwolf').cue, /Mädchen/); // S. 8
+  assert.match(get(std, 'opfer').cue, /Verliebter/); // S. 6, 15
+  assert.match(get(std, 'opfer').cue, /Nachfolger/); // S. 8, 15
+  assert.deepEqual(get(std, 'opfer').cases.map((c) => c.id), ['jaeger']); // S. 5, 15
+  assert.match(get(std, 'abstimmung').cue, /Bürgermeisters entscheidet/); // S. 17
+  const ohne = r('standard', ['werwolf', 'seherin']);
+  assert.doesNotMatch(get(ohne, 'werwolf').cue, /Mädchen/);
+  assert.deepEqual(get(ohne, 'opfer').cases, []);
+  assert.match(get(ohne, 'abstimmung').cue, /Neu abstimmen/);
+  assert.match(get(r('neumond', all('neumond')), 'abstimmung').cue, /Sündenbock stirbt/); // Neumond S. 26
+  assert.deepEqual(get(r('standard', all('standard'), ['jaeger']), 'opfer').cases, [], 'toter Jäger schießt nicht');
+});
+
+test('Hausregel: tote Rollen werden weiter aufgerufen und markiert', () => {
+  const cfg = { mode: 'neumond', roles: all('neumond'), round: 2, dead: ['seherin', 'jaeger'] };
+  assert.ok(!buildRound(cfg).some((s) => s.id === 'seherin'));
+  const steps = buildRound({ ...cfg, callDead: true });
+  assert.equal(steps.find((x) => x.id === 'seherin').dead, true);
+  assert.equal(steps.find((x) => x.id === 'werwolf').dead, false);
+  // ein toter Jäger schießt trotzdem nicht
+  assert.ok(!steps.some((x) => x.cases.some((c) => c.id === 'jaeger')));
 });

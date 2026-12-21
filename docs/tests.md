@@ -1,0 +1,27 @@
+# Tests (Phase 7)
+
+| Befehl | Was |
+|---|---|
+| `npm test` | Unit-Tests: Regeln, Ablauf, Spieler, Audio, Effekt-Ereignisse, PWA, Sounds |
+| `npm run e2e` | Browser: Smoke-Test + Spielverläufe (Server auf :8080 nötig, `npm run serve`) |
+
+## Spielverläufe (`tests/e2e/journeys.cjs`)
+
+| Test | Prüft |
+|---|---|
+| A Standard | Alle Basisrollen, 4 Runden, Dieb/Amor nur Nacht 1, tote Seherin wird übersprungen, Sieg, *Zurück ins Spiel*, zweiter Sieg |
+| B Neumond | Alle 13 Rollen, 3 Runden, **nach jedem Schritt neu geladen**: Spielstand und Schritt unverändert; Ereignis ab Tag 2, genau 2 Ereignisse; Sieg Flötenspieler |
+| B2 Ereignis jeden 2. | Ereignis nur an Tag 2 und 4 |
+| C Zurück/Nochmal | 5× zurück, 5× Nochmal + Weiter: Spielstand identisch, kein doppeltes Ereignis |
+| D Fehlende Sounds | Alle Sound-Dateien blockiert: Spiel und Probehören laufen ohne Fehler |
+| E Bewegung reduzieren | Effekte „voll“ + System-Einstellung: ganzes Spiel ohne Fehler |
+| F Effekte ≠ Logik | Gleiche Eingaben mit Effekten aus und voll → identischer Spielstand |
+| G Schnelles Tippen | 15 Tipps ohne Pause während Übergängen → gleiche Position wie langsam |
+| H Offline | Service Worker aktiv, offline neu laden, weiterspielen, Effekte laden aus dem Cache |
+| I Leistung | CPU ÷4 mit Software-Grafik: Bildrate je Stufe, Zeit von Tipp bis neuem Schritt |
+
+## Bekannte Grenzen
+
+- Leistung wird im Container mit **Software-Grafik** gemessen; die Werte schwanken stark und sind schlechter als auf echten Handys mit Grafikchip. Die Reaktion auf *Weiter* bleibt in allen Stufen unter ~60 ms.
+- Effekte senken ihre Auflösung automatisch, wenn Übergänge dauerhaft unter ~25 Bildern/s laufen (nur Optik).
+- Echte Lautsprecher, Bluetooth-Verzögerung und Safari auf iPhone sind hier nicht prüfbar → einmal am eigenen Gerät testen.

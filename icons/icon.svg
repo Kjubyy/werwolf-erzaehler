@@ -1,8 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-  <rect width="512" height="512" fill="#0b0d17"/>
-  <circle cx="256" cy="256" r="170" fill="#c9a227"/>
-  <circle cx="330" cy="200" r="150" fill="#0b0d17"/>
-  <circle cx="120" cy="110" r="6" fill="#e8e6f0"/>
-  <circle cx="420" cy="400" r="5" fill="#e8e6f0"/>
-  <circle cx="400" cy="90" r="4" fill="#e8e6f0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Werwolf-Erzähler · App-Icon „Wolf vor Mond“ (eigene Zeichnung, Scherenschnitt-Stil) -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0.6" stop-color="#e2b45a" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#e2b45a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#0b1020"/>
+  <circle cx="256" cy="236" r="236" fill="url(#glow)"/>
+  <circle cx="256" cy="236" r="180" fill="#e2b45a"/>
+  <g fill="#0b1020">
+    <!-- wolf -->
+    <path d="
+      M 180 90
+      C 176 76 186 64 198 66
+      L 254 108
+      L 264 110
+      L 282 84
+      L 286 104
+      L 304 92
+      L 292 144
+      C 298 154 302 164 304 174
+      C 308 192 314 208 322 224
+      C 334 248 350 272 362 300
+      C 366 310 370 320 372 330
+      C 384 318 398 304 404 284
+      C 418 300 420 330 404 352
+      C 396 364 386 372 376 376
+      L 372 404
+      L 300 404
+      C 298 392 292 382 282 378
+      C 272 374 262 378 257 386
+      C 255 392 254 398 254 404
+      L 202 404
+      C 204 394 210 388 220 386
+      C 224 346 224 300 216 264
+      C 212 246 204 232 200 220
+      L 212 210
+      L 198 200
+      L 212 192
+      L 200 182
+      L 214 174
+      L 204 164
+      L 216 156
+      C 210 144 204 134 200 126
+      L 198 116
+      L 230 140
+      L 184 98
+      Z"/>
+    <!-- rock / hill -->
+    <path d="M 0 456 C 80 424 160 404 240 400 C 330 396 430 412 512 440 L 512 512 L 0 512 Z"/>
+    <!-- firs -->
+    <path d="M 124 304 L 148 348 L 137 348 L 162 392 L 149 392 L 176 440 L 72 440 L 99 392 L 86 392 L 111 348 L 100 348 Z"/>
+    <path d="M 176 352 L 192 382 L 185 382 L 202 412 L 150 412 L 167 382 L 160 382 Z"/>
+  </g>
+  <g fill="#e2b45a">
+    <path d="M 78 92 L 84 106 L 98 112 L 84 118 L 78 132 L 72 118 L 58 112 L 72 106 Z"/>
+    <path d="M 446 70 L 450 80 L 460 84 L 450 88 L 446 98 L 442 88 L 432 84 L 442 80 Z"/>
+  </g>
 </svg>

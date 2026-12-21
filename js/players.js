@@ -1,0 +1,188 @@
+// Optionale Spielerverwaltung: Namen, Rollen, lebendig/tot, Sonderaktionen und ein automatischer Verlauf.
+// Rein und unveränderlich wie game.js. Der Erzähler entscheidet; die App schlägt Folgen nur vor.
+//
+// game.players: [{ id, name, role, dead }]          role: Rollen-ID, 'dorf' (Dorfbewohner) oder null
+// game.track:   { heal, poison, protect, mayor, lovers, charmed }
+//               heal/poison: Runde des Einsatzes oder null; protect: { [runde]: spielerId }
+// game.log:     [{ n, round, phase, text, before }] – before erlaubt das Rückgängigmachen
+import { currentStep, setDead } from './game.js';
+import { rolesForMode } from './roles.js';
+
+export const VILLAGER = 'dorf';
+const TITLE_ROLES = new Set(['hauptmann']); // Bürgermeister ist ein Titel, keine Rollenkarte
+const MAX_NAME = 24;
+const MAX_PLAYERS = 40;
+
+export const emptyTrack = () => ({ heal: null, poison: null, protect: {}, mayor: null, lovers: [], charmed: [] });
+
+export function withPlayerFields(g) {
+  return {
+    ...g,
+    players: Array.isArray(g.players) ? g.players : [],
+    track: { ...emptyTrack(), ...(g.track && typeof g.track === 'object' ? g.track : {}) },
+    log: Array.isArray(g.log) ? g.log : [],
+  };
+}
+
+export const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+
+// Rollen, die man einem Spieler zuordnen kann: gewählte Rollenkarten plus Dorfbewohner.
+export function assignableRoles(g) {
+  const names = new Map(rolesForMode(g.mode).map((r) => [r.id, r.name]));
+  return [
+    { id: VILLAGER, name: 'Dorfbewohner' },
+    ...g.roles.filter((id) => !TITLE_ROLES.has(id) && names.has(id)).map((id) => ({ id, name: names.get(id) })),
+  ];
+}
+
+export const player = (g, id) => g.players?.find((p) => p.id === id) ?? null;
+export const alivePlayers = (g) => (g.players ?? []).filter((p) => !p.dead);
+
+function label(g) {
+  const s = g.ended ? null : currentStep(g);
+  return `${s?.phase === 'day' ? 'Tag' : 'Nacht'} ${g.round}`;
+}
+
+function nameOf(g, id) {
+  const p = player(g, id);
+  if (!p) return '?';
+  const role = p.role && p.role !== VILLAGER ? assignableRoles(g).find((r) => r.id === p.role)?.name : null;
+  return role ? `${p.name} (${role})` : p.name;
+}
+
+// Jede Änderung über act(): schreibt einen Verlaufs-Eintrag mit dem Zustand davor.
+function act(g, text, change) {
+  const base = withPlayerFields(g);
+  const before = { players: base.players, track: base.track, dead: base.dead };
+  const changed = change(base);
+  if (changed === base) return g;
+  const n = (base.log.at(-1)?.n ?? 0) + 1;
+  // after.dead: damit „Rückgängig“ nur die Rollen zurücksetzt, die DIESER Eintrag geändert hat
+  return { ...changed, log: [...base.log, { n, round: g.round, phase: label(g), text, before, after: { dead: changed.dead } }] };
+}
+
+// Rollen-Tod aus den Spielern ableiten: Eine Rolle ist tot, wenn alle Spieler mit ihr tot sind.
+// Nur Rollen, deren Spieler sich gerade geändert haben (alte und neue Rolle des Spielers): von Hand im Menü
+// gesetzte Tode anderer Rollen bleiben unangetastet (z. B. alle Fähigkeiten weg, weil der Alte starb).
+function syncRoles(g, changedId, oldRole) {
+  let out = g;
+  const affected = new Set([oldRole, g.players.find((p) => p.id === changedId)?.role]);
+  for (const id of g.roles) {
+    if (!affected.has(id)) continue;
+    const holders = g.players.filter((p) => p.role === id);
+    if (!holders.length) continue;
+    const allDead = holders.every((p) => p.dead);
+    if (allDead !== out.dead.includes(id)) out = setDead(out, id, allDead);
+  }
+  return out;
+}
+
+// --- Spielerliste -------------------------------------------------------
+export function setPlayers(g, names) {
+  const seen = new Set();
+  const list = names.map(cleanName).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, MAX_PLAYERS);
+  return { ...withPlayerFields(g), players: list.map((name, i) => ({ id: `p${i + 1}`, name, role: null, dead: false })) };
+}
+
+export function addPlayer(g, name) {
+  const base = withPlayerFields(g);
+  const n = cleanName(name);
+  if (!n || base.players.length >= MAX_PLAYERS || base.players.some((p) => p.name.toLowerCase() === n.toLowerCase())) return g;
+  const id = `p${Math.max(0, ...base.players.map((p) => Number(p.id.slice(1)) || 0)) + 1}`;
+  return act(base, `${n} kommt dazu`, (x) => ({ ...x, players: [...x.players, { id, name: n, role: null, dead: false }] }));
+}
+
+export function setRole(g, id, role) {
+  const p = player(g, id);
+  const ok = role === null || assignableRoles(g).some((r) => r.id === role);
+  if (!p || !ok || p.role === role) return g;
+  const roleName = role ? assignableRoles(g).find((r) => r.id === role).name : 'keine Rolle';
+  return act(g, `${p.name} ist ${roleName}`, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, role } : q)) }, id, p.role));
+}
+
+export function setPlayerDead(g, id, dead) {
+  const p = player(g, id);
+  if (!p || p.dead === dead) return g;
+  const text = dead ? `${nameOf(g, id)} ist tot` : `${nameOf(g, id)} lebt wieder`;
+  return act(g, text, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, dead } : q)) }, id, p.role));
+}
+
+// --- Sonderaktionen -----------------------------------------------------
+export function usePotion(g, kind, used) {
+  if (kind !== 'heal' && kind !== 'poison') return g;
+  const t = withPlayerFields(g).track;
+  if (!!t[kind] === used) return g;
+  const name = kind === 'heal' ? 'Heiltrank' : 'Gifttrank';
+  return act(g, used ? `Hexe: ${name} benutzt` : `Hexe: ${name} wieder verfügbar`, (x) => ({ ...x, track: { ...x.track, [kind]: used ? g.round : null } }));
+}
+
+// Heiler: nicht zweimal hintereinander dieselbe Person (Neumond S. 27)
+export const lastProtected = (g) => withPlayerFields(g).track.protect[g.round - 1] ?? null;
+export function protect(g, id) {
+  const t = withPlayerFields(g).track;
+  const p = player(g, id);
+  if (!p || p.dead || lastProtected(g) === id || t.protect[g.round] === id) return g;
+  return act(g, `Heiler schützt ${p.name}`, (x) => ({ ...x, track: { ...x.track, protect: { ...x.track.protect, [g.round]: id } } }));
+}
+
+export function setMayor(g, id) {
+  const p = id ? player(g, id) : null;
+  const t = withPlayerFields(g).track;
+  if ((id && (!p || p.dead)) || t.mayor === id) return g;
+  return act(g, p ? `Bürgermeister: ${p.name}` : 'Kein Bürgermeister', (x) => ({ ...x, track: { ...x.track, mayor: id } }));
+}
+
+export function toggleLover(g, id) {
+  const p = player(g, id);
+  const lovers = withPlayerFields(g).track.lovers;
+  if (!p) return g;
+  const on = lovers.includes(id);
+  if (!on && lovers.length >= 2) return g;
+  const next = on ? lovers.filter((x) => x !== id) : [...lovers, id];
+  return act(g, on ? `${p.name} nicht mehr verliebt` : `${p.name} ist verliebt`, (x) => ({ ...x, track: { ...x.track, lovers: next } }));
+}
+
+export function toggleCharmed(g, id) {
+  const p = player(g, id);
+  const charmed = withPlayerFields(g).track.charmed;
+  if (!p) return g;
+  const on = charmed.includes(id);
+  const next = on ? charmed.filter((x) => x !== id) : [...charmed, id];
+  return act(g, on ? `${p.name} nicht mehr verzaubert` : `${p.name} ist verzaubert`, (x) => ({ ...x, track: { ...x.track, charmed: next } }));
+}
+
+// --- Folgen als Vorschlag (die App markiert nichts von selbst) ----------
+// Verliebte: Stirbt einer, stirbt der andere mit (Basisspiel S. 6).
+export function grievingLover(g) {
+  const [a, b] = withPlayerFields(g).track.lovers;
+  if (!a || !b) return null;
+  const pa = player(g, a), pb = player(g, b);
+  if (pa?.dead && pb && !pb.dead) return pb;
+  if (pb?.dead && pa && !pa.dead) return pa;
+  return null;
+}
+
+// Bürgermeister tot: Nachfolger ernennen (Basisspiel S. 8).
+export function mayorDead(g) {
+  const m = withPlayerFields(g).track.mayor;
+  return m && player(g, m)?.dead ? player(g, m) : null;
+}
+
+// --- Rückgängig ---------------------------------------------------------
+export function undo(g) {
+  const base = withPlayerFields(g);
+  const last = base.log.at(-1);
+  if (!last) return g;
+  let out = { ...base, players: last.before.players, track: last.before.track, log: base.log.slice(0, -1) };
+  // Nur Rollen zurücksetzen, die dieser Eintrag geändert hat (vorher ≠ nachher); einzeln über setDead,
+  // damit der aktuelle Schritt erhalten bleibt. Spätere Häkchen im Menü bleiben stehen.
+  const after = last.after?.dead ?? base.dead;
+  for (const id of new Set([...after, ...last.before.dead])) {
+    const was = last.before.dead.includes(id);
+    if (was === after.includes(id)) continue;
+    if (was !== out.dead.includes(id)) out = setDead(out, id, was);
+  }
+  return out;
+}
+
+export const history = (g) => [...withPlayerFields(g).log].reverse();
