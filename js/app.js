@@ -107,7 +107,10 @@ function releaseAwake() {
 document.addEventListener('pointerdown', () => audio.resume(), { passive: true });
 document.addEventListener('visibilitychange', () => {
   // Pausen (App im Hintergrund) zählen nicht zur Spielzeit
-  if (game && !game.ended && game.chronicle) {
+  // (nur, solange der Spielstand noch gespeichert ist: ein woanders verworfenes Spiel nicht wieder anlegen)
+  let stored = false;
+  try { stored = !!localStorage.getItem(KEY); } catch { /* gesperrt */ }
+  if (game && !game.ended && game.chronicle && stored) {
     game = { ...game, chronicle: (document.hidden ? leaveApp : returnApp)(game.chronicle, Date.now()) };
     saveGame();
   }

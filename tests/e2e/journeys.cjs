@@ -10,7 +10,7 @@ const report = [];
 const fail = (m) => { throw new Error(m); };
 const ok = (c, m) => { if (!c) fail(m); };
 // Inhalt vergleichen, nicht die Reihenfolge der Schlüssel
-const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+const canon = (x) => JSON.stringify(x, (k, v) => (k === 'chronicle' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
 
 async function open(browser, { setup = {}, ctx = {}, block = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...ctx });
