@@ -66,8 +66,19 @@ const WINNERS = [
 ];
 
 // Schritte mit mehreren Sound-Varianten (eine wird zufällig gewählt).
+// Wiederkehrende Schritte haben 2–3 Fassungen, damit Runde 4 nicht klingt wie Runde 1 (nie zweimal dieselbe hintereinander).
 export const VARIANTS = {
   jaeger: ['jaeger', 'jaeger-2'], // Gewehrschuss oder Bogen
+  nacht: ['nacht', 'nacht-2', 'nacht-3'], // Wind und Wolf · Gewitter und Fledermäuse · Grillen und Rudel
+  morgen: ['morgen', 'morgen-2', 'morgen-3'], // Hahn · Rotkehlchen und Dorfglocken · Hühnerhof
+  werwolf: ['werwolf', 'werwolf-2', 'werwolf-3'], // Heulen · Herzschlag und Rudel · Knurren im Kreis
+  seherin: ['seherin', 'seherin-2'],
+  hexe: ['hexe', 'hexe-2'],
+  heiler: ['heiler', 'heiler-2'],
+  opfer: ['opfer', 'opfer-2'],
+  abstimmung: ['abstimmung', 'abstimmung-2'],
+  floetenspieler: ['floetenspieler', 'floetenspieler-2'],
+  verzauberte: ['verzauberte', 'verzauberte-2'],
 };
 
 // Spannungs-Betten: leise Schleifen, die während eines Schritts über der Atmo liegen.
@@ -77,17 +88,20 @@ export const BEDS = {
 };
 
 // Zufällige Einzel-Ereignisse je Phase, damit die Atmo nicht nach Schleife klingt.
+// Doppelte Einträge wiegen schwerer: Eulen bleiben das häufigste Nacht-Geräusch.
 export const AMBIENT_EVENTS = {
-  // Nacht: Eulen kommen am häufigsten (6 von 14), dazu Knacken und Rascheln im Unterholz
   night: ['ev-eule-1', 'ev-eule-2', 'ev-eule-nah-1', 'ev-eule-nah-2', 'ev-eule-fern-1', 'ev-eule-fern-2',
-    'ev-unterholz-1', 'ev-unterholz-2', 'ev-unterholz-3', 'ev-fuchs', 'ev-wolf-fern', 'ev-hund-fern', 'ev-wind', 'ev-donner'],
-  day: ['ev-kraehe', 'ev-huhn', 'ev-kuh', 'ev-pferd', 'ev-hahn-fern', 'ev-hund-fern'],
+    'ev-eule-nah-1', 'ev-eule-nah-2', 'ev-eule-fern-1',
+    'ev-unterholz-1', 'ev-unterholz-2', 'ev-unterholz-3', 'ev-fuchs', 'ev-wolf-fern', 'ev-rudel-fern', 'ev-hund-fern',
+    'ev-wind', 'ev-donner', 'ev-donner-2', 'ev-fledermaus', 'ev-reh', 'ev-frosch'],
+  day: ['ev-kraehe', 'ev-huhn', 'ev-kuh', 'ev-pferd', 'ev-hahn-fern', 'ev-hund-fern',
+    'ev-rotkehlchen', 'ev-amsel-warn', 'ev-taube', 'ev-ziege', 'ev-schaf', 'ev-katze', 'ev-bussard'],
 };
 
 // Dauer-Schichten je Phase: Haupt-Atmo plus Natur-Schichten (level relativ, swell = träge Wind-Wellen).
 export const AMBIENT_LAYERS = {
   night: { atmo: 'atmo-nacht', layers: [{ name: 'atmo-grillen', level: 1.4 }, { name: 'atmo-baeume', level: 1, swell: true }] },
-  day: { atmo: 'atmo-tag', layers: [{ name: 'atmo-baeume', level: 0.45, swell: true }] },
+  day: { atmo: 'atmo-tag', layers: [{ name: 'atmo-baeume', level: 0.45, swell: true }, { name: 'atmo-bach', level: 0.9 }] },
 };
 
 export const soundFor = (id) => VARIANTS[id] ?? id;

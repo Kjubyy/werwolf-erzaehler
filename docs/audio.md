@@ -48,3 +48,19 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 | **Tag-Ereignisse** | wie bisher, alle 9–26 s |
 
 Festgelegt in `js/flow.js` (`AMBIENT_LAYERS`, `AMBIENT_EVENTS`), Klang-Steuerung in `js/audio.js`, Mischung in `tools/mix-sounds.py` (`natur`, `natur_events`).
+
+## Vielfalt (Sound-Audit 2)
+
+**Befund vorher:** Lautstärke passte, aber jede Runde klang gleich. Nacht, Morgen, Werwölfe, Seherin, Hexe, Heiler, Opfer und Abstimmung hatten je genau einen Sound und kamen jede Runde wieder. Am Tag gab es nur 6 Umgebungs-Ereignisse und eine Vogel-Schleife.
+
+| Bereich | Vorher | Jetzt |
+|---|---|---|
+| Wiederkehrende Schritte | 1 Fassung je Schritt (nur Jäger 2) | Nacht, Morgen, Werwölfe je 3 · Seherin, Hexe, Heiler, Opfer, Abstimmung, Flötenspieler, Verzauberte je 2 |
+| Auswahl | – | zufällig, nie zweimal dieselbe hintereinander (`audio.pick`) |
+| Ereignisse Nacht | 14 | 19 verschiedene (Fledermäuse, Reh, Rudel fern, zweites Gewitter, Frösche); Eulen durch doppelte Einträge weiter am häufigsten |
+| Ereignisse Tag | 6 | 13 (Rotkehlchen, Amsel-Warnruf, Taube, Ziege, Schaf, Katze, Bussard) |
+| Tag-Schichten | Vögel + Bäume | dazu ein leiser Bach am Dorfrand (`atmo-bach`) |
+
+Jede neue Fassung behält das Erkennungsmerkmal der Rolle (Wolf heult, Hexe lacht, Seherin bleibt leise bei −20 LUFS), nutzt aber andere Aufnahmen, Tonarten und Abläufe. Alle Fassungen liegen bei −17 LUFS (±0,5) wie die bisherigen. Rezepte: `vielfalt_*` in `tools/mix-sounds.py`.
+
+**Noch offen:** Spannung, die mit den Runden steigt (z. B. dichteres Bett, wenn nur noch wenige leben); eigener Klang je Ereigniskarten-Art.

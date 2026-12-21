@@ -681,7 +681,196 @@ def sieg():
     m.render('sieg-floete', fout=2.5, lufs=-16.5, br='112k')
 
 
-ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events, alter, heiler, floetenspieler, verzauberte, dorfdepp, ereignis, natur, natur_events, sieg]
+
+# ---------- Vielfalt (Sound-Audit 2): zweite und dritte Fassung der wiederkehrenden Schritte ----------
+# Jede Fassung behält die Erkennungsmerkmale der Rolle, klingt aber anders (andere Aufnahme, Tonart, Abfolge).
+# src-*.mp3 sind die bisherigen Fassungen aus sounds/ (CC0), als Rohmaterial wiederverwendet.
+
+def vielfalt_nacht():
+    # Nacht 2: Böe, Fledermäuse, fernes Gewitter, tiefes Pad in d-Moll
+    m = Mix(9)
+    m.add(load('eerie_wind.ogg', 21, 30, -6), 0)
+    m.add(pad([note(38), note(41), note(45)], 8.6, 600), 0.2, -12)
+    m.add(distant(load('thunderFar-568969-1.ogg', 0, 6), 1500, 0.4), 1.2, -8, 0.4)
+    for t, f, p in [(4.6, 'bat-wing-546823-0.ogg', -0.5), (4.9, 'bat-chirp-455593-0.ogg', -0.3), (5.3, 'bat-wing-546823-1.ogg', 0.2), (5.5, 'bat-chirp-455593-2.ogg', 0.4)]:
+        m.add(reverb(load(f), 1.2, 0.3), t, -12, p)
+    m.add(distant(load('owl-558396-0.ogg'), 2400, 0.5), 6.8, -9, 0.6)
+    m.render('nacht-2', fout=1.8)
+    # Nacht 3: Grillen und Frösche setzen ein, Rudel fern, Eule nah
+    m = Mix(9)
+    m.add(fade(load('night-320227-1.ogg', 0, 9, -10), 2.5, 2.0), 0)
+    m.add(pad([note(36), note(43), note(48)], 8.6, 500, trem=0.4), 0.1, -12)
+    m.add(distant(load('pack-158780-2.ogg'), 1800, 0.6), 1.8, -10, -0.6)
+    m.add(reverb(load('owl-450214-1.ogg'), 1.6, 0.3), 5.6, -6, 0.5)
+    m.add(reverb(load('owl-450214-0.ogg'), 1.6, 0.3), 6.9, -8, 0.5)
+    m.render('nacht-3', fout=1.8)
+
+
+def vielfalt_morgen():
+    # Morgen 2: Rotkehlchen, ferner Hahn, Dorfglocken, G-Dur-Pad
+    m = Mix(8)
+    for t, f, p in [(0.2, 'songbird-570198-0.ogg', -0.4), (0.9, 'songbird-570198-1.ogg', 0.5), (2.0, 'songbird-165527-0.ogg', -0.2), (3.6, 'songbird-570198-0.ogg', 0.3), (5.2, 'songbird-570198-1.ogg', -0.5)]:
+        m.add(reverb(load(f), 1.0, 0.2), t, -10, p)
+    m.add(pad([note(55), note(59), note(62), note(67)], 7.5, 1600), 0.4, -14)
+    for i, t in enumerate([1.4, 2.6, 3.8]):
+        m.add(distant(bell(note([67, 64, 60][i]), 2.4), 3000, 0.55), t, -10, 0.6)
+    m.add(distant(load('src-morgen.mp3', 0.3, 2.6), 2600, 0.5), 4.6, -9, -0.6)
+    m.render('morgen-2', fout=1.8)
+    # Morgen 3: Hühner im Hof, Taube, Hahn nah, warmer Akkord
+    m = Mix(8)
+    m.add(pad([note(53), note(57), note(60), note(65)], 7.6, 1800), 0.2, -14)
+    m.add(reverb(load('src-morgen.mp3', 0.2, 2.8), 1.2, 0.2), 0.6, -4, 0.2)
+    for t, f, p, g in [(3.1, 'hen-233097-0.ogg', -0.5, -9), (3.6, 'hen-724216-0.ogg', 0.4, -10), (4.4, 'pigeon-517683-0.ogg', 0.6, -12), (5.0, 'songbird-165527-1.ogg', -0.3, -12), (5.7, 'hen-233097-0.ogg', 0.2, -12)]:
+        m.add(reverb(load(f), 0.9, 0.18), t, g, p)
+    m.render('morgen-3', fout=1.8)
+
+
+def vielfalt_werwolf():
+    # Werwölfe 2: Herzschlag-Pauke, Rudel antwortet zuerst, dann ein nahes Heulen
+    m = Mix(10)
+    m.add(load('2022-04-23 Occult Blood - Spooky Times.wav', 0, 10, -6), 0)
+    for i in range(6):
+        t = 0.3 + i * 0.86
+        m.add(drum(48, 0.6), t, -8 - i * 0.5)
+        m.add(drum(46, 0.5), t + 0.24, -12 - i * 0.5)
+    m.add(distant(load('pack-158780-0.ogg'), 3000, 0.45), 1.6, -6, -0.5)
+    m.add(load('Growl 2.wav', rate=0.74), 3.8, -8, 0.3)
+    m.add(reverb(load('howl-500646-3.ogg', 0.1, 6.0), 2.4, 0.3), 4.4, -3, 0.1)
+    m.render('werwolf-2', fout=2.0, lufs=-15)
+    # Werwölfe 3: Knurren rund um den Tisch, tiefes Dröhnen, zwei Heuler im Wechsel
+    m = Mix(10)
+    m.add(pad([note(29), note(36), note(41)], 9.6, 260), 0, -5)
+    m.add(load('2023-05-10 Depleted - Spooky Pad.wav', gain=-8, rate=0.9), 0)
+    m.add(load('Growl.wav', rate=0.7), 0.3, -6, 0.6)
+    m.add(load('Growl.wav', rate=0.86), 1.2, -9, -0.6)
+    m.add(reverb(load('howl-500646-1.ogg', 0.2, 5.0), 2.2, 0.3), 2.3, -4, -0.4)
+    m.add(distant(load('howl-500646-0.ogg', 0.5, 5.5), 2600, 0.5), 5.2, -8, 0.5)
+    m.render('werwolf-3', fout=2.0, lufs=-15)
+
+
+def vielfalt_seherin():
+    # Seherin 2: Kristall-Arpeggio in fis-Moll, Hauchstimme rückwärts, leises Uhr-Ticken
+    m = Mix(6.5)
+    m.add(pad([note(42), note(49), note(54)], 6.3, 800, trem=0.5), 0, -10)
+    m.add(reverse(load('2022-10-26 Fire in the Mist - Vocal Mist.wav')), 0.3, -13)
+    for i, n in enumerate([78, 81, 85, 90, 85]):
+        m.add(glass(note(n), 2.4), 0.8 + i * 0.55, -16, -0.6 + i * 0.3)
+    for i in range(8):
+        m.add(tick(0.06, 3200), 2.6 + i * 0.42, -30, 0.5)
+    m.buf = reverb(m.buf, 3.2, 0.42)[: len(m.buf)]
+    m.render('seherin-2', fout=1.5, lufs=-20)
+
+
+def vielfalt_hexe():
+    # Hexe 2: Feuer unter dem Kessel, Blubbern, Glitzern, Lachen
+    m = Mix(7)
+    m.add(load('fire-pot-451287-0.ogg', 3, 10, -8), 0)
+    m.add(load('loop_bubbles_02.ogg', 2, 8.8, -9, rate=0.85), 0.2)
+    m.add(pad([note(40), note(47), note(52)], 6.5, 500, trem=0.6), 0, -14)
+    m.add(reverse(fade(load('fairy-dust-shimmer.wav', 0, 2.5, -10), 0.01, 0.5)), 1.0, 0, -0.3)
+    m.add(reverb(load('src-hexe.mp3', 2.6, 5.4), 1.8, 0.3), 3.2, -2, 0.3)
+    m.render('hexe-2', fout=1.2)
+
+
+def vielfalt_heiler():
+    # Heiler 2: Harfe in D-Dur aufwärts, Glas, weicher Akkord
+    m = Mix(6)
+    m.add(pad([note(50), note(54), note(57), note(62)], 5.8, 1300), 0, -11)
+    for i, n in enumerate([62, 66, 69, 74, 78, 81]):
+        m.add(pluck(note(n), 2.6, 0.4, 0.998), 0.3 + i * 0.22, -8 - i * 0.4, -0.6 + i * 0.24)
+    for i, n in enumerate([74, 78, 81]):
+        m.add(glass(note(n + 12), 2.8), 2.2 + i * 0.4, -18, 0.3 - i * 0.3)
+    m.buf = reverb(m.buf, 2.8, 0.35)[: len(m.buf)]
+    m.render('heiler-2', fout=1.8, lufs=-16.5)
+
+
+def vielfalt_opfer():
+    # Opfer 2: Wind, Nebelkrähe, eine tiefe Glocke, Moll-Akkord
+    m = Mix(10)
+    m.add(fade(load('eerie_wind.ogg', 2, 12, -12), 1.5, 2.5), 0)
+    m.add(pad([note(36), note(43), note(51)], 9.5, 500), 0.3, -11)
+    m.add(distant(load('crow-741366-0.ogg'), 3500, 0.35), 0.3, -8, 0.5)
+    m.add(load('src-opfer.mp3', 0.9, 7.5, -3, rate=0.89), 1.2, -2)
+    m.add(distant(load('crow-536732-0.ogg'), 3000, 0.5), 6.8, -14, -0.6)
+    m.render('opfer-2', fout=2.5)
+
+
+def vielfalt_abstimmung():
+    # Abstimmung 2: anderes Gemurmel, zwei Hammerschläge, Glocke
+    m = Mix(7)
+    crowd = load('tavern-376456-0.ogg', 3, 9.5, -6)
+    m.add(crowd * np.clip(np.arange(len(crowd)) / (SR * 2.0), 0, 1)[:, None], 0)
+    m.add(load('tavern-267496-0.ogg', 8, 14.5, -11), 0)
+    for i, t in enumerate([4.9, 5.6]):
+        m.add(reverb(load(f'impactWood_heavy_00{i + 3}.ogg'), 1.0, 0.2), t, -1)
+    m.add(reverb(bell(note(69), 1.6), 1.6, 0.3), 6.1, -12)
+    m.render('abstimmung-2', fout=0.8)
+
+
+def vielfalt_floete():
+    # Flötenspieler 2: Melodie in e-dorisch, Schellen-Tamburin, Bordun
+    m = Mix(7)
+    m.add(pad([note(40), note(47)], 6.8, 420, trem=1.1), 0, -12)
+    mel = [(64, 0.4), (66, 0.4), (67, 0.4), (69, 0.8), (67, 0.4), (66, 0.4), (64, 1.0), (71, 0.4), (69, 0.4), (67, 0.4), (66, 0.4), (64, 1.4)]
+    t = 0.3
+    for n, d in mel:
+        m.add(flute(note(n + 12), d * 1.05), t, -4, 0.15)
+        t += d * 0.9
+    m.buf = reverb(m.buf, 2.2, 0.32)[: len(m.buf)]
+    m.render('floetenspieler-2', fout=1.6, lufs=-16.5)
+    # Verzauberte 2: Glas-Akkorde wie ein Spieluhr-Echo
+    m = Mix(6)
+    for i, n in enumerate([76, 79, 83, 88, 83, 79]):
+        m.add(glass(note(n), 2.2), 0.4 + i * 0.35, -12, -0.5 + i * 0.2)
+    m.add(distant(flute(note(76), 1.6), 2800, 0.6), 2.8, -10, 0.3)
+    m.add(pad([note(52), note(55), note(59)], 5.6, 900, trem=0.6), 0.2, -14)
+    m.buf = reverb(m.buf, 3.0, 0.45)[: len(m.buf)]
+    m.render('verzauberte-2', fout=1.6, lufs=-16.5)
+
+
+def vielfalt_events():
+    """Mehr Umgebungs-Ereignisse: Tag (Vögel, Hof) und Nacht (Fledermäuse, Reh, Rudel, Gewitter, Frösche)."""
+    def mix(length, items, t60=1.0, wet=0.18, lpf=None):
+        m = Mix(length)
+        for name, at, gain, *rest in items:
+            a = load(name)
+            if rest and rest[0]:
+                a = lp(a, rest[0])
+            m.add(fade(a, 0.005, 0.06), at, gain)
+        b = lp(m.buf, lpf) if lpf else m.buf
+        return reverb(b, t60, wet)[: int((length + t60 * 0.6) * SR)]
+
+    day = {
+        'ev-rotkehlchen': mix(3.2, [('songbird-570198-0.ogg', 0.1, 0), ('songbird-570198-1.ogg', 1.2, -1), ('songbird-570198-0.ogg', 2.3, -3)], 1.2, 0.25, 7000),
+        'ev-amsel-warn': mix(2.4, [('songbird-165527-0.ogg', 0.1, 0), ('songbird-165527-1.ogg', 0.8, 0), ('songbird-165527-0.ogg', 1.5, -2)], 1.0, 0.25),
+        'ev-taube': mix(2.0, [('pigeon-517683-0.ogg', 0.1, 0), ('pigeon-517683-0.ogg', 0.9, -2)], 1.0, 0.2),
+        'ev-ziege': mix(2.6, [('goat-581240-0.ogg', 0.1, 0), ('goat-677220-0.ogg', 1.1, -3)], 2.0, 0.45, 3500),
+        'ev-schaf': mix(2.4, [('sheep-710300-0.ogg', 0.1, 0)], 2.0, 0.45, 3500),
+        'ev-katze': mix(1.8, [('cat-584895-0.ogg', 0.1, 0), ('cat-584895-1.ogg', 0.9, -2)], 1.2, 0.3),
+        'ev-bussard': mix(2.6, [('hawk-616926-0.ogg', 0.1, 0), ('hawk-575524-0.ogg', 1.2, -3)], 2.6, 0.55, 4000),
+    }
+    night = {
+        'ev-fledermaus': mix(2.2, [('bat-wing-546823-0.ogg', 0.1, -2), ('bat-chirp-455593-0.ogg', 0.3, -6), ('bat-chirp-455593-1.ogg', 0.6, -6), ('bat-wing-546823-1.ogg', 0.9, -3), ('bat-chirp-455593-2.ogg', 1.2, -7)], 0.8, 0.2),
+        'ev-reh': mix(3.0, [('deer-351113-0.ogg', 0.1, 0), ('deer-351113-2.ogg', 1.4, -2)], 2.4, 0.55, 2800),
+        'ev-rudel-fern': mix(5.0, [('pack-158780-2.ogg', 0.1, 0)], 3.0, 0.65, 1600),
+        'ev-donner-2': mix(5.0, [('thunderFar-574386-0.ogg', 0.1, 0)], 2.0, 0.3, 2500),
+        'ev-frosch': mix(2.6, [('frog-573584-0.ogg', 0.1, 0), ('frog-573584-1.ogg', 0.8, -1), ('frog-467958-0.ogg', 1.4, -3)], 1.2, 0.3),
+    }
+    for k, a in day.items():
+        write(k, fade(a, 0.01, 0.5), lufs=-22, mono=True, br='64k', tp=-3)
+    for k, a in night.items():
+        write(k, fade(a, 0.01, 0.6), lufs=-23 if k != 'ev-donner-2' else -22, mono=True, br='64k', tp=-3)
+
+
+def vielfalt_schicht():
+    """Neue Tag-Schicht: Bach am Dorfrand (leise, nahtlose Schleife)."""
+    bach = xcat(load('river-gentle-637831-0.ogg'), load('river-gentle-180732-0.ogg'), xf=4.0)
+    write('atmo-bach', loopify(hp(lp(bach, 5000), 150), 4.0), lufs=-30, br='96k')
+
+
+VIELFALT = [vielfalt_nacht, vielfalt_morgen, vielfalt_werwolf, vielfalt_seherin, vielfalt_hexe, vielfalt_heiler, vielfalt_opfer, vielfalt_abstimmung, vielfalt_floete, vielfalt_events, vielfalt_schicht]
+
+ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events, alter, heiler, floetenspieler, verzauberte, dorfdepp, ereignis, natur, natur_events, sieg, *VIELFALT]
 
 if __name__ == '__main__':
     pick = set(sys.argv[2:])

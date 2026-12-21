@@ -1,7 +1,7 @@
 // Offline-Cache für den Werwolf-Erzähler.
 // App-Shell: stale-while-revalidate. Sounds, Schrift und vendor/: nur aus dem Cache (ändern sich nie, Version über CACHE).
 // Bei Änderungen an Dateien CACHE hochzählen.
-const CACHE = 'werwolf-v20';
+const CACHE = 'werwolf-v21';
 const SHELL = [
   './',
   'index.html',
@@ -75,6 +75,32 @@ const SOUNDS = [
   'sounds/ev-fuchs.mp3',
   'sounds/atmo-grillen.mp3',
   'sounds/atmo-baeume.mp3',
+  'sounds/nacht-2.mp3',
+  'sounds/nacht-3.mp3',
+  'sounds/morgen-2.mp3',
+  'sounds/morgen-3.mp3',
+  'sounds/werwolf-2.mp3',
+  'sounds/werwolf-3.mp3',
+  'sounds/seherin-2.mp3',
+  'sounds/hexe-2.mp3',
+  'sounds/heiler-2.mp3',
+  'sounds/opfer-2.mp3',
+  'sounds/abstimmung-2.mp3',
+  'sounds/floetenspieler-2.mp3',
+  'sounds/verzauberte-2.mp3',
+  'sounds/ev-rotkehlchen.mp3',
+  'sounds/ev-amsel-warn.mp3',
+  'sounds/ev-taube.mp3',
+  'sounds/ev-ziege.mp3',
+  'sounds/ev-schaf.mp3',
+  'sounds/ev-katze.mp3',
+  'sounds/ev-bussard.mp3',
+  'sounds/ev-fledermaus.mp3',
+  'sounds/ev-reh.mp3',
+  'sounds/ev-rudel-fern.mp3',
+  'sounds/ev-donner-2.mp3',
+  'sounds/ev-frosch.mp3',
+  'sounds/atmo-bach.mp3',
 ];
 
 self.addEventListener('install', (e) => {
