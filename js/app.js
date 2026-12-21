@@ -369,6 +369,7 @@ function goStart(openSetup = false) {
   lastKey = null;
   lastChapter = null;
   document.body.className = '';
+  applyLiving(livingState(null), fx); // Dorf nach dem Spiel wieder ruhig
   renderStart();
   show('start');
   setWizStep(openSetup ? 1 : 0, { focus: false });

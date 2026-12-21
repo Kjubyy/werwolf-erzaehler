@@ -213,7 +213,7 @@ const journeys = {
 
   async K_title(browser) {
     // mit WebGL: Szene läuft, Kamerafahrt, dann Schritt 1; Effekte aus: SVG-Dorf; Bewegung reduzieren: sofort weiter
-    const { page: p, errors } = await open(browser, { setup: { fx: 'voll', started: false } });
+    const { page: p, context: pc, errors } = await open(browser, { setup: { fx: 'voll', started: false } });
     await p.waitForFunction(() => document.body.classList.contains('scene'), null, { timeout: 8000 });
     ok(await p.isVisible('#title-canvas'), 'Titel-Szene unsichtbar');
     ok(!(await p.isVisible('#btn-quick')), 'Schnellstart ohne früheres Spiel');
@@ -224,15 +224,18 @@ const journeys = {
     ok(!(await p.evaluate(() => document.body.classList.contains('scene'))), 'Szene nach Start nicht freigegeben');
     await p.click('#btn-wiz-back');
     await p.waitForFunction(() => document.body.classList.contains('scene'), null, { timeout: 8000 });
-    const { page: q } = await open(browser, { setup: { fx: 'aus' } });
+    await pc.close(); // nur eine Szene gleichzeitig, sonst bremst die Software-Grafik die Zeitmessung
+    const { page: q, context: qc } = await open(browser, { setup: { fx: 'aus' } });
     await q.waitForTimeout(800);
     ok(!(await q.evaluate(() => document.body.classList.contains('scene'))) && (await q.isVisible('#horizon')), 'Rückfall ohne Effekte fehlt');
-    const { page: r } = await open(browser, { setup: { fx: 'voll' }, ctx: { reducedMotion: 'reduce' } });
+    await qc.close();
+    const { page: r, context: rc } = await open(browser, { setup: { fx: 'voll' }, ctx: { reducedMotion: 'reduce' } });
     await r.waitForTimeout(1500);
     const t1 = Date.now();
     await r.click('#btn-setup');
     await r.waitForSelector('#wizard:not([hidden])');
     const rt = Date.now() - t1; ok(rt < Math.max(1000, push * 0.6), `Bewegung reduzieren: Kamerafahrt nicht übersprungen (${rt} ms)`);
+    await rc.close();
     return { errors, info: `Szene an, Fahrt ${push} ms, Rückfall und reduziert ok` };
   },
 
