@@ -37,6 +37,7 @@ Umsetzung in drei Paketen, in dieser Reihenfolge. Jedes Paket ist für sich lauf
 | Schritt 3 · Spieler (optional) | Namen eintragen schaltet das Dashboard ein; „Überspringen“ lässt es aus. |
 | Schritt 4 · Klang & Los | Lautstärke und Atmosphäre mit Testton, Effekte (Aus/Sparsam/Voll), Hausregel „Tote Rollen trotzdem aufrufen“, großer Knopf „Spiel starten“. |
 | Navigation | Oben vier antippbare Punkte als Fortschritt, unten Zurück / Weiter. Alle Wahlen werden wie heute gespeichert und vorbelegt. |
+| Lesbarkeit | Hinter Titel und Knöpfen liegt ein dunkler, weicher Verlauf, damit der Text auf der bewegten Szene immer lesbar bleibt (Kontrast mindestens 4,5:1). |
 | Rückfall | Ohne WebGL oder mit Effekten „Aus“ zeigt das Titelbild das bisherige SVG-Dorf mit CSS-Nebel; alles bleibt bedienbar. „Bewegung reduzieren“: keine Kamerafahrt und keine Parallaxe, Szene ruhig. |
 
 **Technik:** Die Titelszene ist ein eigenes Modul `js/title-scene.js` mit `start(canvas)`, `enterVillage()` (liefert ein Promise) und `dispose()`. Es nutzt dasselbe `vendor/three-fx.min.js` wie `fx.js`, läuft nur auf dem Titelbild und wird beim Spielstart freigegeben. Die Silhouetten kommen aus den vorhandenen Horizont-Formen (SVG-Pfade als `ShapeGeometry`), es werden keine neuen Grafiken geladen. Höchstens 60 Glühwürmchen, adaptive Auflösung wie in `fx.js`.
@@ -47,6 +48,8 @@ Umsetzung in drei Paketen, in dieser Reihenfolge. Jedes Paket ist für sich lauf
 |---|---|
 | Design-System | 8er-Abstandsraster als CSS-Variablen (`--space-1` … `--space-6`), feste Schriftgrößen-Stufen, einheitliche Ecken und Rahmen; doppelte und überschriebene Regeln in `styles.css` zusammenführen. DESIGN.md wird mitgezogen. |
 | Mikro-Animationen | Knöpfe geben beim Drücken nach, Menü gleitet weich ein, Rollenkarten heben sich beim Auswählen, Rollen-Zähler zählt hoch; alles aus bei „Bewegung reduzieren“. |
+| Eigene Bedienelemente | Schalter statt Checkboxen (ganze Zeile antippbar, mindestens 44 px hoch), Regler mit goldener Spur und großem Griff, Menü in Gruppen mit einer einheitlichen Überschrift-Art und kleinem Symbol; „Spiel beenden“ als ruhiger Textknopf mit Rückfrage statt rotem Rahmen. Gilt für Menü, Startschritte und Dashboard. |
+| Mond-Platzierung | Der Mond der Effekt-Ebene sitzt nur in Bereichen ohne Text, Knöpfe oder offenen Dialog; ist ein Dialog offen, wird er ausgeblendet. Findet sich kein freier Platz, bleibt nur der Schein am oberen Rand. |
 | App-Icon + Ladebild | Neues Icon „Wolf vor Mond“ im Scherenschnitt-Stil (SVG, 180 px, 512 px, maskierbar) und ein Ladebild (`background_color`, `theme_color` im Manifest, iOS-Startbild). |
 
 Eine eigene Über-Seite ist nicht vorgesehen; die bestehenden Lizenzhinweise (game-icons.net CC BY 3.0, Schrift OFL, Sounds) bleiben in der Hilfe.
@@ -57,4 +60,5 @@ Eine eigene Über-Seite ist nicht vorgesehen; die bestehenden Lizenzhinweise (ga
 
 - Bestehende Unit-Tests, Smoke-Test und alle Spielabläufe (`tests/e2e/journeys.cjs`) laufen weiter; Selektoren für entfernte Knöpfe werden auf das Menü umgestellt.
 - Neu: Hausregel an/aus (Ablauf mit toten Rollen), Abhaken beim Schritt „Opfer verkünden“, Tastaturkürzel, Startablauf vier Schritte vor und zurück inklusive Neuladen, Titelbild mit und ohne WebGL, „Bewegung reduzieren“.
+- Neu für C: Tippflächen aller Bedienelemente mindestens 44 px, Mond nie unter Text oder Dialog (Prüfskript über `elementFromPoint`).
 - Sichtprüfung je Paket auf 390×844, 844×390, 1366×768 und 1920×1080.
