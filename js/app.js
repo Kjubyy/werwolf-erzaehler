@@ -13,6 +13,7 @@ import { setPlayers, withPlayerFields } from './players.js';
 import { initDashboard } from './dashboard.js';
 import { parseGame, serializeGame } from './storage.js';
 import { TitleScene } from './title-scene.js';
+import { initControls } from './controls.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
@@ -903,4 +904,5 @@ let savedStep = 0;
 // Neuladen mitten in der Einrichtung bleibt im Schritt; mit gespeichertem Spiel zuerst das Titelbild (Fortsetzen)
 if (!game) { try { savedStep = Number(sessionStorage.getItem(WIZ_KEY)) || 0; } catch { /* gesperrt */ } }
 setWizStep(Math.max(0, Math.min(4, savedStep)), { focus: false });
+initControls();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

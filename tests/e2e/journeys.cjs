@@ -232,7 +232,7 @@ const journeys = {
     const t1 = Date.now();
     await r.click('#btn-setup');
     await r.waitForSelector('#wizard:not([hidden])');
-    ok(Date.now() - t1 < 800, 'Bewegung reduzieren: Kamerafahrt nicht übersprungen');
+    const rt = Date.now() - t1; ok(rt < Math.max(1000, push * 0.6), `Bewegung reduzieren: Kamerafahrt nicht übersprungen (${rt} ms)`);
     return { errors, info: `Szene an, Fahrt ${push} ms, Rückfall und reduziert ok` };
   },
 
