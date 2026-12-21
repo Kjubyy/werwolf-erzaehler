@@ -6,7 +6,7 @@ Stand: 2026-12-21 · gemeinsam erarbeitet im Brainstorming
 
 **Unverändert:** Spielablauf, Regeln, Spielstand und Speicherformat, Sounds, Effekte im Spiel, Offline-Betrieb, Barrierefreiheit (Tastatur, Screenreader, „Bewegung reduzieren“).
 
-Umsetzung in drei Paketen, in dieser Reihenfolge. Jedes Paket ist für sich lauffähig und wird einzeln getestet und veröffentlicht.
+Umsetzung in vier Paketen, in dieser Reihenfolge. Jedes Paket ist für sich lauffähig und wird einzeln getestet und veröffentlicht.
 
 ---
 
@@ -32,6 +32,7 @@ Umsetzung in drei Paketen, in dieser Reihenfolge. Jedes Paket ist für sich lauf
 | Bildschirm | Inhalt |
 |---|---|
 | Titelbild | Vollbild-Szene „Düsterwald bei Nacht“ (Three.js): Scherenschnitt-Dorf in 3–4 Ebenen mit leichter Parallaxe bei Maus oder Handy-Neigung, ziehender Nebel, Mond mit Wolken, Glühwürmchen. Darüber Titel, Untertitel, Hauptknopf „Neues Spiel“; liegt ein Spielstand vor, ist „Fortsetzen“ der Hauptknopf und „Neues Spiel“ der zweite. Bei „Neues Spiel“ fährt die Kamera in etwa 1,2 s ins Dorf, dann erscheint Schritt 1. |
+| Schnellstart | Liegt eine gespeicherte Auswahl vor, steht auf dem Titelbild zusätzlich „Wie letztes Mal starten“ mit kurzer Zusammenfassung (z. B. „Neumond · 9 Rollen · 7 Spieler“). Startet sofort mit den gespeicherten Einstellungen, ohne die 4 Schritte. |
 | Schritt 1 · Spielart | Zwei große Karten „Basisspiel“ / „Mit Neumond“. Bei Neumond darunter „Ereigniskarte ziehen: jeden / jeden 2. / jeden 3. Morgen“. |
 | Schritt 2 · Rollen | Rollenkarten-Raster wie bisher, auf PC/TV ohne Scrollen; Zähler „8 Rollen gewählt“. |
 | Schritt 3 · Spieler (optional) | Namen eintragen schaltet das Dashboard ein; „Überspringen“ lässt es aus. |
@@ -53,6 +54,18 @@ Umsetzung in drei Paketen, in dieser Reihenfolge. Jedes Paket ist für sich lauf
 | App-Icon + Ladebild | Neues Icon „Wolf vor Mond“ im Scherenschnitt-Stil (SVG, 180 px, 512 px, maskierbar) und ein Ladebild (`background_color`, `theme_color` im Manifest, iOS-Startbild). |
 
 Eine eigene Über-Seite ist nicht vorgesehen; die bestehenden Lizenzhinweise (game-icons.net CC BY 3.0, Schrift OFL, Sounds) bleiben in der Hilfe.
+
+## Paket D · Chronik und lebendiger Hintergrund
+
+| Punkt | Inhalt |
+|---|---|
+| Zeit-Tracking | Läuft unsichtbar mit: Start und Ende jedes Schritts (Uhrzeit), Pausen über 10 Minuten (App im Hintergrund) werden herausgerechnet. Gespeichert im Spielstand, übersteht Neuladen. Keine Anzeige während des Spiels. |
+| Chronik am Spielende | Gesamtdauer, je Runde ein Balken mit Nacht- und Tag-Anteil, längste Diskussion, wer in welcher Runde starb (aus Abhaken und Dashboard), gezogene Ereigniskarten. Im Ende-Bildschirm unter dem Sieger, auch über „Menü“ einsehbar. |
+| Mondlauf | Der Mond steht in Runde 1 als Vollmond tief und wandert mit jeder Nacht ein Stück, seine Phase nimmt ab (Vollmond → Halbmond → Sichel). Im Neumond-Modus ab Runde 3 nur noch eine schmale Sichel, der Himmel dunkler. |
+| Wetter | Gelegentlich ziehen dichter Nebel oder leichter Regen auf (höchstens eine Wetterlage je Runde, sanft ein- und ausgeblendet), passend zu Donner und Wind aus den Umgebungs-Sounds. |
+| Dorf wird düsterer | Die erleuchteten Fenster im Horizont erlöschen mit jeder toten Rolle bzw. jedem toten Spieler; Nebel wird dichter, Farben eine Spur kälter. |
+| Himmel innerhalb der Phase | Leichte Verschiebung je Schritt: am Anfang der Nacht noch etwas Abendrot, in der Mitte am dunkelsten, vor dem Morgen erste Dämmerung. Sehr dezent, nie zu Lasten der Lesbarkeit. |
+| Grenzen | Alles nur Darstellung, liest den Spielstand, schreibt nichts. „Aus“ und „Bewegung reduzieren“ wie bei den übrigen Effekten; ohne WebGL nur Fenster und CSS-Farben. |
 
 ---
 
