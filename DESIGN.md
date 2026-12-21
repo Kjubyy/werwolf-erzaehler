@@ -73,9 +73,14 @@ rounded:
   l: "16px"
   pill: "999px"
 spacing:
-  xs: "8px"
-  sm: "14px"
-  md: "20px"
+  space-1: "4px"
+  space-2: "8px"
+  space-3: "12px"
+  space-4: "16px"
+  space-5: "24px"
+  space-6: "48px"
+  gutter: "20px"
+  tap: "44px"
 components:
   button-primary:
     backgroundColor: "{colors.kerzengold}"
@@ -98,12 +103,24 @@ components:
     backgroundColor: "{colors.nachtblau-flaeche}"
     textColor: "{colors.papierweiss}"
     rounded: "{rounded.s}"
-    padding: "10px"
+    padding: "{spacing.space-2} {spacing.space-3}"
   dialog:
     backgroundColor: "{colors.nachtblau-flaeche}"
     textColor: "{colors.papierweiss}"
     rounded: "{rounded.l}"
-    padding: "18px"
+    padding: "{spacing.space-4}"
+  switch:
+    backgroundColor: "{colors.kerzengold}"
+    rounded: "{rounded.pill}"
+    width: "48px"
+    height: "28px"
+  checkbox:
+    rounded: "6px"
+    size: "24px"
+  range-thumb:
+    backgroundColor: "{colors.kerzengold}"
+    rounded: "50%"
+    size: "26px"
 ---
 
 # Design System: Werwolf-Erzähler
@@ -158,8 +175,24 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Papierkorn:** feines Rauschen, Deckkraft ~0,07, nie über Inhalten.
 - **Dorf-Horizont:** Höhe 18,33vw (max. 22vh); im Querformat-Spiel ausgeblendet.
 
+## Tokens
+Alle Werte stehen als CSS-Variablen in `:root` (styles.css). Neue Regeln verwenden nur diese Stufen.
+- **Abstände** (8er-Raster mit Halbschritt): `--space-1` 4px · `--space-2` 8px · `--space-3` 12px · `--space-4` 16px · `--space-5` 24px · `--space-6` 48px. Seitenrand `--gutter` 20px. 12px nur für dichte Bedienzeilen und Lücken zwischen Knöpfen.
+- **Schriftstufen:** `--text-xs` 0,78rem (Etiketten) · `--text-s` 0,9rem (Hinweise, Zähler) · `--text-m` 1rem (Grundschrift) · `--text-l` 1,12rem (Erzähltext, Menü-Überschriften) · `--text-xl` 1,3rem (große Knöpfe, Bestätigung) · `--text-2xl` 1,75rem (Kapitel, Dialog-Titel, Weiter). Fließend: `--text-headline` (App-Titel) und `--text-display` (Kapitel-Banner).
+- **Ecken:** `--radius-s` 8px (Rollenkarten, Listen) · `--radius` 12px (Knöpfe) · `--radius-l` 16px (Dialoge, Spielkarte, Seitenleiste) · `--pill` (Schalter, Fortschritt).
+- **Rahmen:** `--border` (1px Linie) für Flächen, `--border-w-strong` (2px) für betonte Knöpfe und Auswahl; Fokusring `--focus-w` 3px in Kerzengold (TV 5px).
+- **Ziele:** `--tap` 44px Mindestgröße für alles Antippbare (geprüft von `tests/e2e/controls.cjs`).
+- **Bewegung:** `--press` 0,97 (Knopf gibt nach), `--dur-fast` 0,12s, `--dur` 0,2s.
+
+## Bedienelemente
+- **Schalter** (`label.switch`): Text links, eigene Wippe rechts (48 × 28px, an = Kerzengold mit dunklem Griff). Die ganze Zeile ist antippbar und mindestens 44px hoch; das `<input type="checkbox">` bleibt darunter, Tastatur und Vorlesen funktionieren wie gewohnt.
+- **Kästchen** (Tote Rollen, Dashboard „tot“): eigener Rahmen (24px, 2px Linie), abgehakt mit goldenem Haken.
+- **Regler:** goldene Spur bis zum Griff, Rest in gedämpfter Linie; runder Griff 26px in Kerzengold. Die Spur liest `--fill`, das `js/controls.js` aus dem Wert setzt (Firefox: `::-moz-range-progress`).
+- **Menü in Gruppen:** Schnellaktionen · Spieler (nur mit Dashboard) · Tote Rollen · Sonder-Sounds · Ereignisse (Neumond) · Einstellungen · Spiel. Jede Gruppe hat dieselbe Überschrift: Buch-Serif kursiv, kleines Symbol in Kerzengold aus dem Sprite, feine Linie bis zum Rand. Gruppen ohne Inhalt verschwinden ganz.
+- **Spiel beenden** ist ein ruhiger Textknopf; die Rückfrage kommt im eigenen Dialog. Rot (Glutrot) bleibt nur für das endgültige „Ohne Sieger abbrechen“.
+
 ## Layout
-Eine Spalte (max. 640px, ab 700px 760px), Abstände 8/14/20px.
+Eine Spalte (max. 640px, ab 700px 760px), Abstände aus dem 8er-Raster (siehe Tokens).
 - **Handy hochkant:** Kopf · Bühne · Werkzeuge (4 Spalten) · Weiter.
 - **Handy quer** (Höhe ≤ 540px): Bühne links, Steuerung rechts.
 - **Tablet** (ab 700px): Rollen und Menü in 3 Spalten.
@@ -170,7 +203,9 @@ Eine Spalte (max. 640px, ab 700px 760px), Abstände 8/14/20px.
 - **Umblättern** beim Schrittwechsel: 0,45s, leichte Drehung vom linken Rand. Bei `prefers-reduced-motion` nur Einblenden.
 - **Tag/Nacht:** 2–2,5s (Hintergrund, Sonnenaufgangs-Schein, Mond/Sonne im Horizont).
 - **Sieger:** Figur wächst 0,7s auf.
-- **Effekt-Ebene (Three.js, Phase 5):** Nacht 2,6s (abdunkeln, Mond geht an freier Stelle auf, Nebel), Tag 3,2s (Mond verblasst, Morgenrot mit Strahlen, Nebel löst sich), Funken beim Aufdecken nach 0,25s, Ring um die Ereigniskarte, Sieg je Partei (Dorf: Morgenrot in Gold, Werwölfe: Blutmond, Verliebte: Rosa, Flötenspieler: Blau). Liegt hinter allen Inhalten, blockiert nie. Stufen *Aus / Sparsam / Voll*; bei reduzierter Bewegung 0,6s Überblendung ohne Funken und ohne Drift.
+- **Mikro-Bewegungen:** Knöpfe und Karten geben beim Drücken auf 0,97 nach, aufgedeckte Rollenkarten heben sich 2px mit weichem Schatten, Schalter-Griff gleitet 0,2s, Haken wächst ein. Nur `transform`/`opacity`; bei `prefers-reduced-motion` alles sofort und ohne Nachgeben.
+- **Effekt-Ebene (Three.js, Phase 5):** Nacht 2,6s (abdunkeln, Mond geht an freier Stelle auf, Nebel), Tag 3,2s (Mond verblasst, Morgenrot mit Strahlen, Nebel löst sich), Funken beim Aufdecken nach 0,25s, Ring um die Ereigniskarte, Sieg je Partei (Dorf: Morgenrot in Gold, Werwölfe: Blutmond, Verliebte: Rosa, Flötenspieler: Blau). Liegt hinter allen Inhalten, blockiert nie.
+- **Mond-Platzierung:** Die Mondscheibe sitzt nur dort, wo kein Text, Knopf oder Bedienelement liegt (Kandidaten im oberen Teil gegen die Rechtecke der sichtbaren Inhalte, mit Abstand). Bleibt die Stelle frei, bleibt der Mond; muss er umziehen, blendet er kurz aus und an der neuen Stelle ein. Ist ein Dialog offen, ist er ausgeblendet. Ohne freien Platz bleibt nur sein Schein am oberen Rand. Geprüft wird nur bei Größenänderung, Schrittwechsel, Bildschirm- oder Inhaltsänderung und Dialog auf/zu, nie pro Bild. Stufen *Aus / Sparsam / Voll*; bei reduzierter Bewegung 0,6s Überblendung ohne Funken und ohne Drift.
 
 ## Do's and Don'ts
 - **Do** nachts alles dimmen, auch Hauptknopf und Spielende.
