@@ -24,8 +24,10 @@ const { chromium } = require('playwright');
   await page.click('#btn-start');
   expect(await text('#phase'), 'Die erste Nacht', 'Phase');
   if (!(await page.isDisabled('#btn-prev'))) throw new Error('Zurück am ersten Schritt nicht gesperrt');
-  if (await page.isHidden('#first-hint')) throw new Error('Erst-Hinweis fehlt');
-  await page.click('#btn-hint-ok');
+  if ((await page.locator('#first-hint, #dead-strip').count()) !== 0) throw new Error('Alter Hinweis/Rollenleiste noch da');
+  expect(await page.getAttribute('#btn-prev', 'aria-label'), 'Zurück', 'Zurück-Beschriftung');
+  const pb = await page.locator('#btn-prev').boundingBox();
+  if (pb.width < 44 || pb.height < 44) throw new Error('Zurück-Knopf zu klein');
   expect(await text('#step-label'), 'Nacht beginnt', 'Schritt');
   expect(await text('#up-next'), 'Als Nächstes: Dieb', 'Vorschau');
 
@@ -91,7 +93,9 @@ const { chromium } = require('playwright');
   // Spielende zurücknehmen
   await page.click('#btn-unend');
   expect(await text('#step-label'), labelBefore, 'Zurück ins Spiel');
-  if ((await page.locator('#dead-strip .dead').count()) !== 1) throw new Error('Tote Seherin nicht in der Rollenleiste');
+  await page.click('#btn-menu');
+  if (!(await page.isChecked('#dead-list input[value="seherin"]'))) throw new Error('Tote Seherin nicht im Menü abgehakt');
+  await page.click('#btn-close-x');
   // Sonderfälle: ein Schritt mit Knöpfen je Fall
   while ((await text('#step-label')) !== 'Was ist heute passiert?') await page.click('#btn-next');
   if ((await page.locator('#cases button').count()) !== 4) throw new Error('Sonderfall-Knöpfe fehlen');

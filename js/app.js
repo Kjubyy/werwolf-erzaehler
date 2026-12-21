@@ -15,7 +15,6 @@ import { parseGame, serializeGame } from './storage.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
-const HINT_KEY = 'werwolf-hint-seen';
 const $ = (id) => document.getElementById(id);
 const audio = new SoundBoard('sounds/');
 // Effekte: lesen nur abgeleitete Ereignisse, entscheiden nie über den Spielverlauf
@@ -335,22 +334,6 @@ function roleState() {
   return rolesForMode(game.mode).filter((r) => r.canDie && game.roles.includes(r.id));
 }
 
-function renderDeadStrip() {
-  const roles = roleState();
-  const strip = $('dead-strip');
-  strip.hidden = roles.length === 0 || !!game.ended;
-  const label = document.createElement('span');
-  label.className = 'strip-label sr-only'; // für Screenreader, sichtbar reicht die Leiste
-  label.textContent = 'Im Spiel';
-  const icons = roles.map((r) => {
-    return art(r.art, game.dead.includes(r.id) ? 'art role dead' : 'art role');
-  });
-  const edit = art('i-edit', 'art strip-edit');
-  strip.replaceChildren(label, ...icons, edit);
-  const dead = roles.filter((r) => game.dead.includes(r.id)).map((r) => r.name);
-  strip.setAttribute('aria-label', `Rollen im Spiel${dead.length ? `, tot: ${dead.join(', ')}` : ''}. Tote Rollen markieren`);
-}
-
 // Ablauf der Runde als Liste (nur auf breiten Bildschirmen sichtbar)
 function renderRoundList() {
   const box = $('round-list');
@@ -511,9 +494,9 @@ function render(autoplay) {
   }
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
+  if (locked) { $('btn-repeat').disabled = false; $('btn-skip').disabled = true; }
   $('mode-badge').hidden = game.mode !== 'neumond';
   renderDots();
-  renderDeadStrip();
   renderEventsBadge();
   renderRoundList();
   setThemeColor();
@@ -584,7 +567,6 @@ async function enterPlay() {
   try { await audio.unlock(); } catch { /* ohne Ton weiterspielen */ }
   show('play');
   keepAwake();
-  $('first-hint').hidden = !!localStorage.getItem(HINT_KEY);
 }
 // Nach dem Rendern den Fokus auf den Hauptknopf setzen (Tastatur, Screenreader)
 const focusMain = () => (game.ended ? $('btn-unend') : $('btn-next')).focus({ preventScroll: true });
@@ -750,13 +732,12 @@ const doRepeat = () => {
   if (step.sound) playSound(step.sound);
 };
 $('btn-next').addEventListener('click', doNext);
-$('btn-skip').addEventListener('click', () => { audio.resume(); go(next(game), false); });
 $('btn-prev').addEventListener('click', doPrev);
-$('btn-repeat').addEventListener('click', doRepeat);
+// Schnellaktionen im Menü: erst schließen, dann ausführen
+$('btn-repeat').addEventListener('click', () => { $('menu').close(); doRepeat(); });
+$('btn-skip').addEventListener('click', () => { $('menu').close(); if (game.ended || !canNext(game)) return; audio.resume(); go(next(game), false); });
 
 $('btn-menu').addEventListener('click', openMenu);
-$('btn-end-menu').addEventListener('click', openMenu);
-$('dead-strip').addEventListener('click', openMenu);
 $('events-badge').addEventListener('click', openMenu);
 $('event-title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('btn-event-done').click(); } });
 $('btn-close').addEventListener('click', () => $('menu').close());
@@ -770,14 +751,9 @@ $('btn-new').addEventListener('click', async () => {
 });
 document.querySelectorAll('[data-help]').forEach((b) => b.addEventListener('click', () => $('help').showModal()));
 document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
-$('btn-hint-ok').addEventListener('click', () => {
-  localStorage.setItem(HINT_KEY, '1');
-  $('first-hint').hidden = true;
-});
 
 // Spielende zurücknehmen; „Neues Spiel einrichten“ behält das beendete Spiel, bis wirklich neu gestartet wird
 $('btn-unend').addEventListener('click', () => { audio.resume(); go(resumeGame(game), false); focusMain(); });
-$('btn-end-repeat').addEventListener('click', doRepeat);
 $('btn-again').addEventListener('click', () => {
   // Gleiche Spielart und Rollen für die nächste Partie vorauswählen
   chosenByMode[game.mode] = new Set(game.roles);
@@ -787,10 +763,6 @@ $('btn-again').addEventListener('click', () => {
 });
 
 // Tastatur, Bluetooth-Klicker (Bild↓/Bild↑) und TV-Fernbedienung (Pfeile + OK)
-function toolButtons() {
-  const footer = game?.ended ? $('end-controls') : $('controls');
-  return [...footer.querySelectorAll('.tools button')].filter((b) => !b.disabled && b.offsetParent !== null);
-}
 document.addEventListener('keydown', (e) => {
   if (!playActive() || !game || e.altKey || e.ctrlKey || e.metaKey) return;
   if (document.querySelector('dialog[open]')) return;
@@ -799,22 +771,6 @@ document.addEventListener('keydown', (e) => {
   const k = e.key;
   if ((k === ' ' || k === 'Enter') && t.closest?.('button')) return; // fokussierter Knopf reagiert selbst
 
-  // Fernbedienung: ↓/↑ wechselt zwischen Bühne, Knopfleiste und Hauptknopf; in der Leiste wählen ←/→
-  const inTools = !!t.closest?.('.tools');
-  const mainBtn = game.ended ? $('btn-again') : $('btn-next');
-  if (inTools && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) {
-    e.preventDefault();
-    const list = toolButtons();
-    const i = list.indexOf(t);
-    if (k === 'ArrowUp') t.blur();
-    else if (k === 'ArrowDown') mainBtn.focus();
-    else if (k === 'ArrowLeft') list[Math.max(0, i - 1)]?.focus();
-    else list[Math.min(list.length - 1, i + 1)]?.focus();
-    return;
-  }
-  if (k === 'ArrowDown' && t !== mainBtn) { e.preventDefault(); toolButtons()[0]?.focus(); return; }
-  if (k === 'ArrowUp' && t === mainBtn) { e.preventDefault(); toolButtons()[0]?.focus(); return; }
-
   if (k === 'm' || k === 'M') { e.preventDefault(); openMenu(); return; }
   if (game.ended) return;
   if (k === ' ' || k === 'ArrowRight' || k === 'PageDown' || k === 'Enter') { e.preventDefault(); doNext(); }
@@ -822,9 +778,6 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'r' || k === 'R') { e.preventDefault(); doRepeat(); }
 });
 
-// Nach einem Maus-/Touch-Klick den Fokus von Werkzeugknöpfen nehmen, damit die Pfeiltasten wieder blättern.
-// Per Tastatur/Fernbedienung ausgelöste Klicks (detail = 0) behalten den Fokus.
-document.querySelectorAll('.tools button').forEach((b) => b.addEventListener('click', (e) => { if (e.detail > 0) b.blur(); }));
 
 // --- Init --------------------------------------------------------------------
 const dash = initDashboard({

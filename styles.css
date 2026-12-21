@@ -201,15 +201,6 @@ body:has(#start.active)::after {
 #dots li.done { background: color-mix(in srgb, var(--accent) 55%, var(--bg)); }
 #dots li.now { background: var(--accent); height: 8px; border-radius: var(--pill); }
 
-#dead-strip {
-  align-self: flex-start; max-width: 100%; min-height: 44px; padding: 4px 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-  font-size: 1.12rem; background: color-mix(in srgb, var(--panel) 70%, transparent); border: 1px solid var(--line); border-radius: var(--radius-s); box-shadow: none;
-}
-#dead-strip .strip-label { font-size: 0.78rem; color: var(--muted); font-family: var(--book); font-style: italic; }
-#dead-strip svg.role { width: 24px; height: 24px; }
-#dead-strip svg.strip-edit { width: 16px; height: 16px; color: var(--muted); }
-#dead-strip svg.dead { color: var(--muted); opacity: 0.35; }
-
 /* Spiel-Bildschirm genau so hoch wie das Display: Weiter bleibt immer sichtbar, nur die Bühne scrollt bei Bedarf */
 #play.active { height: 100vh; height: 100dvh; }
 #play .stage {
@@ -226,7 +217,6 @@ body:has(#start.active)::after {
 #cases button small { font-size: 0.78rem; color: var(--muted); }
 #cases button.played { border: 2px solid var(--accent); }
 #cases button.played::after { content: 'gespielt'; font-size: 0.78rem; color: var(--accent); font-variant: small-caps; letter-spacing: 0.06em; }
-body.optional #btn-repeat, body.optional #btn-skip { visibility: hidden; }
 
 #up-next, #end-recap { color: var(--muted); font-size: clamp(1rem, 2.6vmin, 1.3rem); font-family: var(--book); }
 #up-next { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
@@ -234,19 +224,20 @@ body.optional #btn-repeat, body.optional #btn-skip { visibility: hidden; }
 #end-recap { line-height: 1.5; text-wrap: pretty; }
 #end-recap small { font-size: 0.85em; }
 
-#first-hint {
-  margin: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line);
-  border-radius: var(--radius-s); color: var(--muted); font-size: 0.9rem; background: var(--panel);
+/* Paket A: Steuerung – unten nur ein runder Zurück-Knopf und Weiter, Menü oben rechts */
+#controls, #end-controls { display: flex; align-items: center; gap: 12px; }
+#controls > .primary, #end-controls > .primary { flex: 1; }
+.round-btn {
+  flex: none; width: 64px; height: 64px; min-height: 0; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; background: transparent; border: 1px solid var(--line); box-shadow: none;
 }
-
-#controls, #end-controls { display: grid; gap: 8px; }
-.tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.tools button {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  min-height: 62px; min-width: 0; padding: 6px 4px;
-}
-.tools button svg.art { width: 24px; height: 24px; color: var(--text); opacity: 0.85; }
-.tools button small { font-size: 0.78rem; color: var(--muted); text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+.round-btn svg.art { width: 26px; height: 26px; color: var(--text); opacity: 0.85; }
+.round-btn:disabled { opacity: 0.35; }
+.menu-btn { margin-left: auto; align-self: center; width: 48px; height: 48px; min-height: 0; padding: 0; display: grid; place-items: center; }
+.menu-btn svg.art { width: 26px; height: 26px; }
+#menu .quick { margin-bottom: 8px; }
+#menu .quick button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; }
+#menu .quick button svg.art { width: 22px; height: 22px; }
 #btn-next, #btn-again { min-height: 76px; min-width: 0; font-size: 1.75rem; line-height: 1.1; display: flex; align-items: center; justify-content: center; gap: 8px; }
 #btn-next svg.next { width: 26px; height: 26px; }
 
@@ -538,12 +529,7 @@ dialog .checklist label { background: var(--bg); }
   }
   #play .playbar { grid-area: bar; gap: 4px; }
   #play .stage { grid-area: stage; gap: 4px; }
-  /* Erst-Hinweis als Einblendung über dem unteren Bühnenrand statt unter der Kante */
-  #first-hint { grid-area: stage; align-self: end; z-index: 1; }
   #controls, #end-controls { grid-area: ctrl; align-self: center; }
-  .tools { grid-template-columns: repeat(2, 1fr); }
-  .tools .tool-gap { display: none; }
-  .tools button { min-height: 54px; }
   #btn-next, #btn-again { min-height: 84px; }
   #phase { font-size: 1.3rem; }
   .flourish.small { display: none; }
@@ -583,8 +569,8 @@ dialog .checklist label { background: var(--bg); }
   #play.active {
     display: grid; max-width: 1400px; gap: 12px 40px; height: 100vh; height: 100dvh;
     grid-template-columns: 1fr clamp(260px, 24vw, 420px);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "bar list" "stage list" "hint list" "ctrl list";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "bar list" "stage list" "ctrl list";
   }
   #play .playbar { grid-area: bar; }
   #play .stage { grid-area: stage; }
@@ -596,7 +582,6 @@ dialog .checklist label { background: var(--bg); }
   body.optional .stage-text { align-items: center; max-width: none; width: 100%; }
   body.gate .stage-text, body.track .stage-text { align-items: center; text-align: center; max-width: 520px; width: 100%; }
   #up-next { justify-content: flex-start; }
-  #first-hint { grid-area: hint; }
   #controls, #end-controls { grid-area: ctrl; width: 100%; max-width: 760px; justify-self: center; }
   #round-list {
     grid-area: list; display: block; overflow-y: auto; align-self: stretch; min-height: 0;
@@ -623,7 +608,7 @@ dialog .checklist label { background: var(--bg); }
     box-shadow: 0 -18px 24px -6px var(--bg); }
 }
 /* Keine automatische Silbentrennung: Namen bleiben ganz, Umbruch nur an weichen Trennstellen (Flöten-spieler) */
-.checklist .name, #cases button, .grid2 button, .seg button, .tools button small { hyphens: manual; overflow-wrap: normal; }
+.checklist .name, #cases button, .grid2 button, .seg button { hyphens: manual; overflow-wrap: normal; }
 /* Weiter: nachts gedimmt, aber mit klarem Rand; gesperrt eindeutig anders (gestrichelt, Schloss-Text) */
 body.night #btn-next:not(:disabled) { border: 2px solid #b8913f; }
 #btn-next .lock-label { display: none; font-family: var(--ui); font-size: 1.12rem; font-weight: 600; }
@@ -653,7 +638,7 @@ body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body
   #play.active {
     max-width: 1760px; gap: 14px clamp(24px, 3vw, 56px);
     grid-template-columns: clamp(220px, 17vw, 320px) minmax(0, 1fr);
-    grid-template-areas: "list bar" "list stage" "list hint" "list ctrl";
+    grid-template-areas: "list bar" "list stage" "list ctrl";
   }
   #round-list { padding: 14px 12px; }
   #round-list li { padding: 5px 8px; }
@@ -665,7 +650,7 @@ body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body
   #play .stage #cases { max-width: none; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
   body.optional #play .stage, body.gate #play .stage, body.track #play .stage { overflow-y: auto; justify-content: safe center; }
   body.optional .stage-text, body.gate .stage-text, body.track .stage-text { flex: none; max-height: none; overflow: visible; }
-  #first-hint, #controls, #end-controls { max-width: 900px; width: 100%; justify-self: center; }
+  #controls, #end-controls { max-width: 900px; width: 100%; justify-self: center; }
 }
 @media (min-width: 1600px) and (min-height: 800px) {
   #step-card { --card-h: min(100cqh, 760px); }

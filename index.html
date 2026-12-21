@@ -78,10 +78,10 @@
         <span id="count" aria-hidden="true"></span>
         <span id="mode-badge" hidden>Neumond</span>
         <button id="events-badge" class="quiet" hidden></button>
+        <button id="btn-menu" class="icon menu-btn" aria-label="Menü" aria-haspopup="dialog"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-menu"/></svg></button>
       </div>
       <div class="flourish small" aria-hidden="true"></div>
       <ol id="dots" aria-hidden="true"></ol>
-      <button id="dead-strip"></button>
     </header>
     <section class="stage">
       <div id="step-card" class="card">
@@ -127,27 +127,12 @@
     </section>
     <div id="phase-banner" aria-hidden="true"><span class="banner-text"></span></div>
     <p id="announce" class="sr-only" aria-live="polite"></p>
-    <p id="first-hint" hidden>
-      <span><b>Weiter</b> spielt den nächsten Schritt mit Sound. Im <b>Menü</b>: tote Rollen, Sonder-Sounds, Spielende.
-        <button class="quiet inline" data-help>Mehr Hilfe</button></span>
-      <button id="btn-hint-ok" class="quiet">OK</button>
-    </p>
     <footer id="controls">
-      <div class="tools">
-        <button id="btn-menu"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-menu"/></svg><small>Menü</small></button>
-        <button id="btn-prev"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-back"/></svg><small>Zurück</small></button>
-        <button id="btn-repeat"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg><small>Nochmal</small></button>
-        <button id="btn-skip"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-skip"/></svg><small>Ohne Ton</small></button>
-      </div>
+      <button id="btn-prev" class="round-btn" aria-label="Zurück"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-back"/></svg></button>
       <button id="btn-next" class="primary"><span class="next-label">Weiter</span> <svg class="art next" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg><span class="lock-label"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-lock"/></svg> Erst Karte bestätigen</span></button>
     </footer>
     <footer id="end-controls" hidden>
-      <div class="tools">
-        <button id="btn-end-menu"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-menu"/></svg><small>Menü</small></button>
-        <button id="btn-unend"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-back"/></svg><small>Zurück ins Spiel</small></button>
-        <button id="btn-end-repeat"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg><small>Nochmal</small></button>
-        <span class="tool-gap" aria-hidden="true"></span>
-      </div>
+      <button id="btn-unend" class="round-btn" aria-label="Zurück ins Spiel"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-back"/></svg></button>
       <button id="btn-again" class="primary">Neues Spiel einrichten</button>
     </footer>
     <aside id="round-list" aria-label="Ablauf dieser Runde"></aside>
@@ -201,6 +186,10 @@
     <div class="dialog-head">
       <h2 id="menu-title">Menü</h2>
       <button id="btn-close-x" class="icon" aria-label="Menü schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
+    </div>
+    <div class="quick grid2">
+      <button id="btn-repeat"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg> Nochmal abspielen</button>
+      <button id="btn-skip"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-skip"/></svg> Ohne Ton weiter</button>
     </div>
     <h3 id="players-title" hidden>Spieler</h3>
     <div id="players-summary" class="players-summary" hidden></div>
