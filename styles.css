@@ -85,7 +85,7 @@ body {
 }
 /* Effekt-Ebene (Three.js): hinter allen Inhalten, vor dem Hintergrund; der Dorf-Horizont liegt darüber */
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-body.fx #horizon .sky { display: none; } /* Mond, Sonne und Sterne zeichnet dann die Effekt-Ebene */
+body.fx #horizon { display: none; } /* das Dorf zeichnet dann die Effekt-Ebene (Düsterwald-Szene) */
 /* Papier: feines Korn über dem Hintergrund, hinter allen Inhalten */
 body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -614,8 +614,19 @@ body.optional #play .stage.enter .card-inner, body.gate #play .stage.enter .card
 }
 #horizon svg { width: 100%; height: 100%; display: block; }
 #horizon .village, #horizon .firs, #horizon .ground { fill: var(--silhouette); transition: fill 2s; }
-#horizon .hill.far { fill: color-mix(in srgb, var(--silhouette) 55%, var(--bg)); transition: fill 2s; }
-#horizon .windows { fill: var(--accent); opacity: 0.55; }
+/* Lebendiger Hintergrund ohne WebGL (living.js setzt --gloom, --dusk, --dawnish und .nebel/.regen/.neumond) */
+#horizon .windows { fill: color-mix(in srgb, var(--accent), #9fb4d8 calc(var(--gloom, 0) * 35%)); opacity: 0.55; transition: opacity 2s; }
+#horizon .windows rect { transition: opacity 3s ease-in-out; }
+#horizon .windows rect.out { opacity: 0; }
+#horizon .moon-path, #horizon .moon-cut { transition: transform 3s var(--ease-out), opacity 2s, fill 2s; }
+#horizon .moon-cut { transform: translate(12px, -8px); } /* Sichel wie bisher, bis living.js die Phase setzt */
+/* Abendrot am Anfang der Nacht, erste Dämmerung an ihrem Ende */
+#horizon .dusk { color: color-mix(in srgb, #c0583a calc(var(--dusk, 0) * 100%), #8a90bc); opacity: calc(var(--dusk, 0) * 0.16 + var(--dawnish, 0) * 0.08); transition: opacity 4s, color 4s; }
+#horizon .mist { color: color-mix(in srgb, #8d97b4, var(--bg) 40%); opacity: calc(var(--gloom, 0) * 0.22); transition: opacity 5s; }
+#horizon.nebel .mist { opacity: calc(0.4 + var(--gloom, 0) * 0.15); }
+#horizon.regen .mist { opacity: calc(0.2 + var(--gloom, 0) * 0.15); }
+#horizon.neumond .stars { opacity: 0.3; }
+#horizon .hill.far { fill: color-mix(in srgb, color-mix(in srgb, var(--silhouette) 55%, var(--bg)), #1c2a48 calc(var(--gloom, 0) * 40%)); transition: fill 2s; }
 #horizon .stars { fill: var(--text); opacity: 0.5; transition: opacity 2s; }
 #horizon .moon { fill: var(--accent); opacity: 0.85; transition: opacity 2s; }
 #horizon .moon-cut { fill: var(--bg); transition: opacity 2s, fill 2s; }

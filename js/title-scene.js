@@ -4,6 +4,7 @@
 // Läuft nur auf dem Titelbild; nach dem Spielstart dispose() aufrufen.
 // Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: keine Parallaxe, keine Kamerafahrt, alles sehr langsam.
 
+export { FOCUS };
 export const PUSH_SECS = 1.2; // Kamerafahrt ins Dorf
 const SETTINGS = {
   sparsam: { fireflies: 18, dpr: 1, fps: 30 },
@@ -69,12 +70,14 @@ export function moonPlacement(w, h) {
   return { x: half - 0.075, y: 0.905, r: 0.036 }; // Handy hochkant: klein, hoch in der Ecke
 }
 
-const VERT = /* glsl */ `
+export const SCENE_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 // Koordinaten im Shader: x ab Bildmitte, y ab unterem Rand, beides in Bildhöhen.
 // Jede Papierebene hat einen Abstand d (<0 innen), daraus Kante, Schlagschatten und Lichtkante.
+// Mit GAME (Spielmodus, siehe fx.js) liegt das Dorf klein am unteren Rand (uScale), dazu Tag und Nacht,
+// Mondphase, Wetter, erlöschende Fenster und Siegesfarbe. Ohne GAME ist es genau das Titelbild.
 const FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
@@ -82,6 +85,17 @@ uniform vec2 uRes, uPtr, uFocus;
 uniform vec3 uMoon;
 uniform vec4 uZoom, uPar;
 uniform float uTime, uFog, uFade, uHalf;
+#ifdef GAME
+uniform vec3 uTint;
+uniform float uScale, uNight, uDawn, uSunX, uMoonA, uMoonSet, uDisc, uPhase, uMist, uRain, uRainLines, uGloom, uShift, uDark, uTintAmt;
+// Farbe je Tageszeit: nachts n, am Morgen d (Scherenschnitt im Morgenrot)
+vec3 dn(vec3 n, vec3 d) { return mix(d, n, uNight); }
+// Fenster erlöschen mit der Düsternis, jedes bei seinem eigenen Schwellwert: eins nach dem anderen, weich
+float winOn(float h) { float g = uGloom * 1.1 - 0.05; return smoothstep(g - 0.04, g + 0.04, h); }
+#else
+vec3 dn(vec3 n, vec3 d) { return n; }
+float winOn(float h) { return 1.0; }
+#endif
 
 float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -175,7 +189,7 @@ vec3 villageD(vec2 p, float px) {
     vec2 w1 = win(q, vec2(0.026, 0.1), vec2(0.003, 0.0065), px);
     vec2 w2 = win(q, vec2(-0.048, 0.024), vec2(0.0034, 0.008), px);
     vec2 w3 = win(q, vec2(-0.016, 0.024), vec2(0.0034, 0.008), px);
-    wl = max(wl, w1 * 0.85); wl = max(wl, w2); wl = max(wl, w3);
+    wl = max(wl, w1 * 0.85 * winOn(0.97)); wl = max(wl, w2 * winOn(0.93)); wl = max(wl, w3 * winOn(0.95));
   }
   const float W = 0.07;
   float c0 = floor(p.x / W);
@@ -202,8 +216,8 @@ vec3 villageD(vec2 p, float px) {
     for (int k = 0; k < 3; k++) {
       float s = k == 1 ? 1.0 : -1.0;
       float y = k == 2 ? bh * 0.74 : (tall > 0.0 ? bh * 0.34 : bh * 0.5);
-      float lit = step(hash(c * 1.9 + float(k) * 7.3), k == 2 ? 0.6 * tall : 0.45);
-      if (lit > 0.0) wl = max(wl, win(h, vec2(k == 2 ? 0.0 : s * bw * 0.45, y), vec2(0.0038, 0.005), px) * (0.82 + 0.18 * sin(uTime * (0.5 + hash(c + float(k))) + c)));
+      float lit = step(hash(c * 1.9 + float(k) * 7.3), k == 2 ? 0.6 * tall : 0.45) * winOn(hash(c * 2.7 + float(k) * 3.1) * 0.9);
+      if (lit > 0.0) wl = max(wl, win(h, vec2(k == 2 ? 0.0 : s * bw * 0.45, y), vec2(0.0038, 0.005), px) * lit * (0.82 + 0.18 * sin(uTime * (0.5 + hash(c + float(k))) + c)));
     }
   }
   return vec3(d, wl);
@@ -250,52 +264,131 @@ void main() {
   float aspect = uRes.x / uRes.y;
   vec2 s = vec2((vUv.x - 0.5) * aspect, vUv.y);
   float px = 1.0 / uRes.y;
+#ifdef GAME
+  vec2 w = s / uScale; // Landschaft: klein am unteren Rand, Himmel und Mond in Bildkoordinaten
+  float pw = px / uScale;
+  float night = uNight;
+#else
+  vec2 w = s;
+  float pw = px;
+  float night = 1.0;
+#endif
 
   // Himmel: oben fast schwarzblau, zum Horizont heller; über dem Dorf ein Hauch Lampenlicht
+#ifdef GAME
+  float hy = smoothstep(0.3 * uScale, 0.95, s.y);
+  vec3 col = mix(vec3(0.085, 0.105, 0.2), vec3(0.018, 0.024, 0.052), hy);
+  vec3 daySky = mix(vec3(0.3, 0.135, 0.12), vec3(0.11, 0.05, 0.062), smoothstep(0.2 * uScale, 0.85, s.y));
+  col = mix(daySky, col, night);
+  col *= 1.0 - 0.25 * uDark; // Neumond: dunklerer Himmel
+  // Himmel innerhalb der Phase: Abendrot am Anfang, dunkelste Mitte, erste Dämmerung vor dem Morgen
+  float low = exp(-max(s.y - 0.04, 0.0) / 0.28);
+  col += vec3(0.15, 0.05, 0.03) * max(0.0, -uShift) * low * mix(0.5, 1.0, night);
+  col += vec3(0.06, 0.065, 0.11) * max(0.0, uShift) * low * night;
+  col *= 1.0 - 0.14 * (1.0 - abs(uShift)) * night;
+#else
   vec3 col = mix(vec3(0.106, 0.13, 0.245), vec3(0.022, 0.028, 0.06), smoothstep(0.22, 0.95, s.y));
-  col += vec3(0.05, 0.032, 0.014) * exp(-pow((s.y - 0.18) / 0.14, 2.0)) * exp(-abs(s.x - uFocus.x) * 1.2);
+#endif
+  col += dn(vec3(0.05, 0.032, 0.014), vec3(0.06, 0.03, 0.015)) * exp(-pow((w.y - 0.18) / 0.14, 2.0)) * exp(-abs(w.x - uFocus.x) * 1.2);
 
   // Sterne: sparsam, funkeln langsam, verschwinden zum Horizont und am Mond
+#ifdef GAME
+  vec2 sp = s;
+  float starVis = night * (1.0 - 0.85 * max(uRain, uMist)) * (1.0 + 0.4 * uDark);
+  float starLow = 0.3 * uScale + 0.1;
+#else
   vec2 sp = lay(s, 1.0 + (uZoom.x - 1.0) * 0.3, uPar.x * 0.4);
+  float starVis = 1.0;
+  float starLow = 0.38;
+#endif
   vec2 cell = floor(sp * 70.0);
   float sh = hash2(cell);
   if (sh > 0.972) {
     vec2 so = (cell + 0.2 + 0.6 * vec2(hash2(cell + 3.1), hash2(cell + 7.7))) / 70.0;
     float tw = 0.55 + 0.45 * sin(uTime * (0.4 + sh * 2.0) + sh * 60.0);
-    float st = (1.0 - smoothstep(0.0, 1.4 * px, length(sp - so))) * tw * smoothstep(0.38, 0.7, s.y) * (sh - 0.972) * 30.0;
-    col += vec3(0.8, 0.82, 0.9) * st * 0.6;
+    float st = (1.0 - smoothstep(0.0, 1.4 * px, length(sp - so))) * tw * smoothstep(starLow, starLow + 0.32, s.y) * (sh - 0.972) * 30.0;
+    col += vec3(0.8, 0.82, 0.9) * st * 0.6 * starVis;
   }
 
+#ifdef GAME
+  // Morgen: Sonne steigt hinter den Hügeln an einer freien Stelle auf
+  if (uDawn > 0.001) {
+    vec2 sunC = vec2(uSunX, -0.1 + (0.3 * uScale + 0.16) * uDawn);
+    float sl = length(s - sunC);
+    float sang = atan(s.y - sunC.y, s.x - sunC.x);
+    float sunRays = smoothstep(0.5, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-sl * 3.2); // Strahlen bleiben unter dem Text
+    float sunHalo = exp(-sl * 9.0) * 0.55 + exp(-sl * 2.6) * 0.22;
+    float glow = exp(-max(s.y, 0.0) / 0.3) * (0.55 + 0.45 * exp(-abs(s.x - sunC.x) * 1.4));
+    col += vec3(0.62, 0.3, 0.16) * (glow * 0.45 + sunRays * 0.22 + sunHalo) * uDawn;
+    col = mix(col, vec3(0.98, 0.78, 0.52), fill(sl - 0.055, px * 1.5) * uDawn * 0.9);
+  }
+#endif
+
   // Mond mit weichem Hof
+#ifdef GAME
+  float mr = uMoon.z;
+#define MOON_Y mc.y
+  vec2 mc = uMoon.xy + vec2(0.6, -7.0) * (1.0 - uMoonSet) * mr; // geht unter: sinkt schräg ab
+  vec2 mp = sp - mc;
+  float moonA = uMoonA;
+#else
+#define MOON_Y uMoon.y
   vec2 mp = sp - uMoon.xy;
-  float md = length(mp), r = uMoon.z;
+  float mr = uMoon.z;
+  float moonA = 1.0;
+#endif
+  float md = length(mp), r = mr;
   float disc = fill(md - r, px * 1.2);
   float crater = md < r * 1.05 ? smoothstep(0.4, 0.75, fbm(mp / r * 1.7 + 3.0)) : 0.0; // nur auf der Scheibe rechnen
   float limb = 0.78 + 0.22 * sqrt(max(0.0, 1.0 - (md / r) * (md / r)));
   vec3 moonCol = mix(vec3(0.93, 0.89, 0.79), vec3(0.72, 0.69, 0.62), crater * 0.7) * limb;
   float halo = exp(-max(md - r, 0.0) / (r * 1.1)) * 0.16 + exp(-md / (r * 6.0)) * 0.07;
-  col += vec3(0.62, 0.66, 0.8) * halo;
+  vec3 haloCol = vec3(0.62, 0.66, 0.8);
+#ifdef GAME
+  // abnehmender Mond: beleuchtet links der Schattengrenze (Ellipse), Vollmond ganz
+  vec2 lq = mp / r;
+  float xt = (2.0 * uPhase - 1.0) * sqrt(max(0.0, 1.0 - lq.y * lq.y));
+  float litM = mix(1.0 - smoothstep(xt - 0.07, xt + 0.07, lq.x), 1.0, smoothstep(0.96, 1.0, uPhase));
+  moonCol = mix(moonCol, moonCol * uTint * 1.6, uTintAmt * 0.6); // Blutmond: eingefärbt, Krater bleiben
+  haloCol = mix(haloCol, uTint, uTintAmt);
+  halo *= (0.25 + 0.75 * uPhase) * moonA;
+  disc *= uDisc * moonA;
+  col += haloCol * halo;
+  col = mix(col, col * 0.55 + moonCol * 0.035, disc * (1.0 - litM)); // dunkle Seite verdeckt die Sterne
+  col = mix(col, moonCol, disc * litM);
+#else
+  col += haloCol * halo;
   col = mix(col, moonCol, disc);
+#endif
 
   // Wolken: lange, dünne Bänder; nur am Mond hell gesäumt, sonst dunkler als der Himmel
   vec2 cp = sp * vec2(1.3, 5.5) + vec2(uTime * 0.008, 0.0);
-  float cl = s.y > 0.45 ? fbm(cp + vec2(0.0, fbm3(cp * 0.5 + uTime * 0.003) * 1.4)) : 0.0;
-  float cloud = smoothstep(0.54, 0.74, cl) * smoothstep(0.45, 0.7, s.y) * (0.35 + 0.65 * exp(-pow((sp.y - uMoon.y) / 0.16, 2.0)));
-  float lit = exp(-md / (r * 3.2));
-  vec3 cloudCol = mix(vec3(0.05, 0.06, 0.105), vec3(0.55, 0.56, 0.6), lit);
+#ifdef GAME
+  float cy0 = 0.3 * uScale + 0.2;
+  float cThr = 0.54 - 0.12 * uRain;
+#else
+  float cy0 = 0.45;
+  float cThr = 0.54;
+#endif
+  float cl = s.y > cy0 ? fbm(cp + vec2(0.0, fbm3(cp * 0.5 + uTime * 0.003) * 1.4)) : 0.0;
+  float cloud = smoothstep(cThr, 0.74, cl) * smoothstep(cy0, cy0 + 0.25, s.y) * (0.35 + 0.65 * exp(-pow((sp.y - MOON_Y) / 0.16, 2.0)));
+  float lit = exp(-md / (r * 3.2)) * moonA;
+  vec3 cloudCol = mix(dn(vec3(0.05, 0.06, 0.105), vec3(0.2, 0.1, 0.1)), vec3(0.55, 0.56, 0.6), lit);
   col = mix(col, cloudCol, cloud * mix(0.6, 0.85, lit));
 
+#ifndef GAME
   // ruhige, dunkle Zone hinter dem Titel (Kontrast der Schrift)
   col *= 1.0 - 0.4 * exp(-(s.x * s.x) / 0.22 - pow((s.y - 0.68) / 0.2, 2.0));
+#endif
 
-  vec3 fogCol = vec3(0.45, 0.49, 0.6);
+  vec3 fogCol = dn(vec3(0.45, 0.49, 0.6), vec3(0.55, 0.38, 0.34));
   float grain = (noise(s * 900.0) - 0.5) * 0.012; // Papierfaser, kaum sichtbar
 
   // Ebene 0: ferne Hügel
-  vec2 p0 = lay(s, uZoom.x, uPar.x);
-  if (p0.y < 0.34) col = mix(col, vec3(0.072, 0.09, 0.168) + grain, fill(hillsD(p0), px / uZoom.x));
+  vec2 p0 = lay(w, uZoom.x, uPar.x);
+  if (p0.y < 0.34) col = mix(col, dn(vec3(0.072, 0.09, 0.168), vec3(0.15, 0.068, 0.072)) + grain, fill(hillsD(p0), pw / uZoom.x));
   // Nebel zwischen Hügel und Wald
-  vec2 p1 = lay(s, uZoom.y, uPar.y);
+  vec2 p1 = lay(w, uZoom.y, uPar.y);
   col = mix(col, fogCol, fogBand(p1, 0.245, 0.05, 0.012, 0.0) * 0.4 * uFog);
 
   // Ebene 1: Tannenwald, wirft einen weichen Schatten nach links unten (Licht vom Mond)
@@ -303,66 +396,124 @@ void main() {
     float sd = forestD(p1 + vec2(0.004, 0.004));
     col *= 1.0 - 0.35 * fill(sd, 0.006);
     float d1 = forestD(p1);
-    col = mix(col, vec3(0.048, 0.062, 0.122) + grain, fill(d1, px / uZoom.y));
+    col = mix(col, dn(vec3(0.048, 0.062, 0.122), vec3(0.1, 0.044, 0.05)) + grain, fill(d1, pw / uZoom.y));
   }
-  vec2 p2 = lay(s, uZoom.z, uPar.z);
+  vec2 p2 = lay(w, uZoom.z, uPar.z);
   col = mix(col, fogCol, fogBand(p2, 0.168, 0.032, -0.018, 4.0) * 0.45 * uFog);
 
   // Ebene 2: Dorf mit Kirche und leuchtenden Fenstern
   if (p2.y < 0.4) {
-    float pz = px / uZoom.z;
+    float pz = pw / uZoom.z;
     float sd = villageD(p2 + vec2(0.005, 0.005), pz).x;
     col *= 1.0 - 0.4 * fill(sd, 0.007);
     vec3 v = villageD(p2, pz);
     float m = fill(v.x, pz);
-    vec3 house = vec3(0.028, 0.036, 0.075) + grain;
-    house += vec3(0.09, 0.1, 0.14) * (1.0 - smoothstep(0.0, 0.0025, -v.x)) * m * 0.5; // Mondlicht auf der Schnittkante
+    vec3 house = dn(vec3(0.028, 0.036, 0.075), vec3(0.072, 0.03, 0.036)) + grain;
+    house += dn(vec3(0.09, 0.1, 0.14), vec3(0.16, 0.08, 0.06)) * (1.0 - smoothstep(0.0, 0.0025, -v.x)) * m * 0.5; // Mondlicht auf der Schnittkante
     col = mix(col, house, m);
     vec3 warm = vec3(0.95, 0.72, 0.38);
-    col = mix(col, warm, v.y * m);
-    col += vec3(0.85, 0.52, 0.2) * v.z * 0.22 * (1.0 - v.y);
+#ifdef GAME
+    float wk = mix(0.3, 0.8, night); // im Spiel gedämpft: nichts Helles hinter dem Text
+#else
+    float wk = 1.0;
+#endif
+    col = mix(col, warm, v.y * m * wk);
+    col += vec3(0.85, 0.52, 0.2) * v.z * 0.22 * (1.0 - v.y) * wk;
   }
-  vec2 p3 = lay(s, uZoom.w, uPar.w);
+  vec2 p3 = lay(w, uZoom.w, uPar.w);
   col = mix(col, fogCol, fogBand(p3, 0.1, 0.05, 0.026, 9.0) * 0.42 * uFog);
 
   // Ebene 3: Vordergrund, fast schwarz wie Scherenschnitt-Papier
   if (p3.y < 0.48) {
     col *= 1.0 - 0.45 * fill(nearD(p3 + vec2(0.007, 0.007)), 0.01);
     float d3 = nearD(p3);
-    float m3 = fill(d3, px / uZoom.w);
-    vec3 nearCol = vec3(0.02, 0.026, 0.05) + grain * 0.5;
-    nearCol += vec3(0.1, 0.11, 0.16) * (1.0 - smoothstep(0.0, 0.003, -d3)) * 0.45; // Schnittkante im Mondlicht
+    float m3 = fill(d3, pw / uZoom.w);
+    vec3 nearCol = dn(vec3(0.02, 0.026, 0.05), vec3(0.05, 0.02, 0.024)) + grain * 0.5;
+    nearCol += dn(vec3(0.1, 0.11, 0.16), vec3(0.14, 0.07, 0.05)) * (1.0 - smoothstep(0.0, 0.003, -d3)) * 0.45; // Schnittkante im Mondlicht
     col = mix(col, nearCol, m3);
   }
 
+#ifdef GAME
+  // Wetter: dichter Nebel zieht über das Dorf, leichter Regen fällt in feinen Fäden
+  vec3 mistCol = dn(vec3(0.3, 0.33, 0.42), vec3(0.42, 0.3, 0.28));
+  float mist = (uMist + 0.35 * uGloom) * smoothstep(0.7, 0.0, s.y) * (0.35 + 0.65 * fbm3(vec2(s.x * 1.4 + uTime * 0.02, s.y * 3.5 - uTime * 0.004)));
+  col = mix(col, mistCol, min(mist, 1.0) * 0.68);
+  if (uRain > 0.01) {
+    col *= 1.0 - 0.12 * uRain;
+    float rain = 0.0;
+    for (int k = 0; k < 2; k++) {
+      float cols = k == 0 ? 70.0 : 120.0;
+      vec2 q = vec2(s.x + s.y * 0.12, s.y);
+      float cx = floor(q.x * cols);
+      float h = hash(cx * 1.7 + float(k) * 31.0);
+      float y = q.y * (2.4 + h) + uTime * (k == 0 ? 1.5 : 1.1) * (0.8 + 0.4 * h) + h * 13.0;
+      float f = fract(y);
+      float on = step(0.62, hash2(vec2(cx, floor(y))));
+      float seg = smoothstep(0.0, 0.04, f) * (1.0 - smoothstep(0.06, 0.32, f));
+      float lw = px * cols;
+      float line = 1.0 - smoothstep(0.5 * lw, 1.3 * lw, abs(fract(q.x * cols) - 0.5));
+      rain += on * seg * line * (k == 0 ? 1.0 : 0.6);
+    }
+    col = mix(col, vec3(0.62, 0.67, 0.78), min(rain, 1.0) * uRain * uRainLines * 0.17);
+  }
+  // Düsternis: Farben eine Spur kälter und blasser
+  vec3 cold = vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(0.82, 0.95, 1.25);
+  col = mix(col, cold, uGloom * 0.45);
+  // Siegesfarbe als leichter Schleier über dem Dorf
+  col += uTint * uTintAmt * 0.07 * exp(-s.y / 0.45);
+#endif
+
   // Vignette, Nebel der Kamerafahrt, Abblenden auf Nachtblau der Seite
   vec2 vq = (vUv - 0.5) * vec2(1.0, 1.15);
+#ifdef GAME
+  col *= 1.0 - 0.3 * smoothstep(0.4, 0.9, length(vq));
+#else
   col *= 1.0 - 0.45 * smoothstep(0.35, 0.85, length(vq));
   col = mix(col, vec3(0.2, 0.235, 0.34), uFog > 1.0 ? (uFog - 1.0) * (1.0 - s.y * 0.45) : 0.0);
   col = mix(col, vec3(0.043, 0.063, 0.125), uFade);
+#endif
   col += (hash2(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0; // gegen Streifen im Verlauf
   gl_FragColor = vec4(col, 1.0);
 }`;
 
+// Glühwürmchen: feste Startwerte (jedes Mal dasselbe Bild). position: x -1..1, Höhe, Tiefe; aux: Phase, Tempo, Größe
+export function fireflyData(n) {
+  const pos = new Float32Array(n * 3), aux = new Float32Array(n * 3);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < n; i++) {
+    const near = rnd() < 0.35;
+    pos.set([rnd() * 2 - 1, near ? 0.04 + rnd() * 0.16 : 0.13 + rnd() * 0.2, near ? 0.6 + rnd() * 0.4 : rnd() * 0.4], i * 3);
+    aux.set([rnd(), 0.6 + rnd() * 0.8, 14 + rnd() * 14], i * 3);
+  }
+  return { pos, aux };
+}
+
+// Quelltext des Szenen-Shaders; game = Spielmodus (siehe fx.js)
+export function sceneFrag(game = false) {
+  return (game ? '#define GAME\n' : '') + FRAG;
+}
+
 // Glühwürmchen: Bahn und Blinken im Shader, JS schreibt nur Uniforms
-const FLY_VERT = /* glsl */ `
+export const FLY_VERT = /* glsl */ `
 attribute vec3 aux; // Phase, Tempo, Größe
-uniform float uTime, uDpr, uHalf, uFade, uZoomN, uZoomV, uPar, uDensity;
+uniform float uTime, uDpr, uHalf, uFade, uZoomN, uZoomV, uPar, uDensity, uScale; // uScale < 1: Spielmodus, Dorf klein am unteren Rand
 uniform vec2 uPtr, uFocus;
 varying float vA;
 void main() {
   float t = uTime * aux.y + aux.x * 40.0;
   float depth = position.z; // 0 = beim Dorf, 1 = im Vordergrund
-  vec2 p = vec2(position.x * (uHalf + 0.05), position.y);
+  vec2 p = vec2(position.x * (uHalf / uScale + 0.05), position.y);
   p += vec2(sin(t * 0.37) + 0.5 * sin(t * 0.91 + aux.x * 9.0), cos(t * 0.29) + 0.6 * sin(t * 0.71 + aux.x * 4.0)) * vec2(0.035, 0.018);
   float zoom = mix(uZoomV, uZoomN, depth);
   vec2 s = (p - vec2(uPtr.x, uPtr.y * 0.5) * uPar * mix(0.5, 1.0, depth) - uFocus) * zoom + uFocus;
   float b = pow(0.5 + 0.5 * sin(t * 1.3 + aux.x * 21.0), 3.0); // langes Glimmen, kurzes Aufleuchten
   vA = (0.4 + 0.6 * b) * (1.0 - uFade) * mix(0.7, 1.0, depth) * step(aux.x, uDensity); // schmale Bildschirme: weniger
-  gl_PointSize = aux.z * uDpr * mix(0.8, 1.25, depth) * (0.7 + 0.3 * b) * sqrt(zoom);
+  gl_PointSize = aux.z * uDpr * mix(0.8, 1.25, depth) * (0.7 + 0.3 * b) * sqrt(zoom * uScale);
+  s *= uScale;
   gl_Position = vec4(s.x / uHalf, s.y * 2.0 - 1.0, 0.0, 1.0);
 }`;
-const FLY_FRAG = /* glsl */ `
+export const FLY_FRAG = /* glsl */ `
 precision mediump float;
 varying float vA;
 void main() {
@@ -423,7 +574,7 @@ export class TitleScene {
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const m = moonPlacement(1, 1);
     this.mat = new T.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false,
+      vertexShader: SCENE_VERT, fragmentShader: sceneFrag(false), depthTest: false, depthWrite: false,
       uniforms: {
         uRes: { value: new T.Vector2(1, 1) }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
         uMoon: { value: new T.Vector3(m.x, m.y, m.r) },
@@ -436,15 +587,7 @@ export class TitleScene {
     this.plane.frustumCulled = false;
     this.scene.add(this.plane);
 
-    const n = st.fireflies;
-    const pos = new Float32Array(n * 3), aux = new Float32Array(n * 3);
-    let seed = 7;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); // fest: jedes Mal dasselbe Bild
-    for (let i = 0; i < n; i++) {
-      const near = rnd() < 0.35;
-      pos.set([rnd() * 2 - 1, near ? 0.04 + rnd() * 0.16 : 0.13 + rnd() * 0.2, near ? 0.6 + rnd() * 0.4 : rnd() * 0.4], i * 3);
-      aux.set([rnd(), 0.6 + rnd() * 0.8, 14 + rnd() * 14], i * 3);
-    }
+    const { pos, aux } = fireflyData(st.fireflies);
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(pos, 3));
     g.setAttribute('aux', new T.BufferAttribute(aux, 3));
@@ -453,7 +596,7 @@ export class TitleScene {
       blending: T.AdditiveBlending,
       uniforms: {
         uTime: { value: 0 }, uDpr: { value: 1 }, uHalf: { value: 0.5 }, uDensity: { value: 1 }, uFade: { value: 0 }, uZoomN: { value: 1 }, uZoomV: { value: 1 },
-        uPar: { value: PARALLAX[3] }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
+        uPar: { value: PARALLAX[3] }, uScale: { value: 1 }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
       },
     });
     this.flies = new T.Points(g, this.flyMat);

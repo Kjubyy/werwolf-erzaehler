@@ -1,12 +1,47 @@
-// Effekt-Ebene (Three.js) hinter der Oberfläche: Himmel mit Mond, Wolken, Nebel und Morgenlicht,
-// dazu ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
-// Liest nur Ereignisse aus fxevents.js, verändert nie den Spielzustand, blockiert nie die Bedienung.
-// Qualität: 'aus' | 'sparsam' | 'voll'. Bei „Bewegung reduzieren“ gibt es keine Partikel und nur kurze Überblendungen.
+// Effekt-Ebene (Three.js) hinter der Oberfläche: dieselbe Düsterwald-Szene wie das Titelbild (title-scene.js),
+// im Spielmodus ruhiger und mit dem Dorf klein am unteren Rand. Dazu Tag und Nacht (Mond geht unter, Sonne auf),
+// der lebendige Hintergrund aus living.js (Mondlauf, Wetter, erlöschende Fenster, Himmel je Schritt)
+// und ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
+// Liest nur Ereignisse aus fxevents.js und den Zustand aus living.js, verändert nie den Spielzustand.
+// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so viele Partikel, Szene vierfach langsamer.
+import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS } from './title-scene.js';
 
 export const QUALITIES = ['aus', 'sparsam', 'voll'];
 const CAPACITY = { sparsam: 90, voll: 260 };
 const DPR = { sparsam: 1, voll: 1.5 };
-const AMBIENT_FPS = 10; // Wolken- und Nebeldrift im Ruhezustand (nur „voll“): langsam genug, schont den Akku
+export const GAME_FPS = { sparsam: 20, voll: 30 }; // Szene läuft eine Stunde und länger: Bildrate gedeckelt
+const FIREFLIES = { sparsam: 8, voll: 22 };
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// Größe der Landschaft im Spiel (Bildhöhen je Szeneneinheit): Dorf so hoch wie der SVG-Horizont
+// (18,33vw, höchstens 22vh; quer auf dem Handy 14vh), Kirchturm bleibt unter dem Text.
+export function gameScale(w, h) {
+  const short = h <= 540 && w > h; // Handy quer: Text reicht weit nach unten, Dorf flacher
+  const px = Math.min(0.1833 * w, (short ? 0.14 : 0.22) * h);
+  return clamp(px / Math.max(1, h) / 0.3, 0.22, 0.72);
+}
+
+// Bevorzugte Mondstelle entlang der Bahn (Anteile von Breite und Höhe): Runde 1 tief rechts, dann höher und nach links
+export function arcTarget(arc) {
+  const a = clamp(Number.isFinite(arc) ? arc : 0.35, 0, 1);
+  return { x: 0.8 - a * 0.55, y: 0.3 - Math.sin(a * Math.PI) * 0.24 };
+}
+
+// Zielwerte der Szene aus dem lebendigen Zustand (living.js)
+export function livingTargets(l, { quality = 'voll', reduced = false } = {}) {
+  return {
+    phase: clamp(l?.moonPhase ?? 1, 0, 1),
+    rain: l?.weather === 'regen' ? 1 : 0,
+    mist: l?.weather === 'nebel' ? 1 : 0,
+    gloom: clamp(l?.gloom ?? 0, 0, 1),
+    shift: clamp(l?.skyShift ?? 0, -1, 1),
+    dark: l?.neumond ? 1 : 0,
+    rainLines: (quality === 'voll' ? 1 : 0.7) * (reduced ? 0.6 : 1),
+  };
+}
+// Überblendzeiten der langsamen Änderungen (Sekunden)
+const LIVING_SECS = { phase: 4, rain: 6, mist: 6, gloom: 3, shift: 4, dark: 4 };
 
 // Zeiten in Sekunden (gleich bei normaler und Zeitlupe-Prüfung über speed)
 export const TIMING = {
@@ -24,82 +59,6 @@ const PALETTE = {
   verliebte: [0.95, 0.45, 0.65],
   floete: [0.45, 0.7, 0.98],
 };
-
-const SKY_VERT = /* glsl */ `
-varying vec2 vUv;
-void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-
-// Ein Vollbild-Shader statt vieler Objekte: billig, skaliert mit der Auflösung (DPR je Qualität).
-const SKY_FRAG = /* glsl */ `
-precision mediump float;
-varying vec2 vUv;
-uniform vec2 uRes, uMoonPos;
-uniform float uSunX;
-uniform float uMoonR, uTime, uNight, uMoon, uDawn, uFog, uDrift, uTintAmt, uDisc, uVeil;
-uniform vec3 uTint;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-}
-float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
-void main() {
-  float aspect = uRes.x / uRes.y;
-  vec2 p = vec2(vUv.x * aspect, vUv.y);
-  // Mond an einer freien Stelle (von JS aus dem Layout bestimmt); geht beim Abdunkeln ein Stück auf
-  float r = uMoonR / uRes.y;
-  vec2 moonC = uMoonPos / uRes.y + vec2(0.6, -7.0) * (1.0 - uMoon) * r; // geht unter: sinkt schräg ab
-  float d = length(p - moonC);
-  float disc = smoothstep(r, r - 0.004, d) * uDisc; // ohne freien Platz nur der Schein
-  float crater = smoothstep(0.35, 0.75, fbm((p - moonC) / r * 1.8 + 3.1));
-  float limb = 0.72 + 0.28 * sqrt(max(0.0, 1.0 - (d / r) * (d / r))); // Rand dunkler: wirkt rund
-  vec3 moonCol = mix(vec3(0.86, 0.81, 0.69), vec3(0.58, 0.54, 0.48), crater * 0.8) * limb;
-  moonCol = mix(moonCol, moonCol * uTint * 1.6, uTintAmt * 0.6); // eingefärbt, Krater bleiben sichtbar (Blutmond statt Scheibe)
-  float halo = exp(-d / (r * 3.2)) * 0.55 + exp(-d / (r * 9.0)) * 0.18;
-  // Mondlicht-Strahlen: radiale Streifen durch Rauschen, langsam drehend
-  vec2 dir = p - moonC; float ang = atan(dir.y, dir.x);
-  float rays = smoothstep(0.55, 1.0, noise(vec2(ang * 7.0 + uTime * 0.03, 1.0))) * exp(-d / (r * 6.0)) * 0.22;
-  // Wolken: zwei Schichten Rauschen, driften nach rechts, Ränder vom Mond beleuchtet
-  vec2 cp = p * vec2(1.6, 3.2) + vec2(uDrift * 0.012, 0.0);
-  float cloud = smoothstep(0.52, 0.85, fbm(cp + fbm(cp * 0.6 + uDrift * 0.004)));
-  cloud *= smoothstep(0.35, 0.75, vUv.y);
-  float lit = exp(-d / (r * 5.0));
-  vec3 cloudCol = mix(vec3(0.06, 0.08, 0.14), vec3(0.55, 0.52, 0.48), lit * 0.8);
-  // Nebel am Boden
-  float fogN = fbm(vec2(p.x * 2.4 + uDrift * 0.02, vUv.y * 6.0 - uDrift * 0.005));
-  float fog = uFog * smoothstep(0.42, 0.0, vUv.y) * (0.45 + 0.55 * fogN);
-  // Morgen: Sonne steigt an einer freien Stelle über den Horizont, warmer Schein und Strahlen
-  vec2 sunC = vec2(aspect * uSunX, -0.16 + 0.3 * uDawn);
-  vec2 sd = p - sunC; float sl = length(sd); float sang = atan(sd.y, sd.x);
-  float sunRays = smoothstep(0.45, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-sl * 1.6);
-  float sunDisc = smoothstep(0.075, 0.068, sl);
-  float sunHalo = exp(-sl * 7.0) * 0.9 + exp(-sl * 2.2) * 0.35;
-  float glow = smoothstep(0.75, 0.0, vUv.y) * (0.6 + 0.4 * exp(-abs(p.x - sunC.x) * 1.2));
-  vec3 dawnCol = vec3(0.98, 0.58, 0.32);
-
-  vec3 col = vec3(0.0); float a = 0.0;
-  // Nacht-Abdunkelung als Schleier über dem CSS-Hintergrund
-  a += uNight * 0.28 * smoothstep(0.0, 1.0, vUv.y);
-  // Mond, Halo, Strahlen
-  float moonA = uMoon * (1.0 - uVeil); // ausgeblendet, solange ein Dialog offen ist oder er umzieht
-  col += moonCol * disc * moonA; a = max(a, disc * moonA);
-  vec3 haloCol = mix(vec3(0.75, 0.78, 0.95), uTint, uTintAmt);
-  col += haloCol * (halo + rays) * moonA * 0.45; a += (halo + rays) * moonA * 0.28;
-  // Wolken (nachts dunkel mit Lichtrand, morgens rosa)
-  vec3 cc = mix(cloudCol, vec3(0.75, 0.5, 0.45), uDawn);
-  float ca = cloud * mix(0.18, 0.55, uNight) * (1.0 - disc * moonA);
-  col = mix(col, cc, ca); a = max(a, ca);
-  // Morgenrot und Strahlen
-  col += dawnCol * (glow * 0.45 + sunRays * 0.5 + sunHalo * 0.6) * uDawn; a += (glow * 0.34 + sunRays * 0.32 + sunHalo * 0.45) * uDawn;
-  col = mix(col, vec3(1.0, 0.86, 0.6), sunDisc * uDawn); a = max(a, sunDisc * uDawn * 0.95);
-  // Nebel
-  vec3 fogCol = mix(vec3(0.55, 0.6, 0.75), vec3(0.95, 0.75, 0.6), uDawn);
-  col = mix(col, fogCol, fog * 0.5); a = max(a, fog * 0.42);
-  // Siegesfarbe als leichter Schleier
-  col += uTint * uTintAmt * 0.12 * glow; a += uTintAmt * 0.06 * glow;
-  a = clamp(a, 0.0, 0.92);
-  gl_FragColor = vec4(min(col, vec3(1.0)), a);
-}`;
 
 // Partikel: Position im Shader aus Start, Geschwindigkeit und Alter, also kein Rechnen pro Frame in JS.
 const PART_VERT = /* glsl */ `
@@ -140,13 +99,17 @@ export class FxLayer {
     this.speed = speed; // < 1 = Zeitlupe zur Prüfung
     this.T = null; // geladenes three.js
     this.loading = null;
-    this.state = { night: 0, moon: 0, dawn: 0, fog: 0, tintAmt: 0, tint: PALETTE.night, disc: 1, hide: 0, swap: 0 }; // ruhiger Ausgangshimmel
+    this.state = { night: 1, moon: 0, dawn: 0, fog: 0.55, tintAmt: 0, tint: PALETTE.night, disc: 1, hide: 0, swap: 0, // ruhiger Ausgangshimmel
+      phase: 1, rain: 0, mist: 0, gloom: 0, shift: 0, dark: 0 };
+    this.living = null; // letzter Zustand aus living.js (gilt auch, wenn die Szene erst später entsteht)
+    this.livingKey = '';
+    this.arc = null; // Mondbahn der aktuellen Runde
+    this.sceneTime = 0; // Uhr der Szene (bei reduzierter Bewegung langsamer)
     this.moon = null; // aktuelle Mondstelle in CSS-Pixeln { x, y, r, disc } (auch für Tests: window.__fx.moon)
     this.tweens = [];
     this.clock = 0;
     this.last = 0;
     this.raf = 0;
-    this.nextAmbient = 0;
     this.cursor = 0;
     this.alive = 0; // Zeitpunkt, bis zu dem Partikel sichtbar sind
     this.failed = false;
@@ -192,20 +155,48 @@ export class FxLayer {
     document.body.prepend(canvas);
     document.body.classList.add('fx');
     this.canvas = canvas;
-    const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'low-power' });
-    renderer.setClearColor(0x000000, 0);
+    const renderer = new T.WebGLRenderer({ canvas, alpha: false, antialias: false, powerPreference: 'low-power' });
+    renderer.setClearColor(0x0b1020, 1);
     this.renderer = renderer;
     this.scene = new T.Scene();
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    // Szene: derselbe Shader wie das Titelbild im Spielmodus
     this.skyMat = new T.ShaderMaterial({
-      vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, transparent: true, depthTest: false, depthWrite: false,
+      vertexShader: SCENE_VERT, fragmentShader: sceneFrag(true), depthTest: false, depthWrite: false,
       uniforms: {
-        uRes: { value: new T.Vector2(1, 1) }, uMoonPos: { value: new T.Vector2(0, 0) }, uMoonR: { value: 30 }, uSunX: { value: 0.85 }, uTime: { value: 0 }, uNight: { value: 1 }, uMoon: { value: 1 }, uDawn: { value: 0 },
-        uFog: { value: 0.5 }, uDrift: { value: 0 }, uTintAmt: { value: 0 }, uDisc: { value: 1 }, uVeil: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
+        uRes: { value: new T.Vector2(1, 1) }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
+        uMoon: { value: new T.Vector3(0.3, 0.8, 0.04) }, uZoom: { value: new Float32Array([1, 1, 1, 1]) }, uPar: { value: new Float32Array(4) },
+        uTime: { value: 0 }, uFog: { value: 1 }, uFade: { value: 0 }, uHalf: { value: 0.5 },
+        uScale: { value: 0.5 }, uNight: { value: 1 }, uDawn: { value: 0 }, uSunX: { value: 0.4 }, uMoonA: { value: 0 }, uMoonSet: { value: 0 },
+        uDisc: { value: 1 }, uPhase: { value: 1 }, uMist: { value: 0 }, uRain: { value: 0 }, uRainLines: { value: 1 }, uGloom: { value: 0 },
+        uShift: { value: 0 }, uDark: { value: 0 }, uTintAmt: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
       },
     });
     this.sky = new T.Mesh(new T.PlaneGeometry(2, 2), this.skyMat);
+    this.sky.frustumCulled = false;
     this.scene.add(this.sky);
+    { // Glühwürmchen beim Dorf, nur nachts und ohne Regen
+      const { pos, aux } = fireflyData(FIREFLIES[this.quality] ?? 8);
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      g.setAttribute('aux', new T.BufferAttribute(aux, 3));
+      this.flyMat = new T.ShaderMaterial({
+        vertexShader: FLY_VERT, fragmentShader: FLY_FRAG, transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 }, uDpr: { value: 1 }, uHalf: { value: 0.5 }, uDensity: { value: 1 }, uFade: { value: 1 }, uZoomN: { value: 1 }, uZoomV: { value: 1 },
+          uPar: { value: 0 }, uScale: { value: 0.5 }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
+        },
+      });
+      this.flies = new T.Points(g, this.flyMat);
+      this.flies.frustumCulled = false;
+      this.flies.renderOrder = 1;
+      this.scene.add(this.flies);
+    }
+    // gespeicherter lebendiger Zustand gilt sofort (Neuladen, Effekte eingeschaltet): kein Überblenden
+    if (this.living) {
+      Object.assign(this.state, livingTargets(this.living, this));
+      this.arc = this.living.moonArc;
+    }
     { // bei „Bewegung reduzieren“ sanfter: halb so viele Partikel, langsamer Drift, aber Himmel wie immer
       const n = Math.round(CAPACITY[this.quality] * (this.reduced ? 0.5 : 1));
       const g = new T.BufferGeometry();
@@ -220,6 +211,7 @@ export class FxLayer {
       });
       this.points = new T.Points(g, this.partMat);
       this.points.frustumCulled = false;
+      this.points.renderOrder = 2;
       this.scene.add(this.points);
     }
     this.resize = () => this.size();
@@ -228,7 +220,6 @@ export class FxLayer {
     window.__fx = this; // für Tests: aktuelle Mondstelle unter window.__fx.moon
     document.addEventListener('visibilitychange', this.onVisible);
     this.size();
-    this.apply();
   }
 
   size() {
@@ -237,12 +228,18 @@ export class FxLayer {
     const dpr = Math.max(0.5, Math.min(devicePixelRatio || 1, DPR[this.quality] ?? 1) * this.scale);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
-    this.skyMat.uniforms.uRes.value.set(w, h);
+    const u = this.skyMat.uniforms, f = this.flyMat.uniforms;
+    u.uRes.value.set(w * dpr, h * dpr);
+    u.uHalf.value = f.uHalf.value = w / h / 2;
+    u.uScale.value = f.uScale.value = gameScale(w, h);
+    f.uDpr.value = dpr;
+    f.uDensity.value = fireflyDensity(w, h);
     if (this.partMat) {
       this.partMat.uniforms.uRes.value.set(w, h);
       this.partMat.uniforms.uDpr.value = dpr;
     }
     this.placeMoon();
+    this.draw(); // sofort neu zeichnen, kein leeres Bild nach dem Drehen
     this.kick();
   }
 
@@ -276,24 +273,27 @@ export class FxLayer {
     const fits = (x, y) => x - r >= gap && x + r <= w - gap && y - r >= gap && y <= h * 0.55 && clear(x, y, r + gap);
     let pick = null;
     const cur = this.moon;
-    if (cur?.disc && Math.abs(cur.r - r) < 1 && fits(cur.x, cur.y)) pick = [cur.x, cur.y]; // nicht unnötig umziehen
+    const arc = this.arc ?? 0.35;
+    if (cur?.disc && Math.abs(cur.r - r) < 1 && this.placedArc === arc && fits(cur.x, cur.y)) pick = [cur.x, cur.y]; // nicht unnötig umziehen
     else {
-      // bevorzugt hoch oben und etwas rechts der Mitte
+      // möglichst nah an der Stelle der Mondbahn für diese Runde (living.js), sonst die nächste freie
+      const t = arcTarget(arc);
       const step = Math.max(12, r * 0.6);
       let best = Infinity;
       for (let y = r + gap; y <= h * 0.55; y += step) {
         for (let x = r + gap; x <= w - r - gap; x += step) {
-          const score = y / h + Math.abs(x / w - 0.68) * 0.6;
+          const score = Math.abs(y / h - t.y) + Math.abs(x / w - t.x) * 0.6;
           if (score < best && fits(x, y)) { best = score; pick = [x, y]; }
         }
       }
     }
+    this.placedArc = arc;
     const big = Math.max(30, r * 1.4);
     const next = pick ? { x: pick[0], y: pick[1], r, disc: true } : { x: w * 0.72, y: -big * 1.1, r: big, disc: false };
     this.setMoon(next);
     // Sonne: über dem Horizont dort aufgehen lassen, wo unten am wenigsten Inhalt liegt
     const sx = [0.86, 0.14, 0.5, 0.7, 0.3].find((f) => [0.72, 0.6].every((fy) => clear(f * w, fy * h, 1)));
-    this.skyMat.uniforms.uSunX.value = sx ?? 0.86;
+    this.skyMat.uniforms.uSunX.value = ((sx ?? 0.86) - 0.5) * (w / h); // Szenenkoordinaten: x ab Bildmitte in Bildhöhen
   }
 
   // Platzieren erst, wenn die Oberfläche fertig aufgebaut ist (vor dem nächsten Bild, einmal je Bild)
@@ -312,8 +312,8 @@ export class FxLayer {
       this.moon = next;
       const u = this.skyMat?.uniforms;
       if (!u) return;
-      u.uMoonPos.value.set(next.x, innerHeight - next.y);
-      u.uMoonR.value = next.r;
+      const H = innerHeight;
+      u.uMoon.value.set((next.x - innerWidth / 2) / H, (H - next.y) / H, next.r / H); // Szenenkoordinaten
       this.state.disc = next.disc ? 1 : 0;
       if (this.canvas) this.canvas.dataset.moon = `${Math.round(next.x)},${Math.round(next.y)},${Math.round(next.r)},${next.disc ? 'disc' : 'glow'}`;
     };
@@ -497,19 +497,41 @@ export class FxLayer {
     }
   }
 
-  // --- Schleife: nur aktiv, solange etwas läuft; Ruhezustand gedrosselt ---
+  // --- Lebendiger Hintergrund (living.js) ---------------------------------
+  // Wird bei jedem Rendern aufgerufen: gleicher Zustand kostet nichts. Ohne Szene nur merken.
+  setLiving(l) {
+    if (!l) return;
+    const t = livingTargets(l, this);
+    const key = [t.phase, t.rain, t.mist, t.gloom.toFixed(3), t.shift.toFixed(3), t.dark, t.rainLines, l.moonArc].join('|');
+    if (key === this.livingKey) return;
+    this.livingKey = key;
+    this.living = l;
+    if (!this.renderer) return; // build() übernimmt ihn sofort
+    for (const k of Object.keys(LIVING_SECS)) if (Math.abs(this.state[k] - t[k]) > 1e-4) this.tween(k, t[k], LIVING_SECS[k]);
+    this.state.rainLines = t.rainLines;
+    if (l.moonArc !== this.arc) {
+      // neue Runde: der Mond zieht weiter (meist ist er da gerade untergegangen; sonst kurz aus- und wieder einblenden)
+      this.arc = l.moonArc;
+      this.schedulePlace();
+    }
+    this.kick();
+  }
+
+  // --- Schleife: läuft, solange die Szene sichtbar ist, mit gedeckelter Bildrate ---
   kick() {
     if (!this.renderer || this.raf || document.hidden) return;
     this.last = performance.now();
+    this.lastDraw = 0;
     this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 
-  // Langsames Gerät: Auflösung der Effekte schrittweise senken (nur Optik, nie die Spiellogik)
+  // Langsames Gerät: Auflösung der Szene schrittweise senken (nur Optik, nie die Spiellogik)
   adapt(ms) {
-    if (!this.wasBusy || ms > 250) return; // nur laufende Übergänge zählen, keine Ruhe-Bilder oder Pausen
-    this.slow = this.frames ? this.slow * 0.9 + ms * 0.1 : ms;
-    if (++this.frames < 30 || this.slow < 40 || this.scale <= 0.5) return;
-    this.scale = Math.max(0.5, this.scale * 0.75);
+    if (ms > 250) return; // Pause, kein Messwert
+    const fps = GAME_FPS[this.quality] ?? 20;
+    this.slow = this.frames ? this.slow * 0.92 + ms * 0.08 : ms;
+    if (++this.frames < 40 || this.slow < (1000 / fps) * 1.5 || this.scale <= 0.5) return;
+    this.scale = Math.max(0.5, this.scale * 0.8);
     this.frames = 0;
     this.size();
   }
@@ -521,12 +543,25 @@ export class FxLayer {
 
   frame(now) {
     this.raf = 0;
-    if (!this.renderer) return;
+    if (!this.renderer || document.hidden) return;
+    if (document.body.classList.contains('scene')) {
+      // Titelbild läuft (eigene Szene, #fx ausgeblendet): nicht zeichnen, nur gelegentlich nachsehen
+      clearTimeout(this.paused);
+      this.paused = setTimeout(() => { this.paused = 0; this.kick(); }, 500);
+      return;
+    }
+    this.raf = requestAnimationFrame((t) => this.frame(t));
+    // Funken laufen flüssig, sonst gedeckelt („voll“ 30, „sparsam“ 20 Bilder pro Sekunde)
+    const sparks = this.clock < this.alive;
+    const gap = sparks ? 0 : 1000 / (GAME_FPS[this.quality] ?? 20) - 3;
+    if (this.lastDraw && now - this.lastDraw < gap) return;
     const real = now - this.last;
     const dt = Math.min(0.1, real / 1000) * this.speed;
     this.last = now;
-    this.adapt(real);
+    this.lastDraw = now;
+    if (!sparks) this.adapt(real);
     this.clock += dt;
+    this.sceneTime += dt * (this.reduced ? 0.25 : 1);
     const finished = [];
     this.tweens = this.tweens.filter((t) => {
       const k = (this.clock - t.start) / t.secs;
@@ -536,38 +571,45 @@ export class FxLayer {
       return k < 1;
     });
     for (const t of finished) t.done?.();
+    this.draw();
+  }
+
+  draw() {
+    if (!this.renderer) return;
     this.apply();
     this.renderer.render(this.scene, this.camera);
-    const busy = this.tweens.length > 0 || this.clock < this.alive;
-    this.wasBusy = busy;
-    if (busy) this.raf = requestAnimationFrame((t) => this.frame(t));
-    else if (this.quality === 'voll') {
-      // Ruhe: Wolken und Nebel driften mit wenigen Bildern pro Sekunde weiter
-      this.idle = setTimeout(() => { this.idle = 0; this.kick(); }, 1000 / AMBIENT_FPS);
-    }
   }
 
   apply() {
     const u = this.skyMat.uniforms;
     const s = this.state;
     u.uNight.value = s.night;
-    u.uMoon.value = s.moon;
-    u.uDawn.value = s.dawn;
-    u.uFog.value = s.fog;
-    u.uTintAmt.value = s.tintAmt;
+    u.uMoonSet.value = s.moon;
+    u.uMoonA.value = s.moon * s.moon * (1 - Math.max(s.hide, s.swap)); // quadratisch: beim Auf- und Untergehen schon blass, bevor er Inhalte kreuzt; aus bei offenem Dialog oder Umzug
     u.uDisc.value = s.disc;
-    u.uVeil.value = Math.max(s.hide, s.swap);
+    u.uDawn.value = s.dawn;
+    u.uFog.value = 0.45 + s.fog + 0.7 * s.gloom; // Grundnebel, nachts dichter, mit jedem Toten dichter
+    u.uTintAmt.value = s.tintAmt;
     u.uTint.value.set(...s.tint);
-    u.uTime.value = this.clock;
-    u.uDrift.value = this.reduced ? this.clock * 0.4 : this.clock;
+    u.uPhase.value = s.phase;
+    u.uRain.value = s.rain;
+    u.uMist.value = s.mist;
+    u.uRainLines.value = s.rainLines ?? 1;
+    u.uGloom.value = s.gloom;
+    u.uShift.value = s.shift;
+    u.uDark.value = s.dark;
+    u.uTime.value = this.sceneTime;
+    const f = this.flyMat.uniforms;
+    f.uTime.value = this.sceneTime;
+    f.uFade.value = 1 - s.night * (1 - s.rain) * (1 - 0.6 * s.mist); // Glühwürmchen nur in trockenen Nächten
     if (this.partMat) this.partMat.uniforms.uTime.value = this.clock;
   }
 
   // Alles freigeben (Qualität „aus“, kein WebGL, Seite verlassen)
   dispose() {
     this.stop();
-    clearTimeout(this.idle);
-    this.idle = 0;
+    clearTimeout(this.paused);
+    this.paused = 0;
     this.tweens = [];
     if (this.resize) window.removeEventListener('resize', this.resize);
     this.observer?.disconnect();
@@ -581,12 +623,14 @@ export class FxLayer {
     document.removeEventListener('visibilitychange', this.onVisible);
     this.sky?.geometry.dispose();
     this.skyMat?.dispose();
+    this.flies?.geometry.dispose();
+    this.flyMat?.dispose();
     this.points?.geometry.dispose();
     this.partMat?.dispose();
     this.renderer?.dispose();
     this.renderer?.forceContextLoss?.();
     this.canvas?.remove();
     document.body.classList.remove('fx');
-    this.renderer = this.scene = this.sky = this.skyMat = this.points = this.partMat = this.canvas = null;
+    this.renderer = this.scene = this.sky = this.skyMat = this.flies = this.flyMat = this.points = this.partMat = this.canvas = null;
   }
 }

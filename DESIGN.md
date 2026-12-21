@@ -173,7 +173,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Vignette:** Figur im weichen Lichtkreis (radialer Verlauf), Ring pulsiert, solange ein Sound läuft.
 - **Zierlinie** unter Titel und Kapitel, **Doppelrahmen** auf dem Start (Buchdeckel).
 - **Papierkorn:** feines Rauschen, Deckkraft ~0,07, nie über Inhalten.
-- **Dorf-Horizont:** Höhe 18,33vw (max. 22vh); im Querformat-Spiel ausgeblendet.
+- **Dorf-Horizont:** Höhe 18,33vw (max. 22vh); im Querformat-Spiel ausgeblendet. Mit WebGL ersetzt ihn im Spiel die Düsterwald-Szene (siehe Lebendiger Hintergrund); das SVG bleibt der Rückfall für „Aus“ und Geräte ohne WebGL.
 
 ## Tokens
 Alle Werte stehen als CSS-Variablen in `:root` (styles.css). Neue Regeln verwenden nur diese Stufen.
@@ -206,6 +206,18 @@ Eine Spalte (max. 640px, ab 700px 760px), Abstände aus dem 8er-Raster (siehe To
 - **Mikro-Bewegungen:** Knöpfe und Karten geben beim Drücken auf 0,97 nach, aufgedeckte Rollenkarten heben sich 2px mit weichem Schatten, Schalter-Griff gleitet 0,2s, Haken wächst ein. Nur `transform`/`opacity`; bei `prefers-reduced-motion` alles sofort und ohne Nachgeben.
 - **Effekt-Ebene (Three.js, Phase 5):** Nacht 2,6s (abdunkeln, Mond geht an freier Stelle auf, Nebel), Tag 3,2s (Mond verblasst, Morgenrot mit Strahlen, Nebel löst sich), Funken beim Aufdecken nach 0,25s, Ring um die Ereigniskarte, Sieg je Partei (Dorf: Morgenrot in Gold, Werwölfe: Blutmond, Verliebte: Rosa, Flötenspieler: Blau). Liegt hinter allen Inhalten, blockiert nie.
 - **Mond-Platzierung:** Die Mondscheibe sitzt nur dort, wo kein Text, Knopf oder Bedienelement liegt (Kandidaten im oberen Teil gegen die Rechtecke der sichtbaren Inhalte, mit Abstand). Bleibt die Stelle frei, bleibt der Mond; muss er umziehen, blendet er kurz aus und an der neuen Stelle ein. Ist ein Dialog offen, ist er ausgeblendet. Ohne freien Platz bleibt nur sein Schein am oberen Rand. Geprüft wird nur bei Größenänderung, Schrittwechsel, Bildschirm- oder Inhaltsänderung und Dialog auf/zu, nie pro Bild. Stufen *Aus / Sparsam / Voll*; bei reduzierter Bewegung 0,6s Überblendung ohne Funken und ohne Drift.
+
+## Lebendiger Hintergrund (Paket D)
+Im Spiel liegt hinter allem **dieselbe Szene wie auf dem Titelbild** („Düsterwald bei Nacht“: Kirche, Dorf, Wald, Hügel, Nebelbänder, Glühwürmchen, Mond mit Wolken), damit man das Dorf wiedererkennt. Ein Shader für beide (`js/title-scene.js`, Spielmodus `GAME`), gezeichnet von der Effekt-Ebene (`js/fx.js`); während des Spiels gibt es nur diesen einen WebGL-Kontext.
+- **Ruhiger als das Titelbild:** Landschaft klein am unteren Rand (so hoch wie der SVG-Horizont: 18,33vw, max. 22vh), keine Parallaxe, keine Kamerafahrt, Fenster gedämpft, leichtere Vignette. Hinter Text, Karte und Knöpfen liegt nur dunkler Himmel.
+- **Tag und Nacht:** Nachts Nachtblau mit Sternen; beim Morgen sinkt der Mond schräg ab, die Sonne geht hinter den Hügeln an einer freien Stelle auf, Morgenrot, die Scherenschnitte werden rötlich (#140809-Familie). Siegesfarben färben Mond und Dorfschein (Werwölfe: Blutmond).
+- **Mondlauf:** Runde 1 Vollmond tief rechts, jede Nacht ein Stück höher und weiter nach links, die Phase nimmt ab (Vollmond → Halbmond → Sichel, beleuchtet links wie ein abnehmender Mond). Neumond-Modus ab Runde 3: nur eine schmale Sichel, Himmel dunkler. Die Mond-Platzierung (nie unter Inhalten) gilt weiter; die Bahn ist nur die bevorzugte Stelle.
+- **Wetter:** höchstens eine Lage je Runde, etwa jede dritte Runde, nie in Runde 1, fest aus Runde, Modus und Rollen (Neuladen zeigt dasselbe): dichter Nebel über dem Dorf oder leichter Regen in feinen schrägen Fäden (Deckkraft ≤ 0,17), Wolken dichter, Sterne verschwinden. Ein- und Ausblenden über 6s.
+- **Dorf wird düsterer:** Mit jeder toten Rolle bzw. jedem toten Spieler erlöschen Fenster nacheinander (Kirche zuletzt), Nebel wird dichter, Farben eine Spur kälter und blasser.
+- **Himmel je Schritt:** Am Anfang der Nacht ein Hauch Abendrot am Horizont, in der Mitte am dunkelsten, vor dem Morgen erste fahle Dämmerung; am Tag gegen Ende leicht abendlich. Nur am unteren Rand, nie hinter Text aufhellend.
+- **Bewegung und Akku:** Szene läuft durchgehend mit gedeckelter Bildrate (Voll 30, Sparsam 20; Funken flüssig), pausiert im Hintergrund, senkt bei langsamen Geräten die Auflösung. „Bewegung reduzieren“: Szene vierfach langsamer, Regen schwächer.
+- **Ohne WebGL / Aus:** SVG-Dorf mit denselben Signalen in CSS: Fenster erlöschen (3s Überblendung), Mondsichel und Bahn, Nebelband vor dem Dorf, Abendrot/Dämmerung als Verlauf, Hügel kälter.
+- **Nur Darstellung:** `js/living.js` liest den Spielstand, schreibt nie. Zustand ist rein (kein Zufall); Übergänge 3–6s.
 
 ## Do's and Don'ts
 - **Do** nachts alles dimmen, auch Hauptknopf und Spielende.

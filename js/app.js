@@ -9,6 +9,7 @@ import {
 import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
 import { snapshot, fxEvents } from './fxevents.js';
+import { livingState, applyLiving } from './living.js';
 import { setPlayers, withPlayerFields } from './players.js';
 import { initDashboard } from './dashboard.js';
 import { parseGame, serializeGame } from './storage.js';
@@ -577,6 +578,7 @@ function render(autoplay) {
     fx.handle(fxEvents(fxPrev, snap), $('step-card').getBoundingClientRect());
     fxPrev = snap;
   }
+  applyLiving(livingState(game), fx); // lebendiger Hintergrund: bei jedem Rendern, kostet nichts ohne Änderung
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
   if (locked) { $('btn-repeat').disabled = false; $('btn-skip').disabled = true; $('dead-chips').hidden = true; }
