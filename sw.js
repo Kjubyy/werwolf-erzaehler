@@ -13,6 +13,7 @@ const SHELL = [
   'icons/icon-180.png',
   'icons/icon-512.png',
   'js/app.js',
+  'js/chronicle.js',
   'js/dashboard.js',
   'js/audio.js',
   'js/flow.js',
