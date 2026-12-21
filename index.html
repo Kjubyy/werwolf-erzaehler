@@ -189,9 +189,15 @@
 
   <div id="horizon" aria-hidden="true">
     <svg viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" focusable="false">
+      <defs>
+        <linearGradient id="hz-low" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient>
+      </defs>
+      <rect class="dusk" x="0" y="60" width="1200" height="160" fill="url(#hz-low)"/>
       <g class="sky">
-        <circle class="moon" cx="800" cy="112" r="26"/>
-        <circle class="moon-cut" cx="812" cy="104" r="22"/>
+        <g class="moon-path">
+          <circle class="moon" cx="800" cy="112" r="26"/>
+          <circle class="moon-cut" cx="800" cy="112" r="22"/>
+        </g>
         <circle class="sun" cx="600" cy="205" r="70"/>
         <g class="stars"><circle cx="140" cy="40" r="1.6"/><circle cx="300" cy="80" r="1.2"/><circle cx="520" cy="30" r="1.4"/><circle cx="760" cy="56" r="1.1"/><circle cx="1080" cy="34" r="1.5"/><circle cx="1150" cy="96" r="1"/><circle cx="60" cy="110" r="1"/></g>
       </g>
@@ -228,6 +234,7 @@
         <path d="M1160 220l14-36h-8l12-26h-6l12-28 12 28h-6l12 26h-8l14 36Z"/>
       </g>
       <path class="ground" d="M0 210 C300 202 600 214 900 204 S1150 208 1200 206 V220 H0Z"/>
+      <rect class="mist" x="0" y="120" width="1200" height="100" fill="url(#hz-low)"/>
     </svg>
   </div>
 
