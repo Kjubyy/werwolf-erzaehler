@@ -15,9 +15,10 @@ const FIREFLIES = { sparsam: 8, voll: 22 };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 // Größe der Landschaft im Spiel (Bildhöhen je Szeneneinheit): Dorf so hoch wie der SVG-Horizont
-// (18,33vw, höchstens 22vh), Kirchturm bleibt unter dem Text.
+// (18,33vw, höchstens 22vh; quer auf dem Handy 14vh), Kirchturm bleibt unter dem Text.
 export function gameScale(w, h) {
-  const px = Math.min(0.1833 * w, 0.22 * h);
+  const short = h <= 540 && w > h; // Handy quer: Text reicht weit nach unten, Dorf flacher
+  const px = Math.min(0.1833 * w, (short ? 0.14 : 0.22) * h);
   return clamp(px / Math.max(1, h) / 0.3, 0.22, 0.72);
 }
 
@@ -543,6 +544,12 @@ export class FxLayer {
   frame(now) {
     this.raf = 0;
     if (!this.renderer || document.hidden) return;
+    if (document.body.classList.contains('scene')) {
+      // Titelbild läuft (eigene Szene, #fx ausgeblendet): nicht zeichnen, nur gelegentlich nachsehen
+      clearTimeout(this.paused);
+      this.paused = setTimeout(() => { this.paused = 0; this.kick(); }, 500);
+      return;
+    }
     this.raf = requestAnimationFrame((t) => this.frame(t));
     // Funken laufen flüssig, sonst gedeckelt („voll“ 30, „sparsam“ 20 Bilder pro Sekunde)
     const sparks = this.clock < this.alive;
@@ -601,6 +608,8 @@ export class FxLayer {
   // Alles freigeben (Qualität „aus“, kein WebGL, Seite verlassen)
   dispose() {
     this.stop();
+    clearTimeout(this.paused);
+    this.paused = 0;
     this.tweens = [];
     if (this.resize) window.removeEventListener('resize', this.resize);
     this.observer?.disconnect();
