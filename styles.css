@@ -812,3 +812,25 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 }
 
 /* ===== Audit + taste: Feinschliff ===================================== */
+
+/* --- Paket D: Chronik (Spielende und Menü) ------------------------------ */
+.chron { display: grid; gap: var(--space-2); width: 100%; max-width: 520px; text-align: left; font-size: var(--text-s); color: var(--muted); }
+.chron p { margin: 0; }
+.chron-total { color: var(--text); font-size: var(--text-m); }
+.chron-total b { font-family: var(--display); color: var(--accent); font-size: 1.3em; font-weight: 700; }
+.chron-rounds { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.chron-rounds li { display: grid; grid-template-columns: 5.5em 1fr 4.8em; align-items: center; gap: var(--space-2); }
+.chron-rounds .t { text-align: right; font-variant-numeric: tabular-nums; }
+.chron .bar { display: flex; height: 10px; border-radius: var(--pill); background: color-mix(in srgb, var(--line) 45%, transparent); overflow: hidden; }
+.chron i.n, .chron i.d { display: inline-block; height: 100%; }
+.chron i.n { background: #3c4a86; }
+.chron i.d { background: #d9935a; }
+.chron-legend { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); }
+.chron-legend i { width: 12px; height: 8px; border-radius: 2px; }
+.chron-legend i.d { margin-left: var(--space-2); }
+.chron-list { margin: 0; padding-left: 1.1em; display: grid; gap: 2px; }
+#end-chronicle { margin-top: var(--space-2); padding-top: var(--space-3); border-top: var(--border-w) solid var(--line); }
+/* Handy hochkant: am Spielende kleinere Karte, damit die Chronik Platz hat */
+@media (max-width: 699px) and (orientation: portrait) {
+  body.ended #step-card { --card-h: min(30vh, 260px, 60cqh); }
+}

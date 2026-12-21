@@ -3,6 +3,7 @@
 import { currentStep, EVENT_KINDS } from './game.js';
 import { winnersFor } from './flow.js';
 import { emptyTrack, assignableRoles } from './players.js';
+import { parseChronicle } from './chronicle.js';
 
 export const SCHEMA = 1; // Version des gespeicherten Spielstands
 export const MAX_LOG = 200; // so viele Verlaufs-Einträge bleiben zum Rückgängigmachen erhalten
@@ -93,6 +94,7 @@ export function parseGame(text) {
         ...(isObj(e.after) && Array.isArray(e.after.dead) ? { after: { dead: strings(e.after.dead) } } : {}),
       };
     }).slice(-MAX_LOG);
+  out.chronicle = parseChronicle(g.chronicle);
   if (!currentStep(out)) return null;
   return out;
 }

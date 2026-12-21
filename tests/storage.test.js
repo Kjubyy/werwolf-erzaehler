@@ -53,3 +53,14 @@ test('callDead: alter Stand ohne Feld lädt als false, true bleibt true', () => 
   assert.equal(parseGame(JSON.stringify(old)).callDead, false);
   assert.equal(parseGame(JSON.stringify({ ...g, callDead: true })).callDead, true);
 });
+
+test('Chronik wird gespeichert und geprüft gelesen', async () => {
+  const { createGame } = await import('../js/game.js');
+  const { createChronicle, enterStep } = await import('../js/chronicle.js');
+  const g = createGame('standard', ['werwolf', 'seherin']);
+  const c = enterStep(createChronicle(), { round: 1, phase: 'night', stepId: 'nacht', label: 'Nacht' }, 1000);
+  const back = parseGame(serializeGame({ ...g, chronicle: c }));
+  assert.equal(back.chronicle.entries.length, 1);
+  const junk = parseGame(serializeGame({ ...g, chronicle: 'kaputt' }));
+  assert.deepEqual(junk.chronicle.entries, []);
+});

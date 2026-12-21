@@ -171,6 +171,7 @@
         </div>
         <div id="track-panel" hidden></div>
         <div id="end-recap" hidden></div>
+        <div id="end-chronicle" class="chron" hidden></div>
         <div id="up-next"></div>
       </div>
     </section>
@@ -299,6 +300,7 @@
     </section>
     <section class="menu-group" aria-labelledby="game-title">
       <h3 class="menu-h" id="game-title"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#nacht"/></svg> Spiel</h3>
+      <button id="btn-chronicle" class="quiet help-row"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg> Chronik ansehen</button>
       <button class="quiet help-row" data-help><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-help"/></svg> So funktioniert's</button>
       <div class="grid2 menu-actions">
         <button id="btn-end-open" class="quiet">Spiel beenden …</button>
@@ -322,6 +324,13 @@
     <button class="primary" data-close>Fertig</button>
   </dialog>
 
+  <dialog id="chronicle-dialog" aria-labelledby="chronicle-title">
+    <div class="dialog-head">
+      <h2 id="chronicle-title">Chronik</h2>
+      <button class="icon" data-close aria-label="Chronik schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
+    </div>
+    <div id="chronicle-body" class="chron"></div>
+  </dialog>
   <dialog id="end-dialog" aria-labelledby="end-title">
     <div class="dialog-head">
       <h2 id="end-title">Spiel beenden</h2>

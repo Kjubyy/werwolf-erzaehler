@@ -14,6 +14,7 @@ import { initDashboard } from './dashboard.js';
 import { parseGame, serializeGame } from './storage.js';
 import { TitleScene } from './title-scene.js';
 import { initControls } from './controls.js';
+import { createChronicle, enterStep, leaveApp, returnApp, noteDeath, unnoteDeath, noteEvent, finish, summarize, formatDuration } from './chronicle.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
@@ -105,6 +106,11 @@ function releaseAwake() {
 // Mobile Browser setzen den Ton nach Unterbrechungen aus; jede Berührung stößt ihn wieder an.
 document.addEventListener('pointerdown', () => audio.resume(), { passive: true });
 document.addEventListener('visibilitychange', () => {
+  // Pausen (App im Hintergrund) zählen nicht zur Spielzeit
+  if (game && !game.ended && game.chronicle) {
+    game = { ...game, chronicle: (document.hidden ? leaveApp : returnApp)(game.chronicle, Date.now()) };
+    saveGame();
+  }
   if (document.visibilityState !== 'visible') return;
   audio.resume();
   if (game && playActive()) keepAwake();
@@ -594,11 +600,13 @@ function render(autoplay) {
     undo.textContent = 'Fehltipp? „Zurück ins Spiel“ nimmt das Ende zurück.';
     $('end-recap').hidden = false;
     $('end-recap').replaceChildren(recap.join(''), document.createElement('br'), undo);
+    $('end-chronicle').hidden = !renderChronicle($('end-chronicle'));
     if (changed) $('announce').textContent = `Spielende: ${w.label}`;
     return;
   }
 
   $('end-recap').hidden = true;
+  $('end-chronicle').hidden = true;
   $('phase').textContent = chapter(step.phase, game.round);
   $('step-icon').replaceChildren(art(step.art, 'figure'));
   $('step-label').textContent = step.label;
@@ -633,7 +641,33 @@ function render(autoplay) {
   if (autoplay && !step.optional) playSound(step.sound);
 }
 
+// Chronik: läuft unsichtbar mit (Schritte mit Zeit, Tode, Ereigniskarten); ein neues Spiel beginnt leer
+function chronicled(prev, g) {
+  if (!g) return g;
+  const now = Date.now();
+  let c = g.chronicle ?? createChronicle();
+  const phase = g.ended ? 'day' : currentStep(g).phase;
+  const was = new Set(prev?.dead ?? []);
+  const is = new Set(g.dead);
+  for (const id of is) if (!was.has(id)) c = noteDeath(c, { round: g.round, phase, roleId: id }, now);
+  for (const id of was) if (!is.has(id)) c = unnoteDeath(c, id);
+  const before = new Map((prev?.players ?? []).map((p) => [p.id, p.dead]));
+  for (const p of g.players ?? []) {
+    const old = before.get(p.id) ?? false;
+    if (p.dead && !old) c = noteDeath(c, { round: g.round, phase, roleId: `p:${p.id}` }, now);
+    else if (!p.dead && old) c = unnoteDeath(c, `p:${p.id}`);
+  }
+  for (const [r, e] of Object.entries(g.events ?? {})) {
+    const old = prev?.events?.[r];
+    if ((e.kind || e.title) && (!old || old.kind !== e.kind || old.title !== e.title)) c = noteEvent(c, { round: Number(r), kind: e.kind, title: e.title }, now);
+  }
+  if (g.ended) c = finish(c, now);
+  else { const s = currentStep(g); c = enterStep(c, { round: g.round, phase: s.phase, stepId: s.id, label: s.label }, now); }
+  return c === g.chronicle ? g : { ...g, chronicle: c };
+}
+
 function go(state, autoplay) {
+  state = chronicled(state?.chronicle ? game : null, state);
   game = state;
   saveGame();
   render(autoplay);
@@ -647,6 +681,53 @@ async function enterPlay() {
 }
 // Nach dem Rendern den Fokus auf den Hauptknopf setzen (Tastatur, Screenreader)
 const focusMain = () => (game.ended ? $('btn-unend') : $('btn-next')).focus({ preventScroll: true });
+
+// --- Chronik ---------------------------------------------------------------
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+function chronName(id) {
+  if (id.startsWith('p:')) return (game.players ?? []).find((p) => `p:${p.id}` === id)?.name ?? 'Spieler';
+  return rolesForMode(game.mode).find((r) => r.id === id)?.name ?? id;
+}
+const when = (round, phase) => `${phase === 'day' ? 'Tag' : 'Nacht'} ${round}`;
+// Zeichnet die Chronik in box; false, wenn noch nichts erfasst ist
+function renderChronicle(box) {
+  if (!game?.chronicle) { box.replaceChildren(); return false; }
+  const s = summarize(game.chronicle, game.ended ? undefined : Date.now());
+  if (!s.total) { box.replaceChildren(el('p', 'note', 'Noch keine Spielzeit erfasst.')); return false; }
+  const nodes = [];
+  const head = el('p', 'chron-total');
+  head.append(el('b', null, formatDuration(s.total)), ` gespielt · ${s.rounds.length} ${s.rounds.length === 1 ? 'Runde' : 'Runden'}`);
+  nodes.push(head);
+  const max = Math.max(...s.rounds.map((r) => r.night + r.day), 1);
+  const ol = el('ol', 'chron-rounds');
+  ol.setAttribute('aria-label', 'Dauer je Runde, Nacht und Tag');
+  for (const r of s.rounds) {
+    const li = el('li');
+    const bar = el('span', 'bar');
+    const n = el('i', 'n'); n.style.width = `${(r.night / max) * 100}%`;
+    const d = el('i', 'd'); d.style.width = `${(r.day / max) * 100}%`;
+    bar.append(n, d);
+    li.append(el('span', 'r', `Runde ${r.round}`), bar, el('span', 't', formatDuration(r.night + r.day)));
+    li.title = `Nacht ${formatDuration(r.night)} · Tag ${formatDuration(r.day)}`;
+    ol.append(li);
+  }
+  nodes.push(ol);
+  const legend = el('p', 'chron-legend');
+  legend.append(el('i', 'n'), ' Nacht ', el('i', 'd'), ' Tag');
+  nodes.push(legend);
+  if (s.longestDiscussion) nodes.push(el('p', 'chron-line', `Längste Diskussion: Tag ${s.longestDiscussion.round} · ${formatDuration(s.longestDiscussion.ms)}`));
+  const items = [
+    ...s.deaths.map((x) => ({ round: x.round, at: x.at, text: `${when(x.round, x.phase)}: ${chronName(x.roleId)} stirbt` })),
+    ...s.events.map((x) => ({ round: x.round, at: x.at, text: `Tag ${x.round}: Ereignis ${x.title || 'gezogen'}` })),
+  ].sort((a, b) => a.at - b.at);
+  if (items.length) {
+    const ul = el('ul', 'chron-list');
+    ul.append(...items.map((x) => el('li', null, x.text)));
+    nodes.push(ul);
+  }
+  box.replaceChildren(...nodes);
+  return true;
+}
 
 // --- Menü ------------------------------------------------------------------
 // „Wer ist gestorben?“ direkt beim Opfer-Schritt
@@ -846,6 +927,7 @@ $('events-badge').addEventListener('click', openMenu);
 $('event-title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('btn-event-done').click(); } });
 $('btn-close').addEventListener('click', () => $('menu').close());
 $('btn-close-x').addEventListener('click', () => $('menu').close());
+$('btn-chronicle').addEventListener('click', () => { renderChronicle($('chronicle-body')); $('chronicle-dialog').showModal(); });
 $('btn-end-open').addEventListener('click', () => { renderEndDialog(); $('end-dialog').showModal(); });
 $('btn-new').addEventListener('click', async () => {
   if (!(await ask('Laufendes Spiel ohne Sieger abbrechen? Der Spielstand wird gelöscht.', 'Abbrechen und neu'))) return;

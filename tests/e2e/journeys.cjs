@@ -236,6 +236,35 @@ const journeys = {
     return { errors, info: `Szene an, Fahrt ${push} ms, Rückfall und reduziert ok` };
   },
 
+  async L_chronicle(browser) {
+    const { page: p, errors } = await open(browser, { setup: { mode: 'neumond' } });
+    await p.click('#btn-quick');
+    while ((await label(p)) !== 'Opfer verkünden') { await advance(p); await p.waitForTimeout(40); }
+    await p.click('#dead-chips button[data-role="seherin"]');
+    await playRounds(p, 2);
+    // Pause: App im Hintergrund zählt nicht
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    const g = await state(p);
+    ok(g.chronicle && g.chronicle.entries.length > 10, 'Chronik erfasst keine Schritte');
+    ok(g.chronicle.deaths.some((d) => d.roleId === 'seherin' && d.round === 1), 'Tod der Seherin fehlt in der Chronik');
+    ok(Object.keys(g.chronicle.events).length >= 0 && g.chronicle.events.length >= 1, 'Ereigniskarte fehlt in der Chronik');
+    await p.click('#btn-menu');
+    await p.click('#btn-chronicle');
+    ok(await p.isVisible('#chronicle-body .chron-rounds li'), 'Chronik im Menü leer');
+    await p.click('#chronicle-dialog [data-close]');
+    await p.click('#btn-close');
+    await endWith(p, 'Dorf gewinnt');
+    ok(await p.isVisible('#end-chronicle .chron-total'), 'Chronik am Spielende fehlt');
+    const rounds = await p.locator('#end-chronicle .chron-rounds li').count();
+    ok(rounds >= 2, `Chronik zeigt ${rounds} Runden`);
+    ok((await p.textContent('#end-chronicle')).includes('Seherin stirbt'), 'Chronik nennt die Seherin nicht');
+    await p.reload();
+    await p.click('#btn-resume');
+    ok(await p.isVisible('#end-chronicle .chron-total'), 'Chronik nach Neuladen weg');
+    return { errors, info: `${rounds} Runden, Tod und Ereignis erfasst, Menü und Ende` };
+  },
+
   async I_perf(browser) {
     const out = []; const errs = [];
     for (const fx of ['aus', 'sparsam', 'voll']) {
