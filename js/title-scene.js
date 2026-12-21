@@ -1,0 +1,620 @@
+// Titelbild „Düsterwald bei Nacht“: Scherenschnitt-Dorf in vier Papierebenen, Mond mit Wolken,
+// ziehender Nebel und Glühwürmchen. Ein einziger Vollbild-Shader zeichnet Himmel und Silhouetten
+// (das three.js-Paket hat keine Texturen und keine ShapeGeometry), die Glühwürmchen sind Points.
+// Läuft nur auf dem Titelbild; nach dem Spielstart dispose() aufrufen.
+// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: keine Parallaxe, keine Kamerafahrt, alles sehr langsam.
+
+export const PUSH_SECS = 1.2; // Kamerafahrt ins Dorf
+const SETTINGS = {
+  sparsam: { fireflies: 18, dpr: 1, fps: 30 },
+  voll: { fireflies: 60, dpr: 1.5, fps: 60 },
+};
+// Zoom je Ebene am Ende der Kamerafahrt (Hügel, Wald, Dorf, Vordergrund): nahe Ebenen fliegen vorbei
+export const PUSH_ZOOM = [0.12, 0.45, 1.7, 4.2];
+const PARALLAX = [0.004, 0.01, 0.02, 0.038]; // Verschiebung je Ebene bei Zeiger am Rand (Bildhöhen)
+const FOCUS = [0.02, 0.17]; // Fluchtpunkt der Kamerafahrt: Kirchentür (x ab Mitte, y ab unten, in Bildhöhen)
+
+// Einstellungen je Qualität; null heißt: keine Szene (Aufrufer zeigt das SVG-Dorf).
+export function sceneSettings(quality = 'voll', reduced = false) {
+  const base = SETTINGS[quality];
+  if (!base) return null;
+  return { ...base, parallax: !reduced, push: !reduced, timeScale: reduced ? 0.25 : 1 };
+}
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const num = (v) => (Number.isFinite(v) ? v : 0);
+
+// Zeiger auf -1..1 begrenzen; ungültige Werte zählen als Mitte
+export function clampPointer(x, y) {
+  return [clamp(num(x), -1, 1), clamp(num(y), -1, 1)];
+}
+
+// Verschiebung einer Ebene (0 = Hügel … 3 = Vordergrund) in Bildhöhen
+export function parallaxOffset(x, y, layer) {
+  const [px, py] = clampPointer(x, y);
+  const k = PARALLAX[clamp(layer | 0, 0, PARALLAX.length - 1)];
+  return [px * k, py * k * 0.5]; // senkrecht schwächer: der Horizont soll ruhig bleiben
+}
+
+// Handy-Neigung → Zeiger. beta/gamma in Grad; base = Haltung beim ersten Messwert (kein Ruck beim Start)
+export function tiltToPointer(beta, gamma, base = 45) {
+  return clampPointer(num(gamma) / 25, (num(base) - num(beta)) / 25);
+}
+
+const smooth = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+const easeIn = (t) => t * t * (2.2 - 1.2 * t); // zieht an, bremst kurz vor dem Ziel nur wenig
+
+// Zustand der Kamerafahrt bei Fortschritt t (0..1): Zoom je Ebene, Nebel, Abblenden
+export function pushState(t) {
+  t = clamp(num(t), 0, 1);
+  const e = easeIn(t);
+  return {
+    zoom: PUSH_ZOOM.map((z) => 1 + e * z),
+    fog: smooth(0.1, 0.7, t) * 0.7,
+    fade: smooth(0.55, 1, t),
+    calm: 1 - e, // Parallaxe klingt während der Fahrt aus
+  };
+}
+
+// Anteil sichtbarer Glühwürmchen: gleich dicht auf jedem Format statt Gewimmel auf dem Handy
+export function fireflyDensity(w, h) {
+  return clamp((w / Math.max(1, h)) / 1.6, 0.3, 1);
+}
+
+// Mond oben rechts, nie mitten über dem Titel. Werte in Bildhöhen (x ab Mitte, y ab unten).
+export function moonPlacement(w, h) {
+  const half = (w / Math.max(1, h)) / 2;
+  if (half >= 0.6) return { x: Math.min(half - 0.24, 0.62), y: 0.77, r: 0.048 };
+  if (half >= 0.4) return { x: half - 0.14, y: 0.83, r: 0.044 }; // fast quadratisch
+  return { x: half - 0.075, y: 0.905, r: 0.036 }; // Handy hochkant: klein, hoch in der Ecke
+}
+
+const VERT = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+// Koordinaten im Shader: x ab Bildmitte, y ab unterem Rand, beides in Bildhöhen.
+// Jede Papierebene hat einen Abstand d (<0 innen), daraus Kante, Schlagschatten und Lichtkante.
+const FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform vec2 uRes, uPtr, uFocus;
+uniform vec3 uMoon;
+uniform vec4 uZoom, uPar;
+uniform float uTime, uFog, uFade, uHalf;
+
+float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1, 0)), u.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; } return v; }
+float fbm3(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++) { v += a * noise(p); p = p * 2.07 + 3.3; a *= 0.5; } return v; }
+
+vec2 lay(vec2 s, float zoom, float par) { return (s - uFocus) / zoom + uFocus + vec2(uPtr.x, uPtr.y * 0.5) * par; }
+float fill(float d, float w) { return 1.0 - smoothstep(-w, w, d); }
+float boxD(vec2 q, vec2 c, vec2 h) { vec2 a = abs(q - c) - h; return max(a.x, a.y); }
+
+// Tanne aus gestuften Dreiecken wie im SVG-Horizont; q relativ zum Stammfuß
+float firD(vec2 q, float h, float w) {
+  float v = clamp(q.y / h, 0.0, 1.0);
+  float t = fract(v * 4.0 + 0.1);
+  float hw = w * (1.0 - v) * (1.0 - 0.38 * t);
+  float d = max(abs(q.x) - hw, max(q.y - h, -q.y));
+  return min(d, max(abs(q.x) - w * 0.08, max(q.y, -q.y - h * 0.06)));
+}
+
+// Haus mit Satteldach, Dachüberstand und manchmal Schornstein
+float houseD(vec2 q, float bw, float bh, float rh, float chim) {
+  float body = max(abs(q.x) - bw, max(q.y - bh, -q.y));
+  float ov = bw * 1.16;
+  float roof = (q.y - bh - rh * (1.0 - abs(q.x) / ov)) / sqrt(1.0 + rh * rh / (ov * ov));
+  roof = max(roof, max(abs(q.x) - ov, bh - 0.003 - q.y));
+  float d = min(body, roof);
+  if (chim != 0.0) d = min(d, boxD(q, vec2(bw * 0.5 * chim, bh + rh * 0.78), vec2(bw * 0.11, rh * 0.34)));
+  return d;
+}
+
+// Leuchtendes Fenster: Maske und warmer Schein
+vec2 win(vec2 q, vec2 c, vec2 h, float px) {
+  float d = boxD(q, c, h);
+  vec2 a = abs(q - c);
+  float bars = max(fill(a.x - 0.0006, px * 0.7), fill(a.y - 0.0006, px * 0.7)); // Fensterkreuz bleibt Papier
+  return vec2(fill(d, px) * (1.0 - bars * 0.85), exp(-max(d, 0.0) / 0.008));
+}
+
+float groundHills(float x) { return 0.285 + 0.034 * sin(x * 1.6 + 0.7) + 0.016 * sin(x * 3.9 + 2.1) + 0.01 * noise(vec2(x * 7.0, 3.0)); }
+float groundForest(float x) { return 0.212 + 0.014 * sin(x * 2.6 + 1.3) + 0.006 * sin(x * 7.1); }
+float groundVillage(float x) { return 0.152 + 0.007 * sin(x * 3.1 + 0.4); }
+float groundNear(float x) { return 0.05 + 0.017 * sin(x * 2.2 + 0.4) + 0.007 * sin(x * 5.3 + 1.0); }
+
+float hillsD(vec2 p) {
+  float g = groundHills(p.x);
+  float d = p.y - g;
+  // winzige Bäume auf dem Kamm, nur stellenweise
+  const float W = 0.011;
+  float c = floor(p.x / W);
+  float cx = (c + 0.5) * W;
+  float hc = hash(c);
+  if (noise(vec2(cx * 2.3, 9.0)) > 0.58 && hc > 0.2) d = min(d, firD(vec2(p.x - cx, p.y - groundHills(cx) + 0.003), mix(0.006, 0.02, hc * hc), 0.0042));
+  return d;
+}
+
+float forestD(vec2 p) {
+  float d = p.y - groundForest(p.x);
+  const float W = 0.026;
+  float c0 = floor(p.x / W);
+  for (int i = -1; i <= 1; i++) {
+    float c = c0 + float(i);
+    float hc = hash(c * 1.37 + 4.1);
+    float cx = (c + 0.5) * W + (hash(c + 11.3) - 0.5) * W * 0.6;
+    float h = mix(0.028, 0.072, hc * hc);
+    d = min(d, firD(vec2(p.x - cx, p.y - groundForest(cx) + 0.004), h, h * 0.3));
+  }
+  return d;
+}
+
+// Dorf: x = Abstand, y = Fenster-Maske, z = Fensterschein
+vec3 villageD(vec2 p, float px) {
+  float g = groundVillage(p.x);
+  float d = p.y - g;
+  vec2 wl = vec2(0.0);
+  const float CH = ${FOCUS[0].toFixed(3)};
+  // Kirche: Schiff links, Turm mit Spitzhelm und Kreuz rechts
+  vec2 q = vec2(p.x - CH, p.y - g);
+  if (abs(q.x) < 0.09) {
+    d = min(d, houseD(q - vec2(-0.03, 0.0), 0.04, 0.046, 0.03, 0.0));
+    d = min(d, boxD(q, vec2(0.026, 0.065), vec2(0.0135, 0.065)));
+    d = min(d, boxD(q, vec2(0.026, 0.131), vec2(0.0165, 0.0028)));
+    float sp = (q.y - 0.133) / 0.09;
+    d = min(d, max(abs(q.x - 0.026) - 0.0155 * (1.0 - sp), max(-sp, sp - 1.0)));
+    d = min(d, boxD(q, vec2(0.026, 0.232), vec2(0.0011, 0.01)));
+    d = min(d, boxD(q, vec2(0.026, 0.234), vec2(0.0055, 0.001)));
+    // Fenster: Schallöffnung im Turm, zwei im Schiff (Spitzbogen genähert)
+    vec2 w1 = win(q, vec2(0.026, 0.1), vec2(0.003, 0.0065), px);
+    vec2 w2 = win(q, vec2(-0.048, 0.024), vec2(0.0034, 0.008), px);
+    vec2 w3 = win(q, vec2(-0.016, 0.024), vec2(0.0034, 0.008), px);
+    wl = max(wl, w1 * 0.85); wl = max(wl, w2); wl = max(wl, w3);
+  }
+  const float W = 0.07;
+  float c0 = floor(p.x / W);
+  for (int i = -1; i <= 1; i++) {
+    float c = c0 + float(i);
+    float cc = (c + 0.5) * W;
+    if (abs(cc - CH) < 0.1) continue;
+    float r = hash(c * 3.1 + 0.7);
+    float cx = cc + (hash(c + 5.7) - 0.5) * W * 0.24;
+    float gx = groundVillage(cx);
+    vec2 h = vec2(p.x - cx, p.y - gx + 0.002);
+    float edge = smoothstep(0.62, 0.78, abs(cc)); // am Dorfrand nur noch Bäume
+    if (r < 0.2 + edge) {
+      if (hash(c + 2.2) < 0.75 + edge) d = min(d, firD(h, mix(0.045, 0.085, hash(c + 9.1)), 0.016));
+      else d = min(d, min(length(h - vec2(0.0, 0.034)) - 0.017, boxD(h, vec2(0.0, 0.01), vec2(0.0022, 0.012)))); // Laubbaum
+      continue;
+    }
+    float bw = W * mix(0.24, 0.38, hash(c + 1.3));
+    float tall = step(0.72, hash(c + 8.8));
+    float bh = mix(0.022, 0.038, hash(c + 2.9)) + tall * 0.018;
+    float rh = bw * mix(0.75, 1.15, hash(c + 3.7));
+    float ch = hash(c + 4.4);
+    d = min(d, houseD(h, bw, bh, rh, ch < 0.3 ? -1.0 : (ch > 0.7 ? 1.0 : 0.0)));
+    for (int k = 0; k < 3; k++) {
+      float s = k == 1 ? 1.0 : -1.0;
+      float y = k == 2 ? bh * 0.74 : (tall > 0.0 ? bh * 0.34 : bh * 0.5);
+      float lit = step(hash(c * 1.9 + float(k) * 7.3), k == 2 ? 0.6 * tall : 0.45);
+      if (lit > 0.0) wl = max(wl, win(h, vec2(k == 2 ? 0.0 : s * bw * 0.45, y), vec2(0.0038, 0.005), px) * (0.82 + 0.18 * sin(uTime * (0.5 + hash(c + float(k))) + c)));
+    }
+  }
+  return vec3(d, wl);
+}
+
+float nearD(vec2 p) {
+  float g = groundNear(p.x);
+  g += 0.006 * pow(noise(vec2(p.x * 140.0, 0.5)), 3.0); // Grasbüschel
+  float d = p.y - g;
+  // große Tannen rahmen das Bild; auf schmalen Bildschirmen nur je eine, halb angeschnitten
+  float wide = step(0.5, uHalf);
+  // Flechtzaun links der Mitte: Pfosten und zwei Latten
+  float fx0 = mix(-0.2, -0.58, wide), fx1 = mix(-0.04, -0.26, wide);
+  if (p.x > fx0 && p.x < fx1) {
+    float fg = groundNear(p.x) - 0.004;
+    float post = abs(fract(p.x / 0.032) - 0.5) * 0.032 - 0.0016;
+    float pd = max(post, max(p.y - fg - 0.046 - 0.004 * hash(floor(p.x / 0.032)), fg - p.y));
+    float rails = min(abs(p.y - fg - 0.033), abs(p.y - fg - 0.017)) - 0.002;
+    d = min(d, min(pd, rails));
+  }
+  float big = mix(0.3, 0.42, wide);
+  for (int k = 0; k < 2; k++) {
+    float s = k == 0 ? -1.0 : 1.0;
+    float x1 = s * (uHalf + mix(0.025, -0.035, wide));
+    d = min(d, firD(vec2(p.x - x1, p.y - groundNear(x1) + 0.01), big, big * 0.28));
+    if (wide > 0.0) {
+      float x2 = s * (uHalf - 0.15);
+      d = min(d, firD(vec2(p.x - x2, p.y - groundNear(x2) + 0.01), 0.24, 0.065));
+      float x3 = s * (uHalf - 0.25);
+      d = min(d, length((p - vec2(x3, groundNear(x3))) * vec2(1.0, 1.5)) - 0.03); // Busch
+    }
+  }
+  return d;
+}
+
+float fogBand(vec2 p, float y0, float th, float sp, float seed) {
+  float band = exp(-pow((p.y - y0) / th, 2.0));
+  if (band < 0.01) return 0.0;
+  float n = fbm3(vec2(p.x * 1.7 + uTime * sp + seed, p.y * 7.0 + seed));
+  return band * smoothstep(0.32, 0.78, n);
+}
+
+void main() {
+  float aspect = uRes.x / uRes.y;
+  vec2 s = vec2((vUv.x - 0.5) * aspect, vUv.y);
+  float px = 1.0 / uRes.y;
+
+  // Himmel: oben fast schwarzblau, zum Horizont heller; über dem Dorf ein Hauch Lampenlicht
+  vec3 col = mix(vec3(0.106, 0.13, 0.245), vec3(0.022, 0.028, 0.06), smoothstep(0.22, 0.95, s.y));
+  col += vec3(0.05, 0.032, 0.014) * exp(-pow((s.y - 0.18) / 0.14, 2.0)) * exp(-abs(s.x - uFocus.x) * 1.2);
+
+  // Sterne: sparsam, funkeln langsam, verschwinden zum Horizont und am Mond
+  vec2 sp = lay(s, 1.0 + (uZoom.x - 1.0) * 0.3, uPar.x * 0.4);
+  vec2 cell = floor(sp * 70.0);
+  float sh = hash2(cell);
+  if (sh > 0.972) {
+    vec2 so = (cell + 0.2 + 0.6 * vec2(hash2(cell + 3.1), hash2(cell + 7.7))) / 70.0;
+    float tw = 0.55 + 0.45 * sin(uTime * (0.4 + sh * 2.0) + sh * 60.0);
+    float st = (1.0 - smoothstep(0.0, 1.4 * px, length(sp - so))) * tw * smoothstep(0.38, 0.7, s.y) * (sh - 0.972) * 30.0;
+    col += vec3(0.8, 0.82, 0.9) * st * 0.6;
+  }
+
+  // Mond mit weichem Hof
+  vec2 mp = sp - uMoon.xy;
+  float md = length(mp), r = uMoon.z;
+  float disc = fill(md - r, px * 1.2);
+  float crater = md < r * 1.05 ? smoothstep(0.4, 0.75, fbm(mp / r * 1.7 + 3.0)) : 0.0; // nur auf der Scheibe rechnen
+  float limb = 0.78 + 0.22 * sqrt(max(0.0, 1.0 - (md / r) * (md / r)));
+  vec3 moonCol = mix(vec3(0.93, 0.89, 0.79), vec3(0.72, 0.69, 0.62), crater * 0.7) * limb;
+  float halo = exp(-max(md - r, 0.0) / (r * 1.1)) * 0.16 + exp(-md / (r * 6.0)) * 0.07;
+  col += vec3(0.62, 0.66, 0.8) * halo;
+  col = mix(col, moonCol, disc);
+
+  // Wolken: lange, dünne Bänder; nur am Mond hell gesäumt, sonst dunkler als der Himmel
+  vec2 cp = sp * vec2(1.3, 5.5) + vec2(uTime * 0.008, 0.0);
+  float cl = s.y > 0.45 ? fbm(cp + vec2(0.0, fbm3(cp * 0.5 + uTime * 0.003) * 1.4)) : 0.0;
+  float cloud = smoothstep(0.54, 0.74, cl) * smoothstep(0.45, 0.7, s.y) * (0.35 + 0.65 * exp(-pow((sp.y - uMoon.y) / 0.16, 2.0)));
+  float lit = exp(-md / (r * 3.2));
+  vec3 cloudCol = mix(vec3(0.05, 0.06, 0.105), vec3(0.55, 0.56, 0.6), lit);
+  col = mix(col, cloudCol, cloud * mix(0.6, 0.85, lit));
+
+  // ruhige, dunkle Zone hinter dem Titel (Kontrast der Schrift)
+  col *= 1.0 - 0.4 * exp(-(s.x * s.x) / 0.22 - pow((s.y - 0.68) / 0.2, 2.0));
+
+  vec3 fogCol = vec3(0.45, 0.49, 0.6);
+  float grain = (noise(s * 900.0) - 0.5) * 0.012; // Papierfaser, kaum sichtbar
+
+  // Ebene 0: ferne Hügel
+  vec2 p0 = lay(s, uZoom.x, uPar.x);
+  if (p0.y < 0.34) col = mix(col, vec3(0.072, 0.09, 0.168) + grain, fill(hillsD(p0), px / uZoom.x));
+  // Nebel zwischen Hügel und Wald
+  vec2 p1 = lay(s, uZoom.y, uPar.y);
+  col = mix(col, fogCol, fogBand(p1, 0.245, 0.05, 0.012, 0.0) * 0.4 * uFog);
+
+  // Ebene 1: Tannenwald, wirft einen weichen Schatten nach links unten (Licht vom Mond)
+  if (p1.y < 0.31) {
+    float sd = forestD(p1 + vec2(0.004, 0.004));
+    col *= 1.0 - 0.35 * fill(sd, 0.006);
+    float d1 = forestD(p1);
+    col = mix(col, vec3(0.048, 0.062, 0.122) + grain, fill(d1, px / uZoom.y));
+  }
+  vec2 p2 = lay(s, uZoom.z, uPar.z);
+  col = mix(col, fogCol, fogBand(p2, 0.168, 0.032, -0.018, 4.0) * 0.45 * uFog);
+
+  // Ebene 2: Dorf mit Kirche und leuchtenden Fenstern
+  if (p2.y < 0.4) {
+    float pz = px / uZoom.z;
+    float sd = villageD(p2 + vec2(0.005, 0.005), pz).x;
+    col *= 1.0 - 0.4 * fill(sd, 0.007);
+    vec3 v = villageD(p2, pz);
+    float m = fill(v.x, pz);
+    vec3 house = vec3(0.028, 0.036, 0.075) + grain;
+    house += vec3(0.09, 0.1, 0.14) * (1.0 - smoothstep(0.0, 0.0025, -v.x)) * m * 0.5; // Mondlicht auf der Schnittkante
+    col = mix(col, house, m);
+    vec3 warm = vec3(0.95, 0.72, 0.38);
+    col = mix(col, warm, v.y * m);
+    col += vec3(0.85, 0.52, 0.2) * v.z * 0.22 * (1.0 - v.y);
+  }
+  vec2 p3 = lay(s, uZoom.w, uPar.w);
+  col = mix(col, fogCol, fogBand(p3, 0.1, 0.05, 0.026, 9.0) * 0.42 * uFog);
+
+  // Ebene 3: Vordergrund, fast schwarz wie Scherenschnitt-Papier
+  if (p3.y < 0.48) {
+    col *= 1.0 - 0.45 * fill(nearD(p3 + vec2(0.007, 0.007)), 0.01);
+    float d3 = nearD(p3);
+    float m3 = fill(d3, px / uZoom.w);
+    vec3 nearCol = vec3(0.02, 0.026, 0.05) + grain * 0.5;
+    nearCol += vec3(0.1, 0.11, 0.16) * (1.0 - smoothstep(0.0, 0.003, -d3)) * 0.45; // Schnittkante im Mondlicht
+    col = mix(col, nearCol, m3);
+  }
+
+  // Vignette, Nebel der Kamerafahrt, Abblenden auf Nachtblau der Seite
+  vec2 vq = (vUv - 0.5) * vec2(1.0, 1.15);
+  col *= 1.0 - 0.45 * smoothstep(0.35, 0.85, length(vq));
+  col = mix(col, vec3(0.2, 0.235, 0.34), uFog > 1.0 ? (uFog - 1.0) * (1.0 - s.y * 0.45) : 0.0);
+  col = mix(col, vec3(0.043, 0.063, 0.125), uFade);
+  col += (hash2(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0; // gegen Streifen im Verlauf
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// Glühwürmchen: Bahn und Blinken im Shader, JS schreibt nur Uniforms
+const FLY_VERT = /* glsl */ `
+attribute vec3 aux; // Phase, Tempo, Größe
+uniform float uTime, uDpr, uHalf, uFade, uZoomN, uZoomV, uPar, uDensity;
+uniform vec2 uPtr, uFocus;
+varying float vA;
+void main() {
+  float t = uTime * aux.y + aux.x * 40.0;
+  float depth = position.z; // 0 = beim Dorf, 1 = im Vordergrund
+  vec2 p = vec2(position.x * (uHalf + 0.05), position.y);
+  p += vec2(sin(t * 0.37) + 0.5 * sin(t * 0.91 + aux.x * 9.0), cos(t * 0.29) + 0.6 * sin(t * 0.71 + aux.x * 4.0)) * vec2(0.035, 0.018);
+  float zoom = mix(uZoomV, uZoomN, depth);
+  vec2 s = (p - vec2(uPtr.x, uPtr.y * 0.5) * uPar * mix(0.5, 1.0, depth) - uFocus) * zoom + uFocus;
+  float b = pow(0.5 + 0.5 * sin(t * 1.3 + aux.x * 21.0), 3.0); // langes Glimmen, kurzes Aufleuchten
+  vA = (0.4 + 0.6 * b) * (1.0 - uFade) * mix(0.7, 1.0, depth) * step(aux.x, uDensity); // schmale Bildschirme: weniger
+  gl_PointSize = aux.z * uDpr * mix(0.8, 1.25, depth) * (0.7 + 0.3 * b) * sqrt(zoom);
+  gl_Position = vec4(s.x / uHalf, s.y * 2.0 - 1.0, 0.0, 1.0);
+}`;
+const FLY_FRAG = /* glsl */ `
+precision mediump float;
+varying float vA;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  // smoothstep nur mit aufsteigenden Kanten: umgekehrt ist es in GLSL undefiniert
+  float core = 1.0 - smoothstep(0.03, 0.1, d), glow = exp(-d * d * 22.0) * (1.0 - smoothstep(0.3, 0.5, d));
+  float a = min(1.0, core + glow * 0.75) * vA;
+  if (a < 0.003) discard;
+  vec3 c = mix(vec3(0.89, 0.66, 0.3), vec3(1.0, 0.93, 0.7), core);
+  gl_FragColor = vec4(c, a); // additiv: three rechnet Farbe × Alpha
+}`;
+
+export class TitleScene {
+  constructor({ quality = 'voll', reduced = false } = {}) {
+    this.quality = quality;
+    this.reduced = !!reduced;
+    this.settings = sceneSettings(quality, this.reduced);
+    this.target = [0, 0]; // Zeigerziel
+    this.ptr = [0, 0]; // geglätteter Zeiger
+    this.clock = 0;
+    this.push = null; // laufende Kamerafahrt { t, resolve, timer }
+    this.entered = false;
+    this.scale = 1; // sinkt, wenn das Gerät die Bilder nicht schafft
+    this.slow = 0;
+    this.frames = 0;
+    this.raf = 0;
+    this.token = 0; // erhöht bei dispose(): ein noch ladendes start() bricht dann ab
+    this.renderer = null;
+  }
+
+  get running() {
+    return !!this.renderer;
+  }
+
+  async start(canvas) {
+    if (!this.settings || this.renderer || !canvas) return !!this.renderer;
+    const token = ++this.token;
+    try {
+      if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+      const T = await import('../vendor/three-fx.min.js');
+      if (token !== this.token) return false; // inzwischen freigegeben
+      this.build(T, canvas);
+      this.kick();
+      return true;
+    } catch {
+      this.release();
+      return false;
+    }
+  }
+
+  build(T, canvas) {
+    const st = this.settings;
+    this.canvas = canvas;
+    const renderer = new T.WebGLRenderer({ canvas, alpha: false, antialias: false, powerPreference: 'low-power' });
+    renderer.setClearColor(0x0b1020, 1);
+    this.renderer = renderer;
+    this.scene = new T.Scene();
+    this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const m = moonPlacement(1, 1);
+    this.mat = new T.ShaderMaterial({
+      vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false,
+      uniforms: {
+        uRes: { value: new T.Vector2(1, 1) }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
+        uMoon: { value: new T.Vector3(m.x, m.y, m.r) },
+        // vec4 als Float32Array: das three-Paket enthält kein Vector4
+        uZoom: { value: new Float32Array([1, 1, 1, 1]) }, uPar: { value: new Float32Array(PARALLAX) },
+        uTime: { value: 0 }, uFog: { value: 1 }, uFade: { value: 0 }, uHalf: { value: 0.5 },
+      },
+    });
+    this.plane = new T.Mesh(new T.PlaneGeometry(2, 2), this.mat);
+    this.plane.frustumCulled = false;
+    this.scene.add(this.plane);
+
+    const n = st.fireflies;
+    const pos = new Float32Array(n * 3), aux = new Float32Array(n * 3);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); // fest: jedes Mal dasselbe Bild
+    for (let i = 0; i < n; i++) {
+      const near = rnd() < 0.35;
+      pos.set([rnd() * 2 - 1, near ? 0.04 + rnd() * 0.16 : 0.13 + rnd() * 0.2, near ? 0.6 + rnd() * 0.4 : rnd() * 0.4], i * 3);
+      aux.set([rnd(), 0.6 + rnd() * 0.8, 14 + rnd() * 14], i * 3);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    g.setAttribute('aux', new T.BufferAttribute(aux, 3));
+    this.flyMat = new T.ShaderMaterial({
+      vertexShader: FLY_VERT, fragmentShader: FLY_FRAG, transparent: true, depthTest: false, depthWrite: false,
+      blending: T.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 }, uDpr: { value: 1 }, uHalf: { value: 0.5 }, uDensity: { value: 1 }, uFade: { value: 0 }, uZoomN: { value: 1 }, uZoomV: { value: 1 },
+        uPar: { value: PARALLAX[3] }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
+      },
+    });
+    this.flies = new T.Points(g, this.flyMat);
+    this.flies.frustumCulled = false;
+    this.flies.renderOrder = 1;
+    this.scene.add(this.flies);
+
+    this.onResize = () => this.size();
+    this.onVisible = () => (document.hidden ? this.stop() : this.kick());
+    window.addEventListener('resize', this.onResize);
+    document.addEventListener('visibilitychange', this.onVisible);
+    if (st.parallax) {
+      this.onPointer = (e) => this.setPointer((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+      window.addEventListener('pointermove', this.onPointer, { passive: true });
+      // Neigung nur, wenn der Browser nicht um Erlaubnis fragen muss (iOS): niemals nachfragen
+      const DOE = window.DeviceOrientationEvent;
+      if (DOE && typeof DOE.requestPermission !== 'function') {
+        this.tiltBase = null;
+        this.onTilt = (e) => {
+          if (e.beta == null || e.gamma == null) return;
+          this.tiltBase ??= e.beta;
+          this.setPointer(...tiltToPointer(e.beta, e.gamma, this.tiltBase));
+        };
+        window.addEventListener('deviceorientation', this.onTilt);
+      }
+    }
+    this.size();
+  }
+
+  size() {
+    if (!this.renderer) return;
+    const c = this.canvas;
+    const w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
+    const dpr = Math.max(0.5, Math.min(devicePixelRatio || 1, this.settings.dpr) * this.scale);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false);
+    const m = moonPlacement(w, h);
+    const u = this.mat.uniforms;
+    u.uRes.value.set(w * dpr, h * dpr);
+    u.uMoon.value.set(m.x, m.y, m.r);
+    u.uHalf.value = this.flyMat.uniforms.uHalf.value = w / h / 2;
+    this.flyMat.uniforms.uDpr.value = dpr;
+    this.flyMat.uniforms.uDensity.value = fireflyDensity(w, h);
+    this.draw(); // sofort neu zeichnen, kein schwarzes Bild nach dem Drehen
+  }
+
+  setPointer(x, y) {
+    this.target = clampPointer(x, y);
+  }
+
+  enterVillage() {
+    if (!this.renderer || !this.settings.push || this.entered) return Promise.resolve();
+    if (this.push) return this.push.promise;
+    const push = { t: 0, start: performance.now() };
+    push.promise = new Promise((resolve) => {
+      push.resolve = resolve;
+      // Sicherung: läuft der Tab im Hintergrund (kein Bild), trotzdem rechtzeitig fertig melden
+      push.timer = setTimeout(() => this.finishPush(), PUSH_SECS * 1000 + 400);
+    });
+    this.push = push;
+    this.kick();
+    return push.promise;
+  }
+
+  finishPush() {
+    const p = this.push;
+    if (!p) return;
+    clearTimeout(p.timer);
+    this.push = null;
+    this.entered = true;
+    this.apply(pushState(1));
+    this.draw();
+    this.stop(); // Bild bleibt abgeblendet stehen, bis der Aufrufer dispose() ruft
+    p.resolve();
+  }
+
+  kick() {
+    if (!this.renderer || this.raf || this.entered || document.hidden) return;
+    this.last = performance.now();
+    this.lastDraw = 0;
+    this.raf = requestAnimationFrame((t) => this.frame(t));
+  }
+
+  stop() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  // Langsames Gerät: Auflösung schrittweise senken (nur die Optik)
+  adapt(ms) {
+    if (ms > 250) return; // Pause, kein Messwert
+    this.slow = this.frames ? this.slow * 0.92 + ms * 0.08 : ms;
+    if (++this.frames < 40 || this.slow < (1000 / this.settings.fps) * 1.5 || this.scale <= 0.5) return;
+    this.scale = Math.max(0.5, this.scale * 0.8);
+    this.frames = 0;
+    this.size();
+  }
+
+  frame(now) {
+    this.raf = requestAnimationFrame((t) => this.frame(t));
+    const minGap = 1000 / this.settings.fps - 3;
+    if (this.lastDraw && now - this.lastDraw < minGap) return; // Bildrate deckeln („sparsam“: 30)
+    const real = now - this.last;
+    this.last = now;
+    this.lastDraw = now;
+    const dt = Math.min(0.1, real / 1000);
+    this.adapt(real);
+    this.clock += dt * this.settings.timeScale;
+    // Zeiger weich nachführen; bei reduzierter Bewegung bleibt alles stehen
+    const k = this.settings.parallax ? 1 - Math.exp(-dt * 2.5) : 0;
+    this.ptr[0] += (this.target[0] - this.ptr[0]) * k;
+    this.ptr[1] += (this.target[1] - this.ptr[1]) * k;
+    let ps = pushState(0);
+    if (this.push) {
+      this.push.t = (now - this.push.start) / 1000 / PUSH_SECS; // nach Uhr: pünktlich auch bei ruckelnden Bildern
+      ps = pushState(this.push.t);
+      if (this.push.t >= 1) return this.finishPush();
+    }
+    this.apply(ps);
+    this.draw();
+  }
+
+  apply(ps) {
+    if (!this.mat) return;
+    const u = this.mat.uniforms, f = this.flyMat.uniforms;
+    u.uTime.value = f.uTime.value = this.clock;
+    u.uZoom.value.set(ps.zoom);
+    u.uPtr.value.set(this.ptr[0] * ps.calm, this.ptr[1] * ps.calm);
+    f.uPtr.value.copy(u.uPtr.value);
+    u.uFog.value = 1 + ps.fog;
+    u.uFade.value = f.uFade.value = ps.fade;
+    f.uZoomV.value = ps.zoom[2];
+    f.uZoomN.value = ps.zoom[3];
+  }
+
+  draw() {
+    if (this.renderer) this.renderer.render(this.scene, this.camera);
+  }
+
+  release() {
+    this.stop();
+    if (this.push) { clearTimeout(this.push.timer); this.push.resolve(); this.push = null; }
+    if (typeof window !== 'undefined') {
+      if (this.onResize) window.removeEventListener('resize', this.onResize);
+      if (this.onPointer) window.removeEventListener('pointermove', this.onPointer);
+      if (this.onTilt) window.removeEventListener('deviceorientation', this.onTilt);
+    }
+    if (this.onVisible && typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisible);
+    this.onResize = this.onPointer = this.onTilt = this.onVisible = null;
+    this.plane?.geometry.dispose();
+    this.mat?.dispose();
+    this.flies?.geometry.dispose();
+    this.flyMat?.dispose();
+    this.renderer?.dispose();
+    this.renderer?.forceContextLoss?.();
+    this.renderer = this.scene = this.plane = this.mat = this.flies = this.flyMat = this.canvas = null;
+  }
+
+  // Alles freigeben; mehrfacher Aufruf schadet nicht
+  dispose() {
+    this.token++;
+    this.release();
+  }
+}

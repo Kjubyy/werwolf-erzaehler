@@ -1,7 +1,7 @@
 // Offline-Cache für den Werwolf-Erzähler.
 // App-Shell: stale-while-revalidate. Sounds, Schrift und vendor/: nur aus dem Cache (ändern sich nie, Version über CACHE).
 // Bei Änderungen an Dateien CACHE hochzählen.
-const CACHE = 'werwolf-v21';
+const CACHE = 'werwolf-v22';
 const SHELL = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ const SHELL = [
   'icons/icon.svg',
   'icons/icon-180.png',
   'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
   'js/app.js',
   'js/chronicle.js',
   'js/dashboard.js',
@@ -22,6 +23,7 @@ const SHELL = [
   'js/game.js',
   'js/players.js',
   'js/storage.js',
+  'js/title-scene.js',
   'js/roles.js',
 ];
 // Effekt-Bibliothek: groß, ändert sich nur mit dem Dateinamen; wie Sounds einzeln und nur aus dem Cache.
