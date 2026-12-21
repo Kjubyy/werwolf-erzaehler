@@ -132,8 +132,10 @@ h3 { margin: 14px 0 4px; font-size: 1rem; font-weight: 600; color: var(--muted);
 /* --- Start: Buchdeckel ---------------------------------------------------- */
 #start { position: relative; padding-bottom: max(120px, 16vh); }
 /* Doppelter Rahmen wie auf einem alten Buchdeckel */
-#start.active::before {
-  content: ''; position: fixed; inset: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); z-index: -1;
+/* am Body verankert: scrollt mit dem Inhalt mit und umschließt die ganze Seite */
+body:has(#start.active) { position: relative; }
+body:has(#start.active)::after {
+  content: ''; position: absolute; inset: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); z-index: -1;
   pointer-events: none; border: 3px double color-mix(in srgb, var(--accent) 38%, transparent); border-radius: var(--radius-l);
 }
 .masthead { text-align: center; padding: 8px 0 4px; display: flex; flex-direction: column; align-items: center; }
@@ -480,7 +482,7 @@ body.day #play::before { opacity: 1; transform: none; }
 /* Spielende: Sieger erscheint größer */
 
 @media (prefers-reduced-motion: reduce) {
-  body, button, #play::before, #horizon * { transition: none !important; }
+  button { transition: none !important; } /* Himmel und Horizont wechseln weiter sanft, nur Knöpfe sofort */
   body.playing #step-card .card-front { animation: none; }
   #play .stage.enter .card-inner, #play .stage.enter .stage-text { animation: fade 0.2s ease both; }
   #phase-banner.show { animation: fade-banner 1.4s ease both; }
@@ -629,8 +631,43 @@ body.night #btn-next:not(:disabled) { border: 2px solid #b8913f; }
 #btn-next.locked .next-label, #btn-next.locked svg.next { display: none; }
 #btn-next.locked .lock-label { display: inline-flex; align-items: center; gap: 8px; }
 /* TV: Karte deutlich größer, damit sie den Platz füllt */
-@media (min-width: 1600px) and (min-height: 800px) {
-  #step-card { --card-h: min(66vh, 760px); }
-  body.ended #step-card { --card-h: min(66vh, 760px); }
-}
 #btn-next .lock-label svg.art { width: 20px; height: 20px; }
+
+/* ===== Karte passt immer ganz (alle Größen) ========================== */
+/* Die Bühne misst sich selbst (Container); die Karte bleibt ganz sichtbar, nur langer Hinweistext scrollt */
+#play .stage { container-type: size; overflow: hidden; }
+#play .stage .stage-text { min-height: 0; flex-shrink: 1; overflow-y: auto; scrollbar-width: thin; }
+#step-card { --card-h: min(46vh, 110vw, 460px, 72cqh); }
+body.optional #play .stage, body.gate #play .stage, body.track #play .stage { overflow-y: auto; }
+body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { flex-shrink: 0; overflow: visible; }
+#play .stage #cases { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+  #step-card { --card-h: min(70vh, 270px, 100cqh); }
+  #play .stage .stage-text { flex: 1 1 0; min-width: 0; max-height: 100%; }
+}
+
+/* ===== Breitbild: drei Spalten, Karte passt immer ganz ================= */
+/* Ablauf links, Karte in der Mitte in voller Bühnenhöhe, Hinweise rechts. Die Karte richtet sich
+   nach der Höhe der Bühne (Container-Einheiten): kein Abschneiden, keine Scrollleiste an der Karte. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
+  #play.active {
+    max-width: 1760px; gap: 14px clamp(24px, 3vw, 56px);
+    grid-template-columns: clamp(220px, 17vw, 320px) minmax(0, 1fr);
+    grid-template-areas: "list bar" "list stage" "list hint" "list ctrl";
+  }
+  #round-list { padding: 14px 12px; }
+  #round-list li { padding: 5px 8px; }
+  #play .stage { container-type: size; overflow: hidden; justify-content: center; align-items: center; }
+  #step-card { --card-h: min(100cqh, 620px); }
+  body.ended #step-card { --card-h: min(100cqh, 640px); }
+  .stage-text { flex: 0 1 560px; min-width: 0; max-width: 560px; max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
+  #step-cue { max-width: 46ch; }
+  #play .stage #cases { max-width: none; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  body.optional #play .stage, body.gate #play .stage, body.track #play .stage { overflow-y: auto; justify-content: safe center; }
+  body.optional .stage-text, body.gate .stage-text, body.track .stage-text { flex: none; max-height: none; overflow: visible; }
+  #first-hint, #controls, #end-controls { max-width: 900px; width: 100%; justify-self: center; }
+}
+@media (min-width: 1600px) and (min-height: 800px) {
+  #step-card { --card-h: min(100cqh, 760px); }
+  body.ended #step-card { --card-h: min(100cqh, 760px); }
+}

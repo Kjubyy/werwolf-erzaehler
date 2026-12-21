@@ -20,6 +20,8 @@ const $ = (id) => document.getElementById(id);
 const audio = new SoundBoard('sounds/');
 // Effekte: lesen nur abgeleitete Ereignisse, entscheiden nie über den Spielverlauf
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// Ohne gespeicherte Wahl: bei „Bewegung reduzieren“ sparsam starten, sonst voll
+function defaultFx() { return reducedMotion.matches ? 'sparsam' : 'voll'; }
 // ?fxspeed=0.25 zeigt die Effekte zur Prüfung in Zeitlupe
 const fxSpeed = Number(new URLSearchParams(location.search).get('fxspeed')) || 1;
 const fx = new FxLayer({ reduced: reducedMotion.matches, speed: Math.min(1, Math.max(0.05, fxSpeed)) });
@@ -57,7 +59,7 @@ function loadSetup() {
       mode: s.mode === 'neumond' ? 'neumond' : 'standard',
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
       atmo: typeof s.atmo === 'number' && s.atmo >= 0 && s.atmo <= 1 ? s.atmo : 0.7,
-      fx: QUALITIES.includes(s.fx) ? s.fx : 'voll',
+      fx: QUALITIES.includes(s.fx) ? s.fx : defaultFx(),
       dashboard: typeof s.dashboard === 'boolean' ? s.dashboard : Array.isArray(s.names) && s.names.length > 0,
       names: Array.isArray(s.names) ? s.names.filter((n) => typeof n === 'string').slice(0, 40) : [],
       levels: Object.fromEntries(LEVELS.map((k) => {
@@ -65,7 +67,7 @@ function loadSetup() {
         return [k, typeof v === 'number' && v >= 0 && v <= 1 ? v : DEFAULT_LEVELS[k]];
       })),
     };
-  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: 'voll', dashboard: false, names: [], levels: { ...DEFAULT_LEVELS } }; }
+  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: defaultFx(), dashboard: false, names: [], levels: { ...DEFAULT_LEVELS } }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
@@ -636,6 +638,7 @@ function openMenu() {
   if (!game || $('menu').open) return;
   renderMenu();
   $('menu').showModal();
+  updateFxStatus();
 }
 
 // --- Ereignisse ----------------------------------------------------------
@@ -684,6 +687,7 @@ function setFx(q) {
   fx.setQuality(q);
   document.querySelectorAll('#fx-quality button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === q)));
   saveSetup();
+  updateFxStatus();
   if (q !== 'aus' && game && playActive()) { // sofort sichtbar, im aktuellen Zustand
     fxPrev = null;
     const snap = snapshot(game);
@@ -692,6 +696,14 @@ function setFx(q) {
   }
 }
 document.querySelectorAll('#fx-quality button').forEach((b) => b.addEventListener('click', () => setFx(b.dataset.fx)));
+// Zeigt im Menü, warum keine Effekte zu sehen sind (z. B. Hardwarebeschleunigung im Browser aus)
+async function updateFxStatus() {
+  const el = $('fx-status');
+  if (fx.quality === 'aus') { el.hidden = true; return; }
+  const ok = await fx.ensure();
+  el.hidden = ok;
+  if (!ok) el.textContent = 'Effekte sind in diesem Browser nicht verfügbar: WebGL fehlt. Meist hilft es, in den Browser-Einstellungen die Hardwarebeschleunigung einzuschalten und den Browser neu zu starten.';
+}
 reducedMotion.addEventListener?.('change', (e) => { fx.reduced = e.matches; if (fx.renderer) { const q = fx.quality; fx.dispose(); fx.quality = q; setFx(q); } });
 
 document.querySelectorAll('[data-preview]').forEach((b) =>

@@ -11,9 +11,8 @@ const AMBIENT_FPS = 10; // Wolken- und Nebeldrift im Ruhezustand (nur „voll“
 // Zeiten in Sekunden (gleich bei normaler und Zeitlupe-Prüfung über speed)
 export const TIMING = {
   night: 2.6, // Abdunkeln, Mond geht auf, Nebel zieht auf
-  day: 3.2, // Mond verblasst, Morgenrot, Lichtstrahlen, Nebel löst sich
+  day: 4.4, // Mond sinkt und verblasst, Sonne geht auf, Morgenrot, Lichtstrahlen, Nebel löst sich
   reveal: 0.25, // Funken, wenn die Karte aufgedeckt ist (Kartendrehung 0,6 s)
-  reduced: 0.6, // Überblendung bei „Bewegung reduzieren“
 };
 
 const PALETTE = {
@@ -35,6 +34,7 @@ const SKY_FRAG = /* glsl */ `
 precision mediump float;
 varying vec2 vUv;
 uniform vec2 uRes, uMoonPos;
+uniform float uSunX;
 uniform float uMoonR, uTime, uNight, uMoon, uDawn, uFog, uDrift, uTintAmt;
 uniform vec3 uTint;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -48,7 +48,7 @@ void main() {
   vec2 p = vec2(vUv.x * aspect, vUv.y);
   // Mond an einer freien Stelle (von JS aus dem Layout bestimmt); geht beim Abdunkeln ein Stück auf
   float r = uMoonR / uRes.y;
-  vec2 moonC = uMoonPos / uRes.y - vec2(0.0, (1.0 - uMoon) * r * 2.5);
+  vec2 moonC = uMoonPos / uRes.y + vec2(0.6, -7.0) * (1.0 - uMoon) * r; // geht unter: sinkt schräg ab
   float d = length(p - moonC);
   float disc = smoothstep(r, r - 0.004, d);
   float crater = smoothstep(0.35, 0.75, fbm((p - moonC) / r * 1.8 + 3.1));
@@ -68,18 +68,20 @@ void main() {
   // Nebel am Boden
   float fogN = fbm(vec2(p.x * 2.4 + uDrift * 0.02, vUv.y * 6.0 - uDrift * 0.005));
   float fog = uFog * smoothstep(0.42, 0.0, vUv.y) * (0.45 + 0.55 * fogN);
-  // Morgen: warmer Schein vom Horizont und Strahlen von der Sonne unter dem Rand
-  vec2 sunC = vec2(aspect * 0.5, -0.12);
-  vec2 sd = p - sunC; float sang = atan(sd.y, sd.x);
-  float sunRays = smoothstep(0.5, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-length(sd) * 1.4);
-  float glow = smoothstep(0.7, 0.0, vUv.y);
-  vec3 dawnCol = vec3(0.95, 0.55, 0.32);
+  // Morgen: Sonne steigt an einer freien Stelle über den Horizont, warmer Schein und Strahlen
+  vec2 sunC = vec2(aspect * uSunX, -0.16 + 0.3 * uDawn);
+  vec2 sd = p - sunC; float sl = length(sd); float sang = atan(sd.y, sd.x);
+  float sunRays = smoothstep(0.45, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-sl * 1.6);
+  float sunDisc = smoothstep(0.075, 0.068, sl);
+  float sunHalo = exp(-sl * 7.0) * 0.9 + exp(-sl * 2.2) * 0.35;
+  float glow = smoothstep(0.75, 0.0, vUv.y) * (0.6 + 0.4 * exp(-abs(p.x - sunC.x) * 1.2));
+  vec3 dawnCol = vec3(0.98, 0.58, 0.32);
 
   vec3 col = vec3(0.0); float a = 0.0;
   // Nacht-Abdunkelung als Schleier über dem CSS-Hintergrund
   a += uNight * 0.28 * smoothstep(0.0, 1.0, vUv.y);
   // Mond, Halo, Strahlen
-  float moonA = uMoon * uNight;
+  float moonA = uMoon;
   col += moonCol * disc * moonA; a = max(a, disc * moonA);
   vec3 haloCol = mix(vec3(0.75, 0.78, 0.95), uTint, uTintAmt);
   col += haloCol * (halo + rays) * moonA * 0.45; a += (halo + rays) * moonA * 0.28;
@@ -88,7 +90,8 @@ void main() {
   float ca = cloud * mix(0.18, 0.55, uNight) * (1.0 - disc * moonA);
   col = mix(col, cc, ca); a = max(a, ca);
   // Morgenrot und Strahlen
-  col += dawnCol * (glow * 0.35 + sunRays * 0.4) * uDawn; a += (glow * 0.3 + sunRays * 0.3) * uDawn;
+  col += dawnCol * (glow * 0.45 + sunRays * 0.5 + sunHalo * 0.6) * uDawn; a += (glow * 0.34 + sunRays * 0.32 + sunHalo * 0.45) * uDawn;
+  col = mix(col, vec3(1.0, 0.86, 0.6), sunDisc * uDawn); a = max(a, sunDisc * uDawn * 0.95);
   // Nebel
   vec3 fogCol = mix(vec3(0.55, 0.6, 0.75), vec3(0.95, 0.75, 0.6), uDawn);
   col = mix(col, fogCol, fog * 0.5); a = max(a, fog * 0.42);
@@ -190,14 +193,14 @@ export class FxLayer {
     this.skyMat = new T.ShaderMaterial({
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, transparent: true, depthTest: false, depthWrite: false,
       uniforms: {
-        uRes: { value: new T.Vector2(1, 1) }, uMoonPos: { value: new T.Vector2(0, 0) }, uMoonR: { value: 30 }, uTime: { value: 0 }, uNight: { value: 1 }, uMoon: { value: 1 }, uDawn: { value: 0 },
+        uRes: { value: new T.Vector2(1, 1) }, uMoonPos: { value: new T.Vector2(0, 0) }, uMoonR: { value: 30 }, uSunX: { value: 0.85 }, uTime: { value: 0 }, uNight: { value: 1 }, uMoon: { value: 1 }, uDawn: { value: 0 },
         uFog: { value: 0.5 }, uDrift: { value: 0 }, uTintAmt: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
       },
     });
     this.sky = new T.Mesh(new T.PlaneGeometry(2, 2), this.skyMat);
     this.scene.add(this.sky);
-    if (!this.reduced) {
-      const n = CAPACITY[this.quality];
+    { // bei „Bewegung reduzieren“ sanfter: halb so viele Partikel, langsamer Drift, aber Himmel wie immer
+      const n = Math.round(CAPACITY[this.quality] * (this.reduced ? 0.5 : 1));
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
       g.setAttribute('vel', new T.BufferAttribute(new Float32Array(n * 3), 3));
@@ -257,13 +260,16 @@ export class FxLayer {
     const [x, y, rr] = pick ? [...pick, r] : [w * 0.78, -big * 0.35, big];
     this.skyMat.uniforms.uMoonPos.value.set(x, h - y);
     this.skyMat.uniforms.uMoonR.value = rr;
+    // Sonne: über dem Horizont dort aufgehen lassen, wo unten am wenigsten Inhalt liegt
+    const sx = [0.86, 0.14, 0.5, 0.7, 0.3].find((f) => [0.72, 0.6].every((fy) => free(f * w, fy * h)));
+    this.skyMat.uniforms.uSunX.value = sx ?? 0.86;
   }
 
   // --- Ereignisse --------------------------------------------------------
   // rect: Bildschirm-Rechteck der Schrittkarte (für Funken); optional.
   async handle(events, rect) {
     if (!events.length || !(await this.ensure())) return;
-    if (events.some((e) => e.type === 'night' || e.type === 'victory') && this.state.moon < 0.5) this.placeMoon();
+    if (events.some((e) => e.type === 'day') || (events.some((e) => e.type === 'night' || e.type === 'victory') && this.state.moon < 0.5)) this.placeMoon();
     for (const e of events) {
       if (e.type === 'night') this.toNight(e.instant);
       else if (e.type === 'day') this.toDay(e.instant);
@@ -275,7 +281,7 @@ export class FxLayer {
   }
 
   dur(secs) {
-    return this.reduced ? TIMING.reduced : secs;
+    return secs;
   }
 
   tween(key, to, secs, delay = 0) {
@@ -301,15 +307,15 @@ export class FxLayer {
 
   toDay(instant) {
     const d = instant ? 0 : this.dur(TIMING.day);
-    this.tween('moon', 0, d * 0.4);
-    this.tween('night', 0, d * 0.8, instant ? 0 : d * 0.15);
+    this.tween('moon', 0, d * 0.55);
+    this.tween('night', 0, d * 0.7, instant ? 0 : d * 0.3);
     this.tween('fog', 0.08, d);
     this.tintTo(PALETTE.day, 0, d ? 1 : 0);
     // Morgenrot schwillt an und klingt auf einen leichten Rest ab
-    if (instant || this.reduced) this.tween('dawn', 0.35, d);
+    if (instant) this.tween('dawn', 0.35, d);
     else {
-      this.tween('dawn', 1, d * 0.45);
-      this.tweens.push({ key: 'dawn', from: 1, to: 0.35, start: this.clock + d * 0.45, secs: d * 0.9 });
+      this.tween('dawn', 1, d * 0.55, d * 0.2);
+      this.tweens.push({ key: 'dawn', from: 1, to: 0.3, start: this.clock + d * 0.95, secs: d * 1.2 });
     }
   }
 
@@ -449,7 +455,7 @@ export class FxLayer {
     const busy = this.tweens.length > 0 || this.clock < this.alive;
     this.wasBusy = busy;
     if (busy) this.raf = requestAnimationFrame((t) => this.frame(t));
-    else if (this.quality === 'voll' && !this.reduced) {
+    else if (this.quality === 'voll') {
       // Ruhe: Wolken und Nebel driften mit wenigen Bildern pro Sekunde weiter
       this.idle = setTimeout(() => { this.idle = 0; this.kick(); }, 1000 / AMBIENT_FPS);
     }
@@ -465,7 +471,7 @@ export class FxLayer {
     u.uTintAmt.value = s.tintAmt;
     u.uTint.value.set(...s.tint);
     u.uTime.value = this.clock;
-    u.uDrift.value = this.reduced ? 0 : this.clock;
+    u.uDrift.value = this.reduced ? this.clock * 0.4 : this.clock;
     if (this.partMat) this.partMat.uniforms.uTime.value = this.clock;
   }
 
