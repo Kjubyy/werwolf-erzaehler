@@ -35,7 +35,7 @@ precision mediump float;
 varying vec2 vUv;
 uniform vec2 uRes, uMoonPos;
 uniform float uSunX;
-uniform float uMoonR, uTime, uNight, uMoon, uDawn, uFog, uDrift, uTintAmt;
+uniform float uMoonR, uTime, uNight, uMoon, uDawn, uFog, uDrift, uTintAmt, uDisc, uVeil;
 uniform vec3 uTint;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -50,7 +50,7 @@ void main() {
   float r = uMoonR / uRes.y;
   vec2 moonC = uMoonPos / uRes.y + vec2(0.6, -7.0) * (1.0 - uMoon) * r; // geht unter: sinkt schräg ab
   float d = length(p - moonC);
-  float disc = smoothstep(r, r - 0.004, d);
+  float disc = smoothstep(r, r - 0.004, d) * uDisc; // ohne freien Platz nur der Schein
   float crater = smoothstep(0.35, 0.75, fbm((p - moonC) / r * 1.8 + 3.1));
   float limb = 0.72 + 0.28 * sqrt(max(0.0, 1.0 - (d / r) * (d / r))); // Rand dunkler: wirkt rund
   vec3 moonCol = mix(vec3(0.86, 0.81, 0.69), vec3(0.58, 0.54, 0.48), crater * 0.8) * limb;
@@ -81,7 +81,7 @@ void main() {
   // Nacht-Abdunkelung als Schleier über dem CSS-Hintergrund
   a += uNight * 0.28 * smoothstep(0.0, 1.0, vUv.y);
   // Mond, Halo, Strahlen
-  float moonA = uMoon;
+  float moonA = uMoon * (1.0 - uVeil); // ausgeblendet, solange ein Dialog offen ist oder er umzieht
   col += moonCol * disc * moonA; a = max(a, disc * moonA);
   vec3 haloCol = mix(vec3(0.75, 0.78, 0.95), uTint, uTintAmt);
   col += haloCol * (halo + rays) * moonA * 0.45; a += (halo + rays) * moonA * 0.28;
@@ -125,6 +125,12 @@ void main() {
   gl_FragColor = vec4(min(vec3(1.0), vC * (1.2 + 0.8 * s)) * s * vA, s * vA);
 }`;
 
+// Inhalte, die der Mond nie verdecken darf (Text, Knöpfe, Bedienelemente, Karte)
+const CONTENT = [
+  'h1', 'h2', 'h3', 'p', 'button', 'label', 'input', 'select', 'textarea', 'summary', 'li', 'svg', '.flourish',
+  '.playbar', '#dots', '#step-card', '.stage-text > *', '#controls', '#end-controls', '#round-list', '[role="status"]',
+].join(',');
+
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 export class FxLayer {
@@ -134,7 +140,8 @@ export class FxLayer {
     this.speed = speed; // < 1 = Zeitlupe zur Prüfung
     this.T = null; // geladenes three.js
     this.loading = null;
-    this.state = { night: 0, moon: 0, dawn: 0, fog: 0, tintAmt: 0, tint: PALETTE.night }; // ruhiger Ausgangshimmel
+    this.state = { night: 0, moon: 0, dawn: 0, fog: 0, tintAmt: 0, tint: PALETTE.night, disc: 1, hide: 0, swap: 0 }; // ruhiger Ausgangshimmel
+    this.moon = null; // aktuelle Mondstelle in CSS-Pixeln { x, y, r, disc } (auch für Tests: window.__fx.moon)
     this.tweens = [];
     this.clock = 0;
     this.last = 0;
@@ -194,7 +201,7 @@ export class FxLayer {
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, transparent: true, depthTest: false, depthWrite: false,
       uniforms: {
         uRes: { value: new T.Vector2(1, 1) }, uMoonPos: { value: new T.Vector2(0, 0) }, uMoonR: { value: 30 }, uSunX: { value: 0.85 }, uTime: { value: 0 }, uNight: { value: 1 }, uMoon: { value: 1 }, uDawn: { value: 0 },
-        uFog: { value: 0.5 }, uDrift: { value: 0 }, uTintAmt: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
+        uFog: { value: 0.5 }, uDrift: { value: 0 }, uTintAmt: { value: 0 }, uDisc: { value: 1 }, uVeil: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
       },
     });
     this.sky = new T.Mesh(new T.PlaneGeometry(2, 2), this.skyMat);
@@ -217,6 +224,8 @@ export class FxLayer {
     }
     this.resize = () => this.size();
     window.addEventListener('resize', this.resize);
+    this.watchLayout();
+    window.__fx = this; // für Tests: aktuelle Mondstelle unter window.__fx.moon
     document.addEventListener('visibilitychange', this.onVisible);
     this.size();
     this.apply();
@@ -237,39 +246,113 @@ export class FxLayer {
     this.kick();
   }
 
-  // Freie Stelle für den Mond suchen: dort, wo kein Inhalt liegt (nur durchsichtige Container).
+  // Rechtecke aller sichtbaren Inhalte (Text, Knöpfe, Karte) im aktiven Bildschirm.
+  // Nur bei Größenänderung, Schrittwechsel und Dialog auf/zu gelesen, nie pro Bild.
+  obstacles() {
+    const w = innerWidth, h = innerHeight;
+    const scope = document.querySelector('.screen.active') ?? document.body;
+    const out = [];
+    for (const el of scope.querySelectorAll(CONTENT)) {
+      if (el.closest('#horizon')) continue;
+      const b = el.getBoundingClientRect();
+      if (b.width < 1 || b.height < 1 || b.right < 0 || b.bottom < 0 || b.left > w || b.top > h) continue;
+      out.push(b);
+    }
+    return out;
+  }
+
+  // Freie Stelle für den Mond suchen: Kandidaten im oberen Teil gegen die Rechtecke der Inhalte prüfen.
+  // Gibt es keine, bleibt nur der Schein am oberen Rand (ohne Mondscheibe).
   placeMoon() {
     if (!this.skyMat) return;
     const w = innerWidth, h = innerHeight;
     const r = Math.max(14, Math.min(60, Math.min(w, h) * 0.045));
-    const open = new Set(['HTML', 'BODY', 'MAIN']);
-    const free = (x, y) => {
-      if (x < 4 || y < 4 || x > w - 4 || y > h - 4) return false;
-      const el = document.elementFromPoint(x, y);
-      return !el || open.has(el.tagName) || el.id === 'play' || el.classList.contains('stage') || el.classList.contains('stage-text');
-    };
-    const spots = [[0.5, 0.1], [0.62, 0.12], [0.38, 0.1], [0.9, 0.08], [0.74, 0.22], [0.5, 0.3]];
-    const ring = (x, y, rr) => [[0, 0], [rr, 0], [-rr, 0], [0, rr], [0, -rr]].every(([dx, dy]) => free(x + dx, y + dy));
+    const gap = Math.max(10, r * 0.5); // Abstand der Scheibe zu jedem Inhalt
+    const rects = this.obstacles();
+    const clear = (x, y, rad) => rects.every((b) => {
+      const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
+      return dx * dx + dy * dy > rad * rad;
+    });
+    const fits = (x, y) => x - r >= gap && x + r <= w - gap && y - r >= gap && y <= h * 0.55 && clear(x, y, r + gap);
     let pick = null;
-    for (const f of [1.6, 1]) {
-      pick = spots.map(([fx, fy]) => [fx * w, fy * h]).find(([x, y]) => ring(x, y, r * f));
-      if (pick) break;
+    const cur = this.moon;
+    if (cur?.disc && Math.abs(cur.r - r) < 1 && fits(cur.x, cur.y)) pick = [cur.x, cur.y]; // nicht unnötig umziehen
+    else {
+      // bevorzugt hoch oben und etwas rechts der Mitte
+      const step = Math.max(12, r * 0.6);
+      let best = Infinity;
+      for (let y = r + gap; y <= h * 0.55; y += step) {
+        for (let x = r + gap; x <= w - r - gap; x += step) {
+          const score = y / h + Math.abs(x / w - 0.68) * 0.6;
+          if (score < best && fits(x, y)) { best = score; pick = [x, y]; }
+        }
+      }
     }
-    // Kein Platz (z. B. Handy hochkant): Mond geht am oberen Rand auf, nur sein unterer Teil und der Schein sind zu sehen
     const big = Math.max(30, r * 1.4);
-    const [x, y, rr] = pick ? [...pick, r] : [w * 0.78, -big * 0.35, big];
-    this.skyMat.uniforms.uMoonPos.value.set(x, h - y);
-    this.skyMat.uniforms.uMoonR.value = rr;
+    const next = pick ? { x: pick[0], y: pick[1], r, disc: true } : { x: w * 0.72, y: -big * 1.1, r: big, disc: false };
+    this.setMoon(next);
     // Sonne: über dem Horizont dort aufgehen lassen, wo unten am wenigsten Inhalt liegt
-    const sx = [0.86, 0.14, 0.5, 0.7, 0.3].find((f) => [0.72, 0.6].every((fy) => free(f * w, fy * h)));
+    const sx = [0.86, 0.14, 0.5, 0.7, 0.3].find((f) => [0.72, 0.6].every((fy) => clear(f * w, fy * h, 1)));
     this.skyMat.uniforms.uSunX.value = sx ?? 0.86;
+  }
+
+  // Platzieren erst, wenn die Oberfläche fertig aufgebaut ist (vor dem nächsten Bild, einmal je Bild)
+  schedulePlace() {
+    if (this.placing || !this.skyMat) return;
+    this.placing = requestAnimationFrame(() => { this.placing = 0; this.placeMoon(); });
+  }
+
+  // Mond an die neue Stelle setzen; ist er gerade zu sehen, kurz aus- und an der neuen Stelle wieder einblenden
+  setMoon(next) {
+    const cur = this.moon;
+    const same = cur && cur.disc === next.disc && Math.hypot(cur.x - next.x, cur.y - next.y) < 2 && Math.abs(cur.r - next.r) < 1;
+    if (same) return;
+    const shown = cur && this.state.moon > 0.05 && this.state.hide < 0.5;
+    const commit = () => {
+      this.moon = next;
+      const u = this.skyMat?.uniforms;
+      if (!u) return;
+      u.uMoonPos.value.set(next.x, innerHeight - next.y);
+      u.uMoonR.value = next.r;
+      this.state.disc = next.disc ? 1 : 0;
+      if (this.canvas) this.canvas.dataset.moon = `${Math.round(next.x)},${Math.round(next.y)},${Math.round(next.r)},${next.disc ? 'disc' : 'glow'}`;
+    };
+    if (!shown) { this.tweens = this.tweens.filter((t) => t.key !== 'swap'); this.state.swap = 0; commit(); return; }
+    this.moon = next; // Ziel gilt sofort (für Tests und erneutes Platzieren), gezeichnet wird nach dem Ausblenden
+    this.tween('swap', 1, 0.25, 0, () => { commit(); this.tween('swap', 0, 0.4); });
+    this.kick();
+  }
+
+  // Dialoge und Bildschirmwechsel beobachten: offener Dialog blendet den Mond aus, danach neu platzieren
+  watchLayout() {
+    const onDialog = () => {
+      const open = !!document.querySelector('dialog[open]');
+      if (!open) this.schedulePlace();
+      this.tween('hide', open ? 1 : 0, this.reduced ? 0.15 : 0.35);
+      this.kick();
+    };
+    this.observer = new MutationObserver((list) => {
+      if (list.some((m) => m.target.tagName === 'DIALOG')) onDialog();
+      else if (list.some((m) => m.target.classList?.contains('screen'))) this.schedulePlace();
+    });
+    this.observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    for (const el of document.querySelectorAll('.screen')) this.observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    // Inhalt wächst oder schrumpft ohne Schrittwechsel (Stumm-Hinweis, Abhaken, Formular): Karte rückt, Mond prüft neu
+    if (typeof ResizeObserver === 'function') {
+      this.sizes = new ResizeObserver(() => this.schedulePlace());
+      for (const el of document.querySelectorAll('.screen, .stage-text, .playbar, #step-card, #controls, #end-controls, #round-list')) this.sizes.observe(el);
+    }
+    this.state.hide = document.querySelector('dialog[open]') ? 1 : 0;
+    this.state.swap = 0;
   }
 
   // --- Ereignisse --------------------------------------------------------
   // rect: Bildschirm-Rechteck der Schrittkarte (für Funken); optional.
   async handle(events, rect) {
-    if (!events.length || !(await this.ensure())) return;
-    if (events.some((e) => e.type === 'day') || (events.some((e) => e.type === 'night' || e.type === 'victory') && this.state.moon < 0.5)) this.placeMoon();
+    if (!events.length) { if (this.renderer) this.schedulePlace(); return; } // Schrittwechsel: Inhalt kann sich verschoben haben
+    if (!(await this.ensure())) return;
+    this.placeMoon(); // sofort, damit der Mond gleich an der richtigen Stelle aufgeht
+    this.schedulePlace(); // und nach dem Aufbau der Oberfläche noch einmal prüfen
     for (const e of events) {
       if (e.type === 'night') this.toNight(e.instant);
       else if (e.type === 'day') this.toDay(e.instant);
@@ -284,11 +367,11 @@ export class FxLayer {
     return secs;
   }
 
-  tween(key, to, secs, delay = 0) {
+  tween(key, to, secs, delay = 0, done = null) {
     this.tweens = this.tweens.filter((t) => t.key !== key); // unterbrochene Übergänge laufen vom aktuellen Wert weiter
     const from = this.state[key];
-    if (secs <= 0) { this.state[key] = to; return; }
-    this.tweens.push({ key, from, to, start: this.clock + delay, secs });
+    if (secs <= 0) { this.state[key] = to; done?.(); return; }
+    this.tweens.push({ key, from, to, start: this.clock + delay, secs, done });
   }
 
   tintTo(color, amt, secs) {
@@ -444,12 +527,15 @@ export class FxLayer {
     this.last = now;
     this.adapt(real);
     this.clock += dt;
+    const finished = [];
     this.tweens = this.tweens.filter((t) => {
       const k = (this.clock - t.start) / t.secs;
       if (k < 0) return true;
       this.state[t.key] = t.from + (t.to - t.from) * ease(Math.min(1, k));
+      if (k >= 1) finished.push(t);
       return k < 1;
     });
+    for (const t of finished) t.done?.();
     this.apply();
     this.renderer.render(this.scene, this.camera);
     const busy = this.tweens.length > 0 || this.clock < this.alive;
@@ -469,6 +555,8 @@ export class FxLayer {
     u.uDawn.value = s.dawn;
     u.uFog.value = s.fog;
     u.uTintAmt.value = s.tintAmt;
+    u.uDisc.value = s.disc;
+    u.uVeil.value = Math.max(s.hide, s.swap);
     u.uTint.value.set(...s.tint);
     u.uTime.value = this.clock;
     u.uDrift.value = this.reduced ? this.clock * 0.4 : this.clock;
@@ -482,6 +570,14 @@ export class FxLayer {
     this.idle = 0;
     this.tweens = [];
     if (this.resize) window.removeEventListener('resize', this.resize);
+    this.observer?.disconnect();
+    this.sizes?.disconnect();
+    this.sizes = null;
+    cancelAnimationFrame(this.placing);
+    this.placing = 0;
+    this.observer = null;
+    this.moon = null;
+    if (window.__fx === this) delete window.__fx;
     document.removeEventListener('visibilitychange', this.onVisible);
     this.sky?.geometry.dispose();
     this.skyMat?.dispose();
