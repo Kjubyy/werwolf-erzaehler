@@ -180,7 +180,7 @@ Alle Werte stehen als CSS-Variablen in `:root` (styles.css). Neue Regeln verwend
 - **Abstände** (8er-Raster mit Halbschritt): `--space-1` 4px · `--space-2` 8px · `--space-3` 12px · `--space-4` 16px · `--space-5` 24px · `--space-6` 48px. Seitenrand `--gutter` 20px. 12px nur für dichte Bedienzeilen und Lücken zwischen Knöpfen.
 - **Schriftstufen:** `--text-xs` 0,78rem (Etiketten) · `--text-s` 0,9rem (Hinweise, Zähler) · `--text-m` 1rem (Grundschrift) · `--text-l` 1,12rem (Erzähltext, Menü-Überschriften) · `--text-xl` 1,3rem (große Knöpfe, Bestätigung) · `--text-2xl` 1,75rem (Kapitel, Dialog-Titel, Weiter). Fließend: `--text-headline` (App-Titel) und `--text-display` (Kapitel-Banner).
 - **Ecken:** `--radius-s` 8px (Rollenkarten, Listen) · `--radius` 12px (Knöpfe) · `--radius-l` 16px (Dialoge, Spielkarte, Seitenleiste) · `--pill` (Schalter, Fortschritt).
-- **Rahmen:** `--border` (1px Linie) für Flächen, `--border-w-strong` (2px) für betonte Knöpfe und Auswahl; Fokusring `--focus-w` 3px in Kerzengold (TV 5px).
+- **Rahmen:** `--border-w` (1px) mit `var(--line)` für Flächen, `--border-w-strong` (2px) für betonte Knöpfe und Auswahl (Rahmen immer ausgeschrieben, keine Sammel-Variable: sonst greift die Tag-/Siegerfarbe von `--line` nicht); Fokusring `--focus-w` 3px in Kerzengold (TV 5px).
 - **Ziele:** `--tap` 44px Mindestgröße für alles Antippbare (geprüft von `tests/e2e/controls.cjs`).
 - **Bewegung:** `--press` 0,97 (Knopf gibt nach), `--dur-fast` 0,12s, `--dur` 0,2s.
 

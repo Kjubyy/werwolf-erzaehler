@@ -52,7 +52,6 @@
   --pill: 999px;
   --border-w: 1px;
   --border-w-strong: 2px;
-  --border: var(--border-w) solid var(--line);
   --focus-w: 3px;
   --tap: 44px;          /* Mindestgröße jedes Ziels */
   --gutter: 20px;       /* Seitenrand der Bildschirme */
@@ -124,7 +123,7 @@ svg.art { width: 1.25em; height: 1.25em; flex: none; fill: currentColor; color: 
 
 /* ===== Knöpfe ======================================================== */
 button {
-  font: inherit; color: inherit; border: var(--border); border-radius: var(--radius); padding: var(--space-3) var(--space-4);
+  font: inherit; color: inherit; border: var(--border-w) solid var(--line); border-radius: var(--radius); padding: var(--space-3) var(--space-4);
   background: var(--panel); min-height: 52px; cursor: pointer;
   box-shadow: inset 0 1px 0 rgb(255 240 210 / 0.05);
   transition: background-color var(--dur), border-color var(--dur), scale var(--dur-fast) var(--ease-out);
@@ -200,7 +199,7 @@ body:has(#start.active)::after {
 .checklist li { display: flex; }
 .checklist label {
   flex: 1; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); min-height: 56px;
-  background: var(--panel); border: var(--border); border-radius: var(--radius-s); font-size: var(--text-m); cursor: pointer;
+  background: var(--panel); border: var(--border-w) solid var(--line); border-radius: var(--radius-s); font-size: var(--text-m); cursor: pointer;
   transition: border-color var(--dur), background-color var(--dur), translate var(--dur) var(--ease-out), scale var(--dur-fast) var(--ease-out);
 }
 .checklist label:active:not(:has(input:disabled)) { scale: var(--press); }
@@ -234,7 +233,7 @@ input[type="range"] {
 }
 input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: var(--pill); background: var(--track); }
 input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%;
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%;
   background: var(--accent); border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--accent), 0 2px 6px rgb(0 0 0 / 0.45);
   transition: scale var(--dur-fast) var(--ease-out);
 }
@@ -341,7 +340,7 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 #controls > .primary, #end-controls > .primary { flex: 1; }
 .round-btn {
   flex: none; width: 64px; height: 64px; min-height: 0; padding: 0; border-radius: 50%;
-  display: grid; place-items: center; background: transparent; border: var(--border); box-shadow: none;
+  display: grid; place-items: center; background: transparent; border: var(--border-w) solid var(--line); box-shadow: none;
 }
 .round-btn svg.art { width: 26px; height: 26px; color: var(--text); opacity: 0.85; }
 .round-btn:disabled { opacity: 0.35; }
@@ -380,7 +379,7 @@ body.night #btn-next:not(:disabled) { border: var(--border-w-strong) solid #b891
 .event-title { display: grid; gap: var(--space-1); color: var(--text); font-size: var(--text-m); }
 /* Textfelder und Auswahllisten */
 .event-title input, .players-setup textarea, .player-add input, .players-list select {
-  font: inherit; color: var(--text); background: var(--bg); border: var(--border); border-radius: var(--radius-s);
+  font: inherit; color: var(--text); background: var(--bg); border: var(--border-w) solid var(--line); border-radius: var(--radius-s);
   min-height: var(--tap); padding: var(--space-2) var(--space-3);
 }
 .event-title input { min-height: 48px; }
@@ -391,7 +390,7 @@ body.night #btn-next:not(:disabled) { border: var(--border-w-strong) solid #b891
 .event-help summary, .players-setup summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--space-1); color: var(--text); }
 .event-help p { margin: 0 0 var(--space-1); line-height: 1.45; }
 .events-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
-.events-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-3); border: var(--border); border-radius: var(--radius-s); background: var(--bg); }
+.events-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-3); border: var(--border-w) solid var(--line); border-radius: var(--radius-s); background: var(--bg); }
 .events-list li.over span { color: var(--muted); text-decoration: line-through; }
 
 /* --- Spielerverwaltung / Dashboard (optional) ------------------------------ */
@@ -414,7 +413,7 @@ body.night #btn-next:not(:disabled) { border: var(--border-w-strong) solid #b891
 .track-hint button { justify-self: start; }
 .players-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .players-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
-.players-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9em) auto; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border: var(--border); border-radius: var(--radius-s); background: var(--bg); }
+.players-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9em) auto; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border: var(--border-w) solid var(--line); border-radius: var(--radius-s); background: var(--bg); }
 .players-list li.is-dead .p-name { color: var(--muted); text-decoration: line-through; }
 .p-name { display: flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 .p-name .badge svg.art { width: 18px; height: 18px; color: var(--accent); }
@@ -601,7 +600,7 @@ body.day #play::before { opacity: 1; transform: none; }
 /* ===== Dialoge ======================================================= */
 dialog {
   --pad: var(--space-4);
-  background: var(--panel); color: var(--text); border: var(--border); border-radius: var(--radius-l); padding: var(--pad);
+  background: var(--panel); color: var(--text); border: var(--border-w) solid var(--line); border-radius: var(--radius-l); padding: var(--pad);
   width: min(94vw, 560px); max-height: 90dvh;
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.75); }
@@ -655,14 +654,14 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 @media (min-width: 900px) {
   dialog#menu {
     margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(440px, 92vw);
-    border-radius: var(--radius-l) 0 0 var(--radius-l); border: var(--border); border-right: 0;
+    border-radius: var(--radius-l) 0 0 var(--radius-l); border: var(--border-w) solid var(--line); border-right: 0;
   }
   dialog#menu[open] { animation: sheet-in 0.28s var(--ease-out); }
   @keyframes sheet-in { from { transform: translateX(32px); opacity: 0; } }
   dialog#menu .grid2, dialog#menu .checklist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  dialog#menu { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(420px, 60vw); border-radius: var(--radius-l) 0 0 var(--radius-l); border: var(--border); border-right: 0; }
+  dialog#menu { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(420px, 60vw); border-radius: var(--radius-l) 0 0 var(--radius-l); border: var(--border-w) solid var(--line); border-right: 0; }
 }
 @media (prefers-reduced-motion: reduce) { dialog#menu[open] { animation: none; } }
 
@@ -755,7 +754,7 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   #controls, #end-controls { grid-area: ctrl; width: 100%; max-width: 900px; justify-self: center; }
   #round-list {
     grid-area: list; display: block; overflow-y: auto; align-self: stretch; min-height: 0;
-    padding: var(--space-3); border: var(--border); border-radius: var(--radius-l); background: var(--panel);
+    padding: var(--space-3); border: var(--border-w) solid var(--line); border-radius: var(--radius-l); background: var(--panel);
   }
   #round-list:empty { display: none; }
 }
