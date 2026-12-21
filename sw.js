@@ -21,6 +21,7 @@ const SHELL = [
   'js/flow.js',
   'js/fx.js',
   'js/fxevents.js',
+  'js/living.js',
   'js/game.js',
   'js/players.js',
   'js/storage.js',
