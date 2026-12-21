@@ -47,14 +47,14 @@ export const DAY = [
     id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', when: () => true,
     // Basisspiel S. 17, Neumond S. 26: Gleichstand
     cue: (c) => `Das Dorf diskutiert und stimmt ab, wer stirbt. Gleichstand: ${
-      c.alive('suendenbock') ? 'Der Sündenbock stirbt.'
+      c.living('suendenbock') ? 'Der Sündenbock stirbt.'
         : c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
           : 'Neu abstimmen. Wieder Gleichstand: Niemand stirbt.'}`,
   },
   {
     id: 'sonderfaelle', label: 'Was ist heute passiert?', art: 'glocke', optional: true,
     cue: 'Spiel nur die Sounds der Fälle, die wirklich passiert sind.',
-    when: (c) => CASES.some((x) => c.alive(x.id)),
+    when: (c) => CASES.some((x) => c.living(x.id)),
   },
 ];
 
@@ -117,10 +117,15 @@ export const SOUND_NAMES = [...new Set([
   ...Object.values(AMBIENT_LAYERS).flatMap((p) => [p.atmo, ...p.layers.map((l) => l.name)]),
 ])];
 
-function context({ mode, roles = [], round = 1, dead = [], eventEvery = 1 }) {
+// callDead (Hausregel): Karten bleiben verdeckt, tote Rollen werden zum Schein weiter aufgerufen.
+// alive = wird aufgerufen; living = lebt wirklich (für Sonderfälle wie den Jäger-Schuss).
+function context({ mode, roles = [], round = 1, dead = [], eventEvery = 1, callDead = false }) {
   const allowed = new Set(rolesForMode(mode).map((r) => r.id));
   const has = (id) => allowed.has(id) && roles.includes(id);
-  return { neumond: mode === 'neumond', round, eventEvery, has, alive: (id) => has(id) && !dead.includes(id) };
+  const isDead = (id) => dead.includes(id);
+  return { neumond: mode === 'neumond', round, eventEvery, has, isDead,
+    alive: (id) => has(id) && (callDead || !isDead(id)),
+    living: (id) => has(id) && !isDead(id) };
 }
 
 const caseItem = (c, hint) => ({ id: c.id, label: c.label, art: c.art, hint: hint ?? c.hint, sound: soundFor(c.id) });
@@ -133,10 +138,11 @@ function pick(defs, phase, c) {
       cue: (typeof cue === 'function' ? cue(c) : cue) ?? '',
       sound: optional ? null : soundFor(id),
       bed: BEDS[id] ?? null,
+      dead: phase === 'night' && c.isDead(id), // nur mit Hausregel sichtbar: Rolle wird zum Schein aufgerufen
       // Fall-Knöpfe: im Sonderfall-Schritt alle lebenden Fälle, sonst die am Schritt genannten
       cases: optional
-        ? CASES.filter((x) => c.alive(x.id)).map((x) => caseItem(x))
-        : (cases ?? []).filter((x) => c.alive(x.id)).map((x) => caseItem(CASES.find((k) => k.id === x.id), x.hint)),
+        ? CASES.filter((x) => c.living(x.id)).map((x) => caseItem(x))
+        : (cases ?? []).filter((x) => c.living(x.id)).map((x) => caseItem(CASES.find((k) => k.id === x.id), x.hint)),
     }));
 }
 

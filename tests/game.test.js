@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rolesForMode } from '../js/roles.js';
-import { createGame, currentStep, peekNext, next, prev, setDead, endGame } from '../js/game.js';
+import { createGame, currentStep, peekNext, next, prev, setDead, setCallDead, endGame } from '../js/game.js';
 
 const STD = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dieb', 'maedchen', 'hauptmann'];
 const times = (g, n, fn) => { for (let i = 0; i < n; i++) g = fn(g); return g; };
@@ -146,4 +146,14 @@ test('Ereignis: Einsteiger-Option jeden 2. Morgen', async () => {
   const roles = rolesForMode('neumond').map((r) => r.id);
   const has = (round) => buildRound({ mode: 'neumond', roles, round, dead: [], eventEvery: 2 }).some((s) => s.id === 'ereignis');
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(has), [false, true, false, true, false, true]);
+});
+
+test('setCallDead behält den aktuellen Schritt', () => {
+  let g = createGame('standard', ['seherin', 'hexe']);
+  g = setDead(g, 'seherin', true);
+  g = goTo(g, 'hexe');
+  const h = setCallDead(g, true);
+  assert.equal(h.callDead, true);
+  assert.equal(currentStep(h).id, 'hexe');
+  assert.equal(createGame('standard', []).callDead, false);
 });

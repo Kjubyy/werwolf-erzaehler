@@ -73,6 +73,7 @@ export function parseGame(text) {
     index: g.index,
     ended: g.ended,
     eventEvery: [1, 2, 3].includes(g.eventEvery) ? g.eventEvery : 1,
+    callDead: g.callDead === true,
     events: cleanEvents(g.events),
   };
   const roleIds = new Set(assignableRoles(out).map((r) => r.id));

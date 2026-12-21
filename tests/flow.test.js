@@ -126,3 +126,13 @@ test('Regeln Basisspiel: Hinweise und Jäger am Morgen', () => {
   assert.match(get(r('neumond', all('neumond')), 'abstimmung').cue, /Sündenbock stirbt/); // Neumond S. 26
   assert.deepEqual(get(r('standard', all('standard'), ['jaeger']), 'opfer').cases, [], 'toter Jäger schießt nicht');
 });
+
+test('Hausregel: tote Rollen werden weiter aufgerufen und markiert', () => {
+  const cfg = { mode: 'neumond', roles: all('neumond'), round: 2, dead: ['seherin', 'jaeger'] };
+  assert.ok(!buildRound(cfg).some((s) => s.id === 'seherin'));
+  const steps = buildRound({ ...cfg, callDead: true });
+  assert.equal(steps.find((x) => x.id === 'seherin').dead, true);
+  assert.equal(steps.find((x) => x.id === 'werwolf').dead, false);
+  // ein toter Jäger schießt trotzdem nicht
+  assert.ok(!steps.some((x) => x.cases.some((c) => c.id === 'jaeger')));
+});

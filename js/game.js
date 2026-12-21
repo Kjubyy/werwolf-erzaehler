@@ -3,8 +3,9 @@ import { buildRound } from './flow.js';
 
 // eventEvery: Ereigniskarte an jedem (1), jedem 2. oder 3. Morgen (Neumond S. 21).
 // events: je Runde die Bestätigung der Ereigniskarte { kind, title, active }.
-export function createGame(mode, roles, { eventEvery = 1 } = {}) {
-  return { mode, roles: [...roles], dead: [], round: 1, index: 0, ended: null, eventEvery, events: {} };
+// callDead: Hausregel „Tote Rollen trotzdem aufrufen“ (Karten bleiben verdeckt).
+export function createGame(mode, roles, { eventEvery = 1, callDead = false } = {}) {
+  return { mode, roles: [...roles], dead: [], round: 1, index: 0, ended: null, eventEvery, callDead, events: {} };
 }
 
 export const EVENT_KINDS = ['sofort', 'begrenzt', 'dauerhaft'];
@@ -40,17 +41,25 @@ export function prev(g) {
   return { ...g, round, index: buildRound({ ...g, round }).length - 1 };
 }
 
-export function setDead(g, roleId, isDead) {
+// Nach einer Änderung der Schrittliste: ab dem aktuellen Schritt den ersten noch vorhandenen suchen
+// (der aktuelle bleibt, falls er existiert).
+function keepStep(g, updated) {
   const oldList = steps(g);
-  const dead = isDead ? [...new Set([...g.dead, roleId])] : g.dead.filter((id) => id !== roleId);
-  const updated = { ...g, dead };
   const list = steps(updated);
-  // Ab dem aktuellen Schritt den ersten noch vorhandenen suchen (der aktuelle bleibt, falls er existiert).
   for (let i = g.index; i < oldList.length; i++) {
     const found = list.findIndex((s) => s.id === oldList[i].id);
     if (found >= 0) return { ...updated, index: found };
   }
   return { ...updated, round: g.round + 1, index: 0 };
+}
+
+export function setDead(g, roleId, isDead) {
+  const dead = isDead ? [...new Set([...g.dead, roleId])] : g.dead.filter((id) => id !== roleId);
+  return keepStep(g, { ...g, dead });
+}
+
+export function setCallDead(g, on) {
+  return keepStep(g, { ...g, callDead: !!on });
 }
 
 export function endGame(g, winnerId) {

@@ -46,3 +46,10 @@ test('Verlauf wird beim Speichern gekürzt', () => {
   for (let i = 0; i < MAX_LOG + 30; i++) g = usePotion(g, 'heal', i % 2 === 0);
   assert.equal(JSON.parse(serializeGame(g)).log.length, MAX_LOG);
 });
+
+test('callDead: alter Stand ohne Feld lädt als false, true bleibt true', () => {
+  const g = createGame('standard', ['seherin']);
+  const { callDead, ...old } = g;
+  assert.equal(parseGame(JSON.stringify(old)).callDead, false);
+  assert.equal(parseGame(JSON.stringify({ ...g, callDead: true })).callDead, true);
+});
