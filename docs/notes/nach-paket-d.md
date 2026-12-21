@@ -19,3 +19,10 @@ Gesammelt am 2026-12-21. Umsetzung nach Paket D, danach volles Audit.
 
 - Volles Audit/Review aller Seiten: alle Modi (Basis, Neumond), Einstellungen (Effekte aus/sparsam/voll, Dashboard an/aus, Hausregel, Bewegung reduzieren), Gerätegrößen, Grenzfälle.
 - Code bereinigen, Repo aufräumen.
+
+## Antworten (geklärt)
+
+- **Amor:** nur der Amor-Schritt als kleines Rechteck statt großer Karte
+- **Kartengröße:** überall 20 % kleiner
+- **Auswahl-Boxen rechts:** unklar, vorerst gestrichen
+- **Tote in Diskussion/Abstimmung:** gesperrt mit Totenkopf (abgedunkelt, nicht antippbar)
