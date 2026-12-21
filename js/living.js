@@ -98,7 +98,7 @@ export function svgMoonCut(phase) {
 // Mond im SVG-Dorf entlang der Bahn (viewBox 1200 × 220)
 export function svgMoonPos(arc) {
   const a = clamp(arc, 0, 1);
-  return [900 - a * 560, 118 - Math.sin(a * Math.PI) * 52];
+  return [900 - a * 560, 118 - Math.sin(a * Math.PI) * 14]; // flach: auf breiten Bildschirmen ist oben wenig Himmel zu sehen
 }
 
 const last = new WeakMap(); // pro Horizont-Element: zuletzt angewandter Zustand (billig bei jedem Rendern)

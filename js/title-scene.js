@@ -316,7 +316,7 @@ void main() {
     vec2 sunC = vec2(uSunX, -0.1 + (0.3 * uScale + 0.16) * uDawn);
     float sl = length(s - sunC);
     float sang = atan(s.y - sunC.y, s.x - sunC.x);
-    float sunRays = smoothstep(0.5, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-sl * 2.2);
+    float sunRays = smoothstep(0.5, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-sl * 3.2); // Strahlen bleiben unter dem Text
     float sunHalo = exp(-sl * 9.0) * 0.55 + exp(-sl * 2.6) * 0.22;
     float glow = exp(-max(s.y, 0.0) / 0.3) * (0.55 + 0.45 * exp(-abs(s.x - sunC.x) * 1.4));
     col += vec3(0.62, 0.3, 0.16) * (glow * 0.45 + sunRays * 0.22 + sunHalo) * uDawn;
@@ -436,8 +436,8 @@ void main() {
 #ifdef GAME
   // Wetter: dichter Nebel zieht über das Dorf, leichter Regen fällt in feinen Fäden
   vec3 mistCol = dn(vec3(0.3, 0.33, 0.42), vec3(0.42, 0.3, 0.28));
-  float mist = (uMist + 0.35 * uGloom) * smoothstep(0.62, 0.0, s.y) * (0.3 + 0.7 * fbm3(vec2(s.x * 1.4 + uTime * 0.02, s.y * 3.5 - uTime * 0.004)));
-  col = mix(col, mistCol, min(mist, 1.0) * 0.55);
+  float mist = (uMist + 0.35 * uGloom) * smoothstep(0.7, 0.0, s.y) * (0.35 + 0.65 * fbm3(vec2(s.x * 1.4 + uTime * 0.02, s.y * 3.5 - uTime * 0.004)));
+  col = mix(col, mistCol, min(mist, 1.0) * 0.68);
   if (uRain > 0.01) {
     col *= 1.0 - 0.12 * uRain;
     float rain = 0.0;
@@ -454,7 +454,7 @@ void main() {
       float line = 1.0 - smoothstep(0.5 * lw, 1.3 * lw, abs(fract(q.x * cols) - 0.5));
       rain += on * seg * line * (k == 0 ? 1.0 : 0.6);
     }
-    col = mix(col, vec3(0.62, 0.67, 0.78), min(rain, 1.0) * uRain * uRainLines * 0.2);
+    col = mix(col, vec3(0.62, 0.67, 0.78), min(rain, 1.0) * uRain * uRainLines * 0.17);
   }
   // Düsternis: Farben eine Spur kälter und blasser
   vec3 cold = vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(0.82, 0.95, 1.25);

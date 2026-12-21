@@ -578,7 +578,7 @@ export class FxLayer {
     const s = this.state;
     u.uNight.value = s.night;
     u.uMoonSet.value = s.moon;
-    u.uMoonA.value = s.moon * (1 - Math.max(s.hide, s.swap)); // ausgeblendet, solange ein Dialog offen ist oder er umzieht
+    u.uMoonA.value = s.moon * s.moon * (1 - Math.max(s.hide, s.swap)); // quadratisch: beim Auf- und Untergehen schon blass, bevor er Inhalte kreuzt; aus bei offenem Dialog oder Umzug
     u.uDisc.value = s.disc;
     u.uDawn.value = s.dawn;
     u.uFog.value = 0.45 + s.fog + 0.7 * s.gloom; // Grundnebel, nachts dichter, mit jedem Toten dichter
