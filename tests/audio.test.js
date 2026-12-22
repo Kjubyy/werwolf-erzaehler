@@ -327,3 +327,172 @@ test('layers: Schichten blenden in der übergebenen Zeit, auch beim Freigeben ei
   assert.ok(brook.at(12) < 1e-6, 'nach 2 s aus');
   b.stopAtmo();
 });
+
+test('Rollen-Sound wird vor den Schleifen geladen', async () => {
+  const fake = installFakeAudio({ nacht: { duration: 4 }, 'atmo-nacht': { duration: 30 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('nacht');
+  const playing = b.play('nacht');
+  const atmo = b.atmo('atmo-nacht');
+  await flush();
+  assert.deepEqual(fake.fetched, ['nacht']);
+  release();
+  await playing;
+  await atmo;
+  assert.deepEqual(fake.fetched, ['nacht', 'atmo-nacht']);
+  b.stopAtmo();
+});
+
+test('preload lädt nacheinander, ohne Doppel, und merkt die Namen vor', async () => {
+  const fake = installFakeAudio({ a: { duration: 1 }, b: { duration: 1 }, c: { duration: 1 } });
+  const board = new SoundBoard();
+  await board.unlock();
+  await board.preload([['a', 'b'], 'c', null, 'a']);
+  assert.deepEqual(fake.fetched, ['a', 'b', 'c']);
+  assert.deepEqual([...board.keep], ['a', 'b', 'c']);
+});
+
+test('Rollen-Sound zuerst, auch wenn die Schleifen im selben Zug vor play() gesetzt werden (wie in render)', async () => {
+  const fake = installFakeAudio({ nacht: { duration: 4 }, 'atmo-nacht': { duration: 30 }, 'bett-wolf': { duration: 8 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('nacht');
+  const atmo = b.atmo('atmo-nacht');
+  const bed = b.bed('bett-wolf');
+  const playing = b.play('nacht');
+  await flush();
+  assert.deepEqual(fake.fetched, ['nacht']);
+  release();
+  await Promise.all([playing, atmo, bed]);
+  assert.deepEqual(fake.fetched.slice(1).sort(), ['atmo-nacht', 'bett-wolf']);
+  b.stopAtmo();
+});
+
+// Jeder Puffer: 8000 Samples × 1 Kanal × 4 Bytes
+const PCM = 32000;
+async function cache(budget) {
+  const one = { duration: 1 };
+  installFakeAudio({ a: one, b: one, c: one, d: one });
+  const board = new SoundBoard();
+  await board.unlock();
+  board.budget = budget * PCM;
+  const cached = () => [...board.buffers.keys()].sort();
+  return { board, cached };
+}
+
+test('LRU: erneutes Laden macht einen Puffer wieder jung', async () => {
+  const { board, cached } = await cache(2);
+  await board.load('b');
+  await board.load('c');
+  await board.load('b');
+  await board.load('d');
+  assert.deepEqual(cached(), ['b', 'd']);
+});
+
+test('Cache: die auslaufende Schleife bleibt', async () => {
+  const { board, cached } = await cache(2);
+  await board.atmo('a');
+  await board.atmo('b');
+  assert.equal(board.atmoSlot.fading.name, 'a');
+  await board.load('c');
+  assert.deepEqual(cached(), ['a', 'b', 'c']);
+  board.stopAtmo();
+});
+
+test('Cache: der laufende Rollen-Sound bleibt', async () => {
+  const { board, cached } = await cache(2);
+  await board.play('a');
+  await board.load('b');
+  await board.load('c');
+  assert.deepEqual(cached(), ['a', 'c']);
+});
+
+test('Cache: die laufende Probe bleibt', async () => {
+  const { board, cached } = await cache(2);
+  await board.preview('atmo', 'a');
+  await board.load('b');
+  await board.load('c');
+  assert.deepEqual(cached(), ['a', 'c']);
+});
+
+test('Cache: der gerade geladene Puffer wird nicht sofort wieder verworfen', async () => {
+  const { board, cached } = await cache(1);
+  await board.atmo('a');
+  await board.load('b');
+  assert.deepEqual(cached(), ['a', 'b']);
+  await board.load('c');
+  assert.deepEqual(cached(), ['a', 'c']);
+  assert.equal(board.bytes, 2 * PCM);
+  board.stopAtmo();
+});
+
+// Wartet mehrere Runden, ohne auf ein Versprechen zu warten, das im Fehlerfall nie erfüllt wird
+const settle = async () => { for (let i = 0; i < 5; i++) await flush(); };
+const slow = () => installFakeAudio({ lang: { duration: 4 }, seherin: { duration: 3 }, c: { duration: 1 }, d: { duration: 1 }, 'atmo-nacht': { duration: 30 } });
+
+test('Ein hängender, abgelöster Rollen-Sound hält die Schleifen nicht fest', async () => {
+  const fake = slow();
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('lang');
+  const first = b.play('lang');
+  b.atmo('atmo-nacht');
+  await settle();
+  assert.equal(await b.play('seherin'), true);
+  await settle();
+  assert.equal(b.atmoSlot.node?.name, 'atmo-nacht');
+  release();
+  assert.equal(await first, false);
+  b.stopAtmo();
+});
+
+test('Abgebrochener Rollen-Sound (stopFx) gibt die Schleifen frei', async () => {
+  const fake = slow();
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('lang');
+  const first = b.play('lang');
+  b.atmo('atmo-nacht');
+  await settle();
+  b.stopFx();
+  await settle();
+  assert.equal(b.atmoSlot.node?.name, 'atmo-nacht');
+  release();
+  await first;
+  b.stopAtmo();
+});
+
+test('preload wartet auf den Rollen-Sound, auch auf den, der ihn ablöst', async () => {
+  const fake = slow();
+  const b = new SoundBoard();
+  await b.unlock();
+  const releaseFirst = fake.hold('lang');
+  const releaseSecond = fake.hold('seherin');
+  const first = b.play('lang');
+  const job = b.preload(['c']);
+  await settle();
+  assert.deepEqual(fake.fetched, ['lang']);
+  const second = b.play('seherin');
+  await settle();
+  assert.deepEqual(fake.fetched, ['lang', 'seherin']);
+  releaseSecond();
+  await job;
+  assert.deepEqual(fake.fetched, ['lang', 'seherin', 'c']);
+  releaseFirst();
+  await Promise.all([first, second]);
+});
+
+test('preload: ein während des Wartens überholter Auftrag lädt nichts mehr', async () => {
+  const fake = slow();
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('seherin');
+  const playing = b.play('seherin');
+  const old = b.preload(['c']);
+  await settle();
+  const job = b.preload(['d']);
+  release();
+  await Promise.all([playing, old, job]);
+  assert.deepEqual(fake.fetched, ['seherin', 'd']);
+});

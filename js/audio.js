@@ -102,6 +102,8 @@ class LoopSlot {
     if (!name) return;
     if (back) { this.revive(back); return; }
     this.loading = name;
+    await b.fxSettled(); // der Rollen-Sound wird zuerst dekodiert
+    if (req !== this.req) return;
     const buf = await b.load(name);
     if (req !== this.req) return;
     this.loading = null;
@@ -199,6 +201,9 @@ export class SoundBoard {
     this.budget = BUFFER_BUDGET;
     this.bytes = 0; // belegte Bytes aller dekodierten Puffer
     this.keep = new Set(); // vorgemerkte Namen (Vorladen), werden nicht verworfen
+    this.fxLoading = Promise.resolve(); // erfüllt, sobald der laufende Rollen-Sound geladen ist
+    this.fxReady = null; // erfüllt fxLoading vorzeitig, wenn der Rollen-Sound abgebrochen oder abgelöst wird
+    this.preloadJob = 0;
     this.fx = null;
     this.fxGen = 0;
     this.lastVariant = new Map();
@@ -305,7 +310,7 @@ export class SoundBoard {
         if (this.buffers.get(name) === entry) {
           entry.bytes = bufferBytes(buf);
           this.bytes += entry.bytes;
-          this.evict();
+          this.evict(name);
         }
         return buf;
       })
@@ -318,13 +323,14 @@ export class SoundBoard {
     return entry.promise;
   }
 
-  // Wirft die am längsten nicht benutzten Puffer weg, bis das Budget passt. Laufende und vorgemerkte bleiben.
-  evict() {
+  // Wirft die am längsten nicht benutzten Puffer weg, bis das Budget passt. Laufende und vorgemerkte bleiben,
+  // ebenso der gerade geladene (loaded): Er wird gleich gebraucht.
+  evict(loaded) {
     if (this.bytes <= this.budget) return;
     const keep = this.pinned();
     for (const [name, e] of this.buffers) {
       if (this.bytes <= this.budget) break;
-      if (!e.bytes || keep.has(name)) continue;
+      if (!e.bytes || name === loaded || keep.has(name)) continue;
       this.buffers.delete(name);
       this.bytes -= e.bytes;
     }
@@ -333,7 +339,7 @@ export class SoundBoard {
   pinned() {
     const slots = [this.atmoSlot, ...this.layerSlots, this.bedSlot];
     const names = slots.flatMap((s) => [s.name, s.fading?.name]);
-    if (this.fx) names.push(this.fx.name);
+    names.push(this.fx?.name, this.previewNode?.name);
     return new Set([...names, ...this.keep].filter(Boolean));
   }
 
@@ -357,44 +363,79 @@ export class SoundBoard {
     g.linearRampToValueAtTime(on ? DUCK : 1, t + (on ? 0.8 : 3)); // sanft weg, träge zurück
   }
 
-  async play(sound) {
+  async play(sound, opts = {}) {
     if (!this.ctx || !sound) return false;
     this.previewGen++;
     this.stopFx();
     const gen = this.fxGen;
     const name = this.pick(sound);
-    await this.resume();
-    if (this.ctx.state !== 'running') { this.lastFail = 'blocked'; return false; } // Browser sperrt den Ton weiterhin
-    if (gen !== this.fxGen) return false;
-    this.failedAt.delete(name); // ausdrücklicher Tap: auch innerhalb der Wartezeit genau einmal neu anfragen
-    const buf = await this.load(name);
-    if (!buf && gen === this.fxGen) this.lastFail = 'missing';
-    if (!buf || gen !== this.fxGen) return false; // fehlt oder inzwischen überholt
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    const gain = this.ctx.createGain();
-    src.connect(gain).connect(this.bus.fx);
-    const node = { src, gain, name };
-    src.onended = () => {
-      if (this.fx !== node) return;
-      this.fx = null;
-      this.fxEnd = this.ctx.currentTime;
-      this.setDuck(false);
-      this.onPlaying?.(false);
+    let ready;
+    this.fxLoading = new Promise((r) => { ready = r; }); // Schleifen und Vorladen warten, bis der Rollen-Sound dekodiert ist
+    this.fxReady = ready;
+    try {
+      await this.resume();
+      if (this.ctx.state !== 'running') { this.lastFail = 'blocked'; return false; } // Browser sperrt den Ton weiterhin
+      if (gen !== this.fxGen) return false;
+      this.failedAt.delete(name); // ausdrücklicher Tap: auch innerhalb der Wartezeit genau einmal neu anfragen
+      const buf = await this.load(name);
+      if (!buf && gen === this.fxGen) this.lastFail = 'missing';
+      if (!buf || gen !== this.fxGen) return false; // fehlt oder inzwischen überholt
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = this.ctx.createGain();
+      src.connect(gain).connect(this.bus.fx);
+      const node = { src, gain, name };
+      src.onended = () => {
+        if (this.fx !== node) return;
+        this.fx = null;
+        this.fxEnd = this.ctx.currentTime;
+        this.setDuck(false);
+        this.onPlaying?.(false);
+      };
+      this.stopPreview();
+      this.setDuck(true);
+      src.start();
+      this.fx = node;
+      this.lastFail = null;
+      this.onPlaying?.(true);
+      return true;
+    } finally {
+      ready();
+    }
+  }
+
+  // Wartet, bis kein Rollen-Sound mehr lädt. Auch ein erst danach, im selben Zug gestartetes play() zählt
+  // (render() setzt die Schleifen davor): deshalb warten, bis sich fxLoading nicht mehr ändert.
+  async fxSettled() {
+    let waited;
+    do {
+      waited = this.fxLoading;
+      await waited;
+    } while (waited !== this.fxLoading);
+  }
+
+  // Lädt und dekodiert Sounds im Voraus: nacheinander (nie mehrere Dekodierungen gleichzeitig)
+  // und erst, wenn der laufende Rollen-Sound geladen ist. names: Namen oder Varianten-Listen.
+  preload(names = []) {
+    const list = [...new Set(names.flat().filter(Boolean))];
+    this.keep = new Set(list);
+    const job = ++this.preloadJob;
+    const run = async () => {
+      for (const n of list) {
+        if (job !== this.preloadJob || !this.ctx) return;
+        await this.fxSettled();
+        if (job !== this.preloadJob) return; // während des Wartens überholt
+        await this.load(n);
+      }
     };
-    this.stopPreview();
-    this.setDuck(true);
-    src.start();
-    this.fx = node;
-    this.lastFail = null;
-    this.onPlaying?.(true);
-    return true;
+    return run();
   }
 
   // Beendet den laufenden Effekt und verwirft noch ladende Effekt-Anfragen.
   // Weich ausblenden statt hart abschneiden, damit kein Knacken entsteht.
   stopFx() {
     this.fxGen++;
+    this.fxReady?.(); // Wartende aufwecken: Ein überholter, noch ladender Rollen-Sound darf sie nicht festhalten
     const had = !!this.fx;
     if (this.fx) this.fadeNode(this.fx, FX_FADE);
     this.fx = null;
