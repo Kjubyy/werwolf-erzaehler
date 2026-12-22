@@ -2,7 +2,7 @@
 // Alle Änderungen laufen über players.js; die App übergibt nur Zugriff auf den Spielstand.
 import {
   assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, protect, lastProtected,
-  setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames,
+  setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER,
 } from './players.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +28,13 @@ function chips(list, { pressed = () => false, disabled = () => false, note = () 
       onclick: () => onPick(p),
     }, p.name, n ? el('small', {}, n) : null);
   }));
+}
+
+// Unterzeile eines Spieler-Chips auf der Bühne: Die Bühne sehen alle mit offenen Augen,
+// deshalb steht die Rolle nur bei Toten (deren Karte ist aufgedeckt).
+export function stageNote(g, p) {
+  if (!p.dead || !p.role || p.role === VILLAGER) return null;
+  return assignableRoles(g).find((r) => r.id === p.role)?.name ?? null;
 }
 
 export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
@@ -129,7 +136,7 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
       if (has() && (step.id === 'opfer' || step.id === 'abstimmung')) {
         parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(withPlayerFields(g).players, {
           pressed: (p) => p.dead,
-          note: (p) => (p.role && p.role !== 'dorf' ? assignableRoles(g).find((r) => r.id === p.role)?.name : null),
+          note: (p) => stageNote(g, p),
           onPick: (p) => go(setPlayerDead(getGame(), p.id, !p.dead)),
         }));
       }
