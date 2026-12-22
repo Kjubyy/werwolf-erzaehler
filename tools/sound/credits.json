@@ -67,6 +67,12 @@
    "alt:atmo-nacht"
   ]
  },
+ "atmo-regen": {
+  "note": "Regen-Schleife (Wetter regen)",
+  "refs": [
+   "omarchy:rain"
+  ]
+ },
  "atmo-tag": {
   "note": "Komprimiert, Sprachband −4 dB",
   "refs": [
@@ -77,6 +83,13 @@
   "note": "Schleife mit gleicher Leistung neu überblendet, linear gepegelt",
   "refs": [
    "alt:bett-wolf"
+  ]
+ },
+ "bett-wolf-2": {
+  "note": "Stufe ≥ 2: Wolfsbett mit Herzschlag-Puls",
+  "refs": [
+   "alt:bett-wolf",
+   "vsco:pack"
   ]
  },
  "dieb": {
@@ -101,6 +114,72 @@
   "note": "True Peak gesenkt",
   "refs": [
    "alt:ev-fledermaus"
+  ]
+ },
+ "ev-fledermaus-2": {
+  "note": "Fledermäuse",
+  "refs": [
+   "stendhal:bat-2"
+  ]
+ },
+ "ev-fledermaus-3": {
+  "note": "Fledermäuse",
+  "refs": [
+   "stendhal:bat-3"
+  ]
+ },
+ "ev-hahn-2": {
+  "note": "Hahn fern",
+  "refs": [
+   "farm:rooster"
+  ]
+ },
+ "ev-huhn-2": {
+  "note": "Huhn",
+  "refs": [
+   "farm:hen-3"
+  ]
+ },
+ "ev-knarren": {
+  "note": "Baum knarrt",
+  "refs": [
+   "stendhal:creak-tree-2"
+  ]
+ },
+ "ev-lachen-fern": {
+  "note": "Lachen im Wald, sehr fern",
+  "refs": [
+   "stendhal:laugh-evil-04"
+  ]
+ },
+ "ev-rabe": {
+  "note": "Rabe",
+  "refs": [
+   "stendhal:bird-raven-01"
+  ]
+ },
+ "ev-schaf-2": {
+  "note": "Schaf",
+  "refs": [
+   "farm:lamb-2"
+  ]
+ },
+ "ev-werwolf-fern": {
+  "note": "Werwolf fern",
+  "refs": [
+   "stendhal:werewolf_howl-01"
+  ]
+ },
+ "ev-wolf-nah": {
+  "note": "Wolf nah",
+  "refs": [
+   "stendhal:wolf-howl-02"
+  ]
+ },
+ "ev-ziege-2": {
+  "note": "Ziege",
+  "refs": [
+   "farm:goat-2"
   ]
  },
  "floetenspieler": {
@@ -233,6 +312,15 @@
    "alt:nacht-3"
   ]
  },
+ "nacht-4": {
+  "note": "Stufe ≥ 2: Sturm, Glocke, nahes Heulen",
+  "refs": [
+   "robj:thunder-01",
+   "robj:bell-01",
+   "stendhal:werewolf_howl-01",
+   "alt:nacht"
+  ]
+ },
  "opfer": {
   "note": "Überarbeitet: gekürzt (3.7 s), Hit vorn, mono-tauglich",
   "refs": [
@@ -315,6 +403,24 @@
   "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:werwolf-3"
+  ]
+ },
+ "werwolf-4": {
+  "note": "Stufe ≥ 2: Heulen nah, Rudel antwortet",
+  "refs": [
+   "stendhal:werewolf_howl-01",
+   "stendhal:wolf-howl-02",
+   "stendhal:werewolf_growl-02",
+   "vsco:pack",
+   "alt:werwolf"
+  ]
+ },
+ "werwolf-5": {
+  "note": "Stufe ≥ 2: Knurren ganz nah, Herzschlag",
+  "refs": [
+   "stendhal:werewolf_growl-02",
+   "stendhal:werewolf_snarl-01",
+   "vsco:pack"
   ]
  }
 }
