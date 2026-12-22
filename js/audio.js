@@ -32,6 +32,7 @@ export function tailOf(buf) {
   return last < 0 ? buf.duration : Math.min(buf.duration, (last + 1) / buf.sampleRate);
 }
 const FX_FADE = 0.25; // Sekunden Ausblenden, wenn ein Rollen-Sound abgebrochen wird
+export const BACKGROUND_GRACE = 30; // s im Hintergrund, bevor der Ton ausblendet und pausiert (kurzer App-Wechsel bleibt hörbar)
 export const RETRY_MISSING = 60; // s, bis eine fehlende Datei erneut angefragt wird
 const KILL_PAD = 0.1; // s nach dem Ausblenden, dann wird die Quelle gestoppt
 export const BUFFER_BUDGET = 64 * 1024 * 1024; // Bytes dekodiertes PCM; darüber werden die ältesten Einmal-Sounds verworfen
@@ -235,6 +236,10 @@ export class SoundBoard {
     this.previewNode = null;
     this.previewGen = 0; // jede neue Probe und jeder Rollen-Sound macht ältere, noch ladende Proben ungültig
     this.onPlaying = null; // Rückmeldung: Effekt läuft (true) / ist zu Ende (false)
+    this.hidden = false;
+    this.asleep = false;
+    this.grace = BACKGROUND_GRACE;
+    this.onState = null; // Rückmeldung: Zustand des AudioContext ('running', 'suspended', 'interrupted')
     this.lastFail = null; // 'blocked' (Browser sperrt Ton) oder 'missing' (Datei fehlt)
   }
 
@@ -256,8 +261,9 @@ export class SoundBoard {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC();
+      this.ctx.addEventListener?.('statechange', () => this.onState?.(this.ctx.state));
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.volume;
+      this.master.gain.value = this.masterGain();
       this.master.connect(this.ctx.destination);
       for (const k of LEVELS) {
         const g = this.ctx.createGain();
@@ -286,9 +292,13 @@ export class SoundBoard {
     return Promise.resolve();
   }
 
+  masterGain() {
+    return this.volume;
+  }
+
   setVolume(v) {
     this.volume = v;
-    this.ramp(this.master, v);
+    this.ramp(this.master, this.masterGain());
   }
 
   // Lautstärke einer Ebene: 'fx' Rollen-Sounds, 'atmo' Atmosphäre, 'bed' Spannung, 'ev' Umgebung.
@@ -303,12 +313,45 @@ export class SoundBoard {
   }
 
   // Kurze Rampe statt Sprung: Regler-Bewegungen knacken nicht.
-  ramp(node, v) {
+  ramp(node, v, secs = 0.05) {
     if (!node) return;
     const t = this.ctx.currentTime;
     node.gain.cancelScheduledValues(t);
     node.gain.setValueAtTime(node.gain.value, t);
-    node.gain.linearRampToValueAtTime(v, t + 0.05);
+    node.gain.linearRampToValueAtTime(v, t + secs);
+  }
+
+  slots() {
+    return [this.atmoSlot, ...this.layerSlots, this.bedSlot];
+  }
+
+  // App im Hintergrund: sofort keine neuen Ereignisse; nach der Gnadenfrist ausblenden und pausieren.
+  // Zurück im Vordergrund: fortsetzen, einblenden, Ereignisse und Wind-Wellen wieder an. Nichts wird nachgeholt.
+  background(hidden) {
+    this.hidden = hidden;
+    clearTimeout(this.graceTimer);
+    clearTimeout(this.sleepTimer);
+    if (!this.ctx) return;
+    if (hidden) {
+      clearTimeout(this.eventTimer);
+      this.eventTimer = null;
+      this.graceTimer = setTimeout(() => this.sleep(), this.grace * 1000);
+      return;
+    }
+    if (this.asleep) {
+      this.asleep = false;
+      this.ctx.resume().catch(() => {});
+      this.ramp(this.master, this.masterGain(), 1);
+      for (const s of this.slots()) s.startSwell();
+    }
+    if (this.events.length && !this.eventTimer) this.scheduleEvent();
+  }
+
+  sleep() {
+    this.asleep = true;
+    for (const s of this.slots()) clearTimeout(s.swellTimer);
+    this.ramp(this.master, 0, 1);
+    this.sleepTimer = setTimeout(() => { if (this.asleep) this.ctx.suspend().catch(() => {}); }, 1100);
   }
 
   load(name) {
@@ -581,7 +624,7 @@ export class SoundBoard {
   }
 
   async playEvent() {
-    if (!this.ctx || this.ctx.state !== 'running' || this.fx || this.previewNode) return; // nie über einen Rollen-Sound legen
+    if (!this.ctx || this.hidden || this.ctx.state !== 'running' || this.fx || this.previewNode) return; // nie im Hintergrund, nie über einen Rollen-Sound
     const now = this.ctx.currentTime;
     const name = pickEvent(this.events, this.eventLast, now, { fxEnd: this.fxEnd });
     if (!name) return;

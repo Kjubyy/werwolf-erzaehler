@@ -130,6 +130,7 @@ function releaseAwake() {
 // Mobile Browser setzen den Ton nach Unterbrechungen aus; jede Berührung stößt ihn wieder an.
 document.addEventListener('pointerdown', () => audio.resume(), { passive: true });
 document.addEventListener('visibilitychange', () => {
+  audio.background(document.hidden); // im Hintergrund: keine Ereignisse, nach 30 s Ton pausieren
   if (!document.hidden) syncIfChanged();
   // Pausen (App im Hintergrund) zählen nicht zur Spielzeit
   // (nur, solange im Speicher noch genau unser Stand liegt: ein woanders verworfenes oder weitergespieltes Spiel
@@ -444,6 +445,17 @@ function goStart(openSetup = false) {
 
 // --- Spiel-Bildschirm ----------------------------------------------------
 audio.onPlaying = (on) => document.body.classList.toggle('playing', on);
+// Anruf oder Unterbrechung: sichtbar machen, dass der Ton pausiert. Jede Berührung setzt ihn fort (pointerdown → resume).
+let pausedHint = false;
+audio.onState = (state) => {
+  if (!game || !playActive() || audio.hidden) return;
+  const paused = state !== 'running';
+  if (paused) {
+    $('step-muted').hidden = false;
+    $('step-muted').replaceChildren(artText('i-muted', 'Ton pausiert, tippe irgendwo zum Fortsetzen'));
+  } else if (pausedHint) $('step-muted').hidden = true;
+  pausedHint = paused;
+};
 
 function setThemeColor() {
   const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#090b12';

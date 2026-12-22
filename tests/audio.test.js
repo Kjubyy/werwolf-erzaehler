@@ -1,7 +1,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode, DUCK, tailOf } from '../js/audio.js';
+import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode, DUCK, tailOf, BACKGROUND_GRACE } from '../js/audio.js';
 import { SOUND_NAMES } from '../js/flow.js';
 import { installFakeAudio, FakeBuffer, flush } from './helpers/fake-audio.js';
 
@@ -587,4 +587,57 @@ test('Probehören spielt nicht zweimal hintereinander dieselbe Fassung und läss
     last = board.previewNode.name;
   }
   assert.deepEqual(board.lastVariant, played);
+});
+
+test('Hintergrund: keine Ereignisse, nach der Gnadenfrist ausblenden und pausieren, zurück wieder an', async () => {
+  const fake = installFakeAudio({ 'ev-eule-1': { duration: 3 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  b.ambience(['ev-eule-1'], [6, 18]);
+  b.background(true);
+  assert.equal(b.eventTimer, null);
+  await b.playEvent();
+  assert.equal(ctx.started.filter((s) => s.name === 'ev-eule-1').length, 0);
+  mock.timers.tick(BACKGROUND_GRACE * 1000);
+  assert.ok(b.master.gain.at(1) < 1e-6);
+  mock.timers.tick(1100);
+  await flush();
+  assert.equal(ctx.state, 'suspended');
+  b.background(false);
+  await flush();
+  assert.equal(ctx.state, 'running');
+  assert.ok(Math.abs(b.master.gain.at(1) - b.masterGain()) < 1e-6);
+  assert.notEqual(b.eventTimer, null);
+  b.stopAtmo();
+});
+
+test('Zustandswechsel des Kontexts wird gemeldet (Anruf, Unterbrechung)', async () => {
+  const fake = installFakeAudio({});
+  const b = new SoundBoard();
+  await b.unlock();
+  const states = [];
+  b.onState = (s) => states.push(s);
+  await fake.ctxs[0].suspend();
+  await fake.ctxs[0].resume();
+  assert.deepEqual(states, ['suspended', 'running']);
+});
+
+test('Hintergrund mitten in einer Überblendung: die alte Schleife wird erst nach der Ausblendung gestoppt', async () => {
+  const { board, ctx, a } = await twoLoops();
+  board.grace = 1;
+  await board.atmo('b'); // 5 s Überblendung
+  board.background(true);
+  pass(ctx, 1); // Gnadenfrist
+  pass(ctx, 1.1); // pausiert
+  await flush();
+  assert.equal(ctx.state, 'suspended');
+  mock.timers.tick(10000);
+  mock.timers.tick(10000);
+  assert.equal(a.stopAt, null, 'während der Pause nicht gestoppt');
+  board.background(false);
+  await flush();
+  pass(ctx, 5.1);
+  assert.notEqual(a.stopAt, null);
+  board.stopAtmo();
 });
