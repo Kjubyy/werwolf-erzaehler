@@ -28,18 +28,34 @@ export function arcTarget(arc) {
   return { x: 0.8 - a * 0.55, y: 0.3 - Math.sin(a * Math.PI) * 0.24 };
 }
 
-// Sonne: Scheibe nur dort, wo sie samt hellem Hof keinen Inhalt berührt (Rechtecke in CSS-Pixeln).
-// Mitte bei voller Dämmerung in Szenenhöhe -0,1 + 0,3·scale + 0,16 (title-scene.js), Radius 0,055 Bildhöhen.
-// Ohne freie Stelle: keine Scheibe, nur Morgenrot am Horizont (DESIGN.md: hinter Text nur dunkler Himmel).
-export function sunSpot(rects, w, h, scale) {
-  const y = h * (1 - (0.06 + 0.3 * scale));
-  const r = 0.055 * h * 1.8;
-  const clear = (x) => rects.every((b) => {
+// Sonne: eine freie Stelle suchen, an der die Scheibe samt hellem Hof keinen Inhalt berührt (Rechtecke in
+// CSS-Pixeln). So nah über dem Horizont wie möglich, sonst höher; auf schmalen Geräten kleiner.
+// keep: die bisherige Stelle, damit die Sonne nicht unnötig umzieht.
+// Ergebnis in Szenenkoordinaten (x ab Bildmitte, y ab unterem Rand, alles in Bildhöhen); rise: Weg beim
+// Aufgehen – von hinter den Hügeln, wenn darunter nichts liegt, sonst nur ein kurzes Stück innerhalb der freien
+// Stelle. disc false: keine Scheibe, Morgenrot und Strahlen bleiben gedämpft (title-scene.js).
+export function sunSpot(rects, w, h, scale, keep = null) {
+  const rad = Math.min(0.055 * h, 0.06 * w);
+  const reach = rad * 1.6;
+  const low = h * (1 - (0.06 + 0.3 * scale)); // Horizonthöhe: tiefer verdecken die Hügel die Scheibe
+  const clear = (x, y) => y >= reach && y <= low + 0.5 && rects.every((b) => {
     const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
-    return dx * dx + dy * dy > r * r;
+    return dx * dx + dy * dy > reach * reach;
   });
-  const f = [0.86, 0.14, 0.7, 0.3, 0.5].find((k) => clear(k * w));
-  return { x: ((f ?? 0.86) - 0.5) * (w / h), disc: f !== undefined };
+  const spot = (x, y, disc) => {
+    const open = rects.every((b) => b.right < x - rad || b.left > x + rad || b.bottom < y - rad);
+    const sy = 1 - y / h;
+    return { x: (x / w - 0.5) * (w / h), y: sy, r: rad / h, rise: open ? sy + 0.1 : (0.6 * rad) / h, disc };
+  };
+  if (keep?.disc) {
+    const x = w / 2 + keep.x * h, y = h * (1 - keep.y);
+    if (clear(x, y)) return spot(x, y, true);
+  }
+  for (let y = low; y >= reach; y -= 8) {
+    const k = [0.86, 0.14, 0.7, 0.3, 0.5, 0.9, 0.1].find((f) => clear(f * w, y)); // 0.9/0.1: neben der Karte
+    if (k !== undefined) return spot(k * w, y, true);
+  }
+  return spot(0.86 * w, low, false);
 }
 
 // Zielwerte der Szene aus dem lebendigen Zustand (living.js)
@@ -113,12 +129,13 @@ export class FxLayer {
     this.speed = speed; // < 1 = Zeitlupe zur Prüfung
     this.T = null; // geladenes three.js
     this.loading = null;
-    this.state = { night: 1, moon: 0, dawn: 0, fog: 0.55, tintAmt: 0, tint: PALETTE.night, disc: 1, hide: 0, swap: 0, // ruhiger Ausgangshimmel
+    this.state = { night: 1, moon: 0, dawn: 0, fog: 0.55, tintAmt: 0, tint: PALETTE.night, disc: 1, hide: 0, swap: 0, sunDisc: 1, sunSwap: 0, // ruhiger Ausgangshimmel
       phase: 1, rain: 0, mist: 0, gloom: 0, shift: 0, dark: 0 };
     this.living = null; // letzter Zustand aus living.js (gilt auch, wenn die Szene erst später entsteht)
     this.livingKey = '';
     this.arc = null; // Mondbahn der aktuellen Runde
     this.sceneTime = 0; // Uhr der Szene (bei reduzierter Bewegung langsamer)
+    this.sun = null; // aktuelle Sonnenstelle (sunSpot)
     this.moon = null; // aktuelle Mondstelle in CSS-Pixeln { x, y, r, disc } (auch für Tests: window.__fx.moon)
     this.tweens = [];
     this.clock = 0;
@@ -181,7 +198,7 @@ export class FxLayer {
         uRes: { value: new T.Vector2(1, 1) }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
         uMoon: { value: new T.Vector3(0.3, 0.8, 0.04) }, uZoom: { value: new Float32Array([1, 1, 1, 1]) }, uPar: { value: new Float32Array(4) },
         uTime: { value: 0 }, uFog: { value: 1 }, uFade: { value: 0 }, uHalf: { value: 0.5 },
-        uScale: { value: 0.5 }, uNight: { value: 1 }, uDawn: { value: 0 }, uSunX: { value: 0.4 }, uSunDisc: { value: 1 }, uMoonA: { value: 0 }, uMoonSet: { value: 0 },
+        uScale: { value: 0.5 }, uNight: { value: 1 }, uDawn: { value: 0 }, uSunX: { value: 0.4 }, uSunDisc: { value: 1 }, uSunY: { value: 0.2 }, uSunR: { value: 0.055 }, uSunRise: { value: 0.3 }, uSunA: { value: 1 }, uMoonA: { value: 0 }, uMoonSet: { value: 0 },
         uDisc: { value: 1 }, uPhase: { value: 1 }, uMist: { value: 0 }, uRain: { value: 0 }, uRainLines: { value: 1 }, uGloom: { value: 0 },
         uShift: { value: 0 }, uDark: { value: 0 }, uTintAmt: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
       },
@@ -305,10 +322,27 @@ export class FxLayer {
     const big = Math.max(30, r * 1.4);
     const next = pick ? { x: pick[0], y: pick[1], r, disc: true } : { x: w * 0.72, y: -big * 1.1, r: big, disc: false };
     this.setMoon(next);
-    // Sonne: Scheibe nur an einer Stelle, an der sie samt Hof keinen Inhalt berührt; sonst nur Morgenrot
-    const sun = sunSpot(rects, w, h, gameScale(w, h));
-    this.skyMat.uniforms.uSunX.value = sun.x;
-    this.skyMat.uniforms.uSunDisc.value = sun.disc ? 1 : 0;
+    this.setSun(sunSpot(rects, w, h, gameScale(w, h), this.sun));
+  }
+
+  // Sonne an die neue Stelle setzen; ist sie gerade zu sehen, wie den Mond kurz aus- und wieder einblenden
+  setSun(next) {
+    const cur = this.sun;
+    const near = (k) => Math.abs(cur[k] - next[k]) < 0.003;
+    if (cur && cur.disc === next.disc && near('x') && near('y') && near('r') && near('rise')) return;
+    this.sun = next; // Ziel gilt sofort, gezeichnet wird nach dem Ausblenden
+    const commit = () => {
+      const u = this.skyMat?.uniforms;
+      if (!u) return;
+      u.uSunX.value = next.x;
+      u.uSunY.value = next.y;
+      u.uSunR.value = next.r;
+      u.uSunRise.value = next.rise;
+      this.state.sunDisc = next.disc ? 1 : 0;
+    };
+    if (!cur || this.state.dawn <= 0.05) { this.tweens = this.tweens.filter((t) => t.key !== 'sunSwap'); this.state.sunSwap = 0; commit(); return; }
+    this.tween('sunSwap', 1, 0.25, 0, () => { commit(); this.tween('sunSwap', 0, 0.4); });
+    this.kick();
   }
 
   // Platzieren erst, wenn die Oberfläche fertig aufgebaut ist (vor dem nächsten Bild, einmal je Bild)
@@ -603,6 +637,8 @@ export class FxLayer {
     u.uMoonA.value = s.moon * s.moon * (1 - Math.max(s.hide, s.swap)); // quadratisch: beim Auf- und Untergehen schon blass, bevor er Inhalte kreuzt; aus bei offenem Dialog oder Umzug
     u.uDisc.value = s.disc;
     u.uDawn.value = s.dawn;
+    u.uSunA.value = 1 - s.sunSwap; // Umzug: die ganze Sonne kurz weg
+    u.uSunDisc.value = s.sunDisc * (1 - s.sunSwap);
     u.uFog.value = 0.45 + s.fog + 0.7 * s.gloom; // Grundnebel, nachts dichter, mit jedem Toten dichter
     u.uTintAmt.value = s.tintAmt;
     u.uTint.value.set(...s.tint);
@@ -634,6 +670,7 @@ export class FxLayer {
     this.placing = 0;
     this.observer = null;
     this.moon = null;
+    this.sun = null; // beim Neuaufbau neu setzen
     if (window.__fx === this) delete window.__fx;
     document.removeEventListener('visibilitychange', this.onVisible);
     this.sky?.geometry.dispose();

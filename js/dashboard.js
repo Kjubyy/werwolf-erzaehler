@@ -91,6 +91,7 @@ export function cardChoices(g) {
 }
 
 export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
+  let cardLock = 0; // bis hier sind die Kartenfrage-Chips gesperrt (Doppeltipp)
   let enabled = false; // Schalter „Spieler-Dashboard“: aus = alles ausgeblendet, Daten bleiben im Spielstand
   const has = () => (getGame()?.players?.length ?? 0) > 0;
 
@@ -198,9 +199,16 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         // Immer nur eine Frage; die nächste rückt nach der Antwort nach.
         const [p, ...rest] = openCards(g);
         if (p) {
+          const wait = cardLock - performance.now();
+          const cards = chips(cardChoices(g), {
+            disabled: () => wait > 0,
+            onPick: (r) => { cardLock = performance.now() + 400; go(setCard(getGame(), p.id, r.id)); },
+          });
+          // nachgerückte Frage erst nach kurzer Pause antippbar: ein Doppeltipp beantwortet nicht zwei
+          if (wait > 0) setTimeout(() => cards.querySelectorAll('button').forEach((b) => { b.disabled = false; }), wait);
           parts.push(el('div', { class: 'card-q' },
             el('p', { class: 'track-q' }, `Welche Karte hatte ${p.name}?`, rest.length ? el('small', {}, ` noch ${rest.length} offen`) : null),
-            chips(cardChoices(g), { onPick: (r) => go(setCard(getGame(), p.id, r.id)) })));
+            cards));
         }
       }
       // Folgen nur vorschlagen, nie selbst ausführen

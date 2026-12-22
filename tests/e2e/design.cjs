@@ -175,7 +175,16 @@ const checks = {
     await toStep(p, 'Diskussion & Abstimmung');
     ok((await asked()).join() === 'Welche Karte hatte Dora? noch 1 offen', `Frage bei der Abstimmung: ${(await asked()).join(' | ')}`);
     await shot(p, 'a02b-abstimmung');
-    await p.click('.card-q .chip:has-text("Dorfbewohner")');
+    // Doppeltipp: Die Chips der nachrückenden Frage sind kurz gesperrt
+    await p.waitForSelector('.card-q .chip:enabled'); // Sperre nach der letzten Antwort abwarten
+    const locked = await p.evaluate(() => {
+      const first = () => document.querySelector('.card-q .chip'); // „Dorfbewohner“
+      first().click();
+      const all = [...document.querySelectorAll('.card-q .chip')].every((b) => b.disabled);
+      first().click();
+      return all;
+    });
+    ok(locked, 'nachrückende Frage sofort antippbar');
     ok((await asked()).join() === 'Welche Karte hatte Cem?', `nächste Frage: ${(await asked()).join(' | ')}`);
     await p.click('.card-q .chip:has-text("Dorfbewohner")');
     ok((await asked()).length === 0, 'Frage bleibt nach „Dorfbewohner“');
@@ -188,35 +197,64 @@ const checks = {
     await context.close();
     return { errors, info: 'eine Liste, Kartenfrage, Seherin nicht mehr aufgerufen' };
   },
-  // CRIT-A-06, SLOP-GATE-01, SLOP-AUDIT-02, IMP-AUDIT-01: Sonnenscheibe samt Hof berührt keinen Inhalt
+  // CRIT-A-06, SLOP-GATE-01, SLOP-AUDIT-02, IMP-AUDIT-01: Sonnenscheibe samt Hof berührt keinen Inhalt –
+  // und ist auf „Morgen“ auch auf dem Handy zu sehen
   async A06_sonne_frei(browser) {
     const infos = [];
-    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 1920, height: 1080 }]) {
-      const { context, page: p, errors } = await open(browser, { viewport, setup: { fx: 'voll', mode: 'standard', chosen: { standard: STD } } });
-      await p.click('#btn-quick');
-      await toStep(p, 'Opfer verkünden');
-      await p.waitForTimeout(5000); // Tag-Übergang (TIMING.day 4,4 s)
-      const r = await p.evaluate(() => {
+    const errors = [];
+    const sun = (p) => p.evaluate(() => {
+      const fx = window.__fx;
+      const u = fx.skyMat.uniforms;
+      const w = innerWidth, h = innerHeight;
+      const x = w / 2 + u.uSunX.value * h;
+      const y = h * (1 - u.uSunY.value);
+      const rad = u.uSunR.value * h * 1.6; // wie sunSpot
+      const hits = fx.obstacles().filter((b) => {
+        const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
+        return dx * dx + dy * dy <= rad * rad;
+      }).length;
+      return { disc: u.uSunDisc.value, hits, x: Math.round(x), y: Math.round(y), r: Math.round(u.uSunR.value * h) };
+    });
+    // volle Dämmerung festhalten und die Scheibe an- oder ausschalten, dann den Ausschnitt messen
+    const lumAt = async (p, c, disc) => {
+      await p.evaluate((d) => {
         const fx = window.__fx;
-        const u = fx.skyMat.uniforms;
-        const w = innerWidth, h = innerHeight;
-        const x = w / 2 + u.uSunX.value * h;
-        const y = h * (1 - (0.06 + 0.3 * u.uScale.value));
-        const rad = 0.055 * h * 1.8;
-        const disc = u.uSunDisc ? u.uSunDisc.value : 1;
-        const hits = fx.obstacles().filter((b) => {
-          const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
-          return dx * dx + dy * dy <= rad * rad;
-        }).length;
-        return { disc, hits, x: Math.round(x), y: Math.round(y) };
-      });
+        fx.tweens = fx.tweens.filter((t) => t.key !== 'dawn');
+        fx.state.dawn = 1;
+        fx.state.sunDisc = d;
+        fx.draw();
+      }, disc);
+      return maxLum(p, { x: c.x - c.r / 2, y: c.y - c.r / 2, width: c.r, height: c.r });
+    };
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 1920, height: 1080 }]) {
+      const { context, page: p, errors: e } = await open(browser, { viewport, setup: { fx: 'voll', mode: 'standard', chosen: { standard: STD } } });
+      await p.click('#btn-quick');
+      await toStep(p, 'Morgen');
+      await p.waitForTimeout(3500); // Tagesbanner und Übergang
+      const m = await sun(p);
+      await shot(p, `a06-morgen-${viewport.width}`);
+      ok(m.disc === 1, `${viewport.width}px „Morgen“: keine Sonnenscheibe (${m.disc})`);
+      ok(m.hits === 0, `${viewport.width}px „Morgen“: Scheibe bei ${m.x},${m.y} berührt ${m.hits} Inhalte`);
+      const mit = await lumAt(p, m, 1), ohne = await lumAt(p, m, 0);
+      ok(mit - ohne > 40, `${viewport.width}px: Scheibe nicht zu sehen (${Math.round(mit)} gegen ${Math.round(ohne)})`);
+      await lumAt(p, m, 1);
+      // Qualitätswechsel baut die Szene neu auf: Die Sonne muss wieder an ihrer Stelle stehen
+      await p.evaluate(() => window.__fx.setQuality('sparsam'));
+      await p.waitForTimeout(500);
+      const n = await sun(p);
+      // die Stelle wird neu gesucht (darf tiefer liegen); sie muss in den neuen Uniforms ankommen
+      const want = await p.evaluate(() => ({ x: Math.round(innerWidth / 2 + window.__fx.sun.x * innerHeight), y: Math.round(innerHeight * (1 - window.__fx.sun.y)) }));
+      ok(n.disc === 1 && n.hits === 0 && n.x === want.x && n.y === want.y, `${viewport.width}px nach Neuaufbau: Sonne bei ${n.x},${n.y} statt ${want.x},${want.y} (disc ${n.disc})`);
+      await p.click('#btn-next');
+      await p.waitForTimeout(1500);
+      const r = await sun(p);
       await shot(p, `a06-sonne-${viewport.width}`);
-      await context.close();
-      if (errors.length) return { errors, info: '' };
       ok(r.disc === 0 || r.hits === 0, `${viewport.width}px: Sonnenscheibe bei ${r.x},${r.y} berührt ${r.hits} Inhalte`);
-      infos.push(`${viewport.width}px ${r.disc ? `frei bei ${r.x},${r.y}` : 'nur Morgenrot'}`);
+      infos.push(`${viewport.width}px Morgen frei bei ${m.x},${m.y}, Opfer ${r.disc ? `frei bei ${r.x},${r.y}` : 'nur Morgenrot'}`);
+      errors.push(...e);
+      await context.close();
     }
-    return { errors: [], info: infos.join(', ') };
+    return { errors, info: infos.join('; ') };
   },
 };
 
