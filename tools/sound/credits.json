@@ -299,6 +299,10 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "string-section/string-section_036_s.flac",
+   "string-section/string-section_043_s.flac"
   ]
  },
  "mus-akzent-glocke": {
@@ -313,6 +317,13 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "upright-piano/upright-piano_061_v1.flac",
+   "upright-piano/upright-piano_065_v1.flac",
+   "upright-piano/upright-piano_069_v1.flac",
+   "upright-piano/upright-piano_073_v1.flac",
+   "upright-piano/upright-piano_077_v1.flac"
   ]
  },
  "mus-akzent-horn": {
@@ -320,6 +331,10 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "french-horn/french-horn_057_s.flac",
+   "french-horn/french-horn_060_s.flac"
   ]
  },
  "mus-nacht-0": {
@@ -327,6 +342,16 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "french-horn/french-horn_050_s.flac",
+   "french-horn/french-horn_053_s.flac",
+   "french-horn/french-horn_057_s.flac",
+   "string-section/string-section_036_s.flac",
+   "string-section/string-section_043_s.flac",
+   "string-section/string-section_047_s.flac",
+   "string-section/string-section_050_s.flac",
+   "string-section/string-section_053_s.flac"
   ]
  },
  "mus-nacht-1": {
@@ -334,6 +359,14 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L1_rr1.flac",
+   "acoustic-kit/kick_L1_rr2.flac",
+   "double-bass-plucked/double-bass-plucked_028.flac",
+   "double-bass-plucked/double-bass-plucked_031.flac",
+   "double-bass-plucked/double-bass-plucked_034.flac",
+   "double-bass-plucked/double-bass-plucked_038.flac"
   ]
  },
  "mus-nacht-2": {
@@ -341,6 +374,12 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "string-section/string-section_072_s.flac",
+   "string-section/string-section_076_s.flac",
+   "string-section/string-section_079_s.flac",
+   "string-section/string-section_083_s.flac"
   ]
  },
  "mus-nacht-3": {
@@ -348,6 +387,13 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/lowtom_L1_rr1.flac",
+   "acoustic-kit/lowtom_L2_rr1.flac",
+   "french-horn/french-horn_050_l.flac",
+   "french-horn/french-horn_053_l.flac",
+   "french-horn/french-horn_057_l.flac"
   ]
  },
  "mus-spannung-0": {
@@ -355,6 +401,14 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "string-section/string-section_036_l.flac",
+   "string-section/string-section_040_l.flac",
+   "string-section/string-section_043_l.flac",
+   "string-section/string-section_047_l.flac",
+   "string-section/string-section_050_l.flac",
+   "string-section/string-section_053_l.flac"
   ]
  },
  "mus-spannung-1": {
@@ -362,6 +416,12 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L1_rr1.flac",
+   "acoustic-kit/kick_L2_rr1.flac",
+   "acoustic-kit/lowtom_L2_rr1.flac",
+   "acoustic-kit/sidestick_L1_rr1.flac"
   ]
  },
  "mus-spannung-2": {
@@ -369,6 +429,10 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "string-section/string-section_072_s.flac",
+   "string-section/string-section_076_s.flac"
   ]
  },
  "mus-tag-hell": {
@@ -376,6 +440,21 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "double-bass-plucked/double-bass-plucked_038.flac",
+   "double-bass-plucked/double-bass-plucked_042.flac",
+   "double-bass-plucked/double-bass-plucked_045.flac",
+   "flute/flute_072_s.flac",
+   "flute/flute_076_s.flac",
+   "flute/flute_081_s.flac",
+   "flute/flute_084_s.flac",
+   "upright-piano/upright-piano_061_v1.flac",
+   "upright-piano/upright-piano_065_v1.flac",
+   "upright-piano/upright-piano_069_v1.flac",
+   "upright-piano/upright-piano_073_v1.flac",
+   "upright-piano/upright-piano_077_v1.flac",
+   "upright-piano/upright-piano_081_v1.flac"
   ]
  },
  "mus-tag-unruhig": {
@@ -383,6 +462,15 @@
   "refs": [
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L1_rr1.flac",
+   "clarinet/clarinet_058_s.flac",
+   "clarinet/clarinet_062_s.flac",
+   "clarinet/clarinet_070_s.flac",
+   "clarinet/clarinet_074_s.flac",
+   "double-bass-plucked/double-bass-plucked_034.flac",
+   "double-bass-plucked/double-bass-plucked_038.flac"
   ]
  },
  "nacht": {

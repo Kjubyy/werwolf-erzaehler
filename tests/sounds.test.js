@@ -83,3 +83,19 @@ test('LICENSES.md: keine CC-BY- oder GPL-Dateien aus Stendhal, keine verwaisten 
   for (const n of sources.stendhal.forbidden) assert.ok(!licenses.includes(`${n}.`), n);
   for (const m of licenses.matchAll(/^\| `([^`]+)\.mp3` \|/gm)) assert.ok(files.includes(`${m[1]}.mp3`), `Zeile ohne Datei: ${m[1]}`);
 });
+
+const licenseText = readFileSync(new URL('LICENSES.md', dir), 'utf8');
+
+test('LICENSES.md: Nachweis nennt jede neue Quelle, Musik-Zeilen die verwendeten Samples', () => {
+  const head = licenseText.slice(licenseText.indexOf('Nachweis je Quelle'), licenseText.indexOf('| Datei |'));
+  for (const q of ['arianne/stendhal', 'aniket-patra-1998/farm-game', 'Diabl0269/agentsynth-sound-packs']) assert.ok(head.includes(q), q);
+  assert.match(head.split('\n').find((l) => l.includes('arianne/stendhal')), /Lizenz je Datei/);
+  for (const line of licenseText.split('\n').filter((l) => l.startsWith('| `mus-') && l.includes('core.zip'))) {
+    assert.match(line, /Samples: [\w-]+ \([\w, ]+\)/, line.slice(0, 40));
+  }
+});
+
+test('tools/mix-sounds.py erzeugt keine entfernten Sounds mehr', () => {
+  const script = readFileSync(new URL('../mix-sounds.py', tools), 'utf8');
+  assert.doesNotMatch(script, /jaeger-?2|bett[-_]dorf/);
+});

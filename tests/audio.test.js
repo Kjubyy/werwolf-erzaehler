@@ -51,7 +51,11 @@ test('Natur-Schichten: Nacht mit Grillen und Bäumen, Eulen am häufigsten', asy
   assert.deepEqual(n, ['atmo-grillen', 'atmo-baeume']);
   assert.ok(AMBIENT_LAYERS.night.layers.find((l) => l.name === 'atmo-baeume').swell);
   const owls = AMBIENT_EVENTS.night.filter((e) => e.includes('eule')).length;
-  assert.ok(owls / AMBIENT_EVENTS.night.length > 0.35); // 9 von 23; keine andere Art hat so viel Gewicht
+  const kinds = {};
+  for (const e of AMBIENT_EVENTS.night) kinds[e.split('-')[1]] = (kinds[e.split('-')[1]] ?? 0) + 1; // ev-<art>[-…]
+  const { eule, ...others } = kinds;
+  assert.equal(eule, owls);
+  for (const [kind, n] of Object.entries(others)) assert.ok(eule > n, `${kind}: ${n}, Eulen: ${eule}`);
   assert.ok(AMBIENT_EVENTS.night.some((e) => e.includes('unterholz')));
 });
 
@@ -316,7 +320,7 @@ test('layers: Schichten blenden in der übergebenen Zeit, auch beim Freigeben ei
   await b.unlock();
   const ctx = fake.ctxs[0];
   await b.layers([{ name: 'atmo-baeume' }, { name: 'atmo-bach' }], { fade: 3.5 });
-  const [trees, brook] = b.layerSlots.map((s) => s.node.gain.gain);
+  const [trees, brook] = b.layerSlots.slice(0, 2).map((s) => s.node.gain.gain);
   for (const g of [trees, brook]) {
     assert.ok(g.at(3.4) < 0.5, 'vor dem Ende noch unter dem Ziel');
     assert.ok(Math.abs(g.at(3.5) - 0.5) < 1e-6, 'nach 3,5 s am Ziel');

@@ -14,6 +14,22 @@ import licenses  # noqa: E402
 BASE = '662e57d'
 
 
+def test_samples_stehen_in_der_zeile():
+    lock = {'vsco': {'credit': 'c', 'files': {'pack': {'path': 'core/pack.json', 'url': 'u', 'license': 'CC0'}}}}
+    c = {'note': 'n', 'refs': ['vsco:pack'], 'samples': ['flute/flute_081_s.flac', 'acoustic-kit/kick_L1_rr1.flac',
+                                                       'flute/flute_084_s.flac']}
+    line = licenses.line_for('x', c, lock, {})
+    assert 'Samples: acoustic-kit (kick_L1_rr1); flute (081_s, 084_s)' in line, line
+
+
+def test_nachweis_je_quelle_wird_nur_einmal_ergaenzt():
+    text = 'Kopf\nNachweis je Quelle (x):\n- a: CC0.\n\n| Datei |\n'
+    once = licenses.with_sources(text)
+    assert 'arianne/stendhal' in once and 'farm-game' in once and 'agentsynth-sound-packs' in once
+    assert once.index('- a: CC0.') < once.index('arianne/stendhal') < once.index('| Datei |')
+    assert licenses.with_sources(once) == once
+
+
 def test_eigener_cue_hat_quell_link():
     line = licenses.line_for('x', {'note': 'n', 'refs': ['eigen']}, {}, {})
     assert 'https://github.com/kjubyy/werwolf-erzaehler/tree/main/tools/sound' in line, line

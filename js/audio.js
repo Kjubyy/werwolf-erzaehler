@@ -244,7 +244,8 @@ export class SoundBoard {
     this.planned = new Map(); // beim Vorladen gewählte nächste Fassung je Varianten-Liste
     this.lastPreview = new Map(); // eigene Merkliste: Probehören lässt die Fassungen des Spiels unberührt
     this.atmoSlot = new LoopSlot(this, ATMO_LEVEL, 'atmo');
-    this.layerSlots = [new LoopSlot(this, ATMO_LEVEL, 'atmo'), new LoopSlot(this, ATMO_LEVEL, 'atmo')]; // Natur-Schichten
+    // Natur-Schichten: höchstens vier zugleich (Abstimmung mit Regen: Bäume, Bach, Grillen, Regen)
+    this.layerSlots = Array.from({ length: 4 }, () => new LoopSlot(this, ATMO_LEVEL, 'atmo'));
     this.bedSlot = new LoopSlot(this, BED_LEVEL, 'bed', BED_FADE);
     this.eventGap = EVENT_GAP.day;
     this.events = [];
@@ -913,7 +914,7 @@ export class MusicPlayer {
       const old = this.set;
       const at = Math.max(old ? nextBar(old.start, now + 0.05, old.bar) : now + 0.05, now + (spec.delay ?? 0));
       // Das alte Set endet an der Taktgrenze, an der das neue beginnt (kein Loch); vor einer Pause (delay) sofort.
-      this.stopAll(Math.min(fade, 2), spec.delay ? undefined : at);
+      this.stopAll(Math.min(fade, 2), spec.delay ? undefined : Math.max(at, now + 1)); // kurz vor der Grenze: 1 s statt Schnitt
       this.set = { name: spec.set, bar: spec.bar, start: at, offset: Math.floor(Math.random() * 12) * spec.bar };
     }
     for (const [name, v] of this.voices) if (!(name in spec.stems)) this.stopVoice(name, v, fade);

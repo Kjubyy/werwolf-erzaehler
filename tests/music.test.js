@@ -324,3 +324,18 @@ for (const [what, stop] of [['stopAtmo', (b) => b.stopAtmo()], ['Ohne Ton', (b) 
     assert.equal(b.accentNode, null);
   });
 }
+
+test('Wechsel kurz vor der Taktgrenze: das alte Set blendet mindestens 1 s aus', async () => {
+  const { b, ctx } = await setup();
+  const m = new MusicPlayer(b);
+  await m.play(A);
+  const start = m.set.start;
+  ctx.advance(start + 4 - 0.2); // 0,2 s vor der Taktgrenze
+  const now = ctx.currentTime;
+  await m.play(C);
+  const [sa] = src(ctx, 'mus-a');
+  assert.ok(Math.abs(src(ctx, 'mus-c')[0].startedAt - (start + 4)) < 1e-9);
+  assert.ok(out(sa).at(now + 0.5) > 0.05, 'kein harter Schnitt');
+  assert.ok(out(sa).at(now + 1) < 1e-6);
+  assert.ok(Math.abs(sa.stopAt - (now + 1.1)) < 1e-9);
+});
