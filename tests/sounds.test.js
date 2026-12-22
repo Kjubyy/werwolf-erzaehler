@@ -77,6 +77,11 @@ test('Schleifen: Pegelloch dip_db gemessen, beim Bett höchstens 3 dB', () => {
   }
 });
 
+test('Morgen: Hahn am Hit (Einsatz höchstens 300 ms)', () => {
+  assert.equal(limits.classes.morgen.onset_ms_max, 300);
+  for (const n of ['morgen', 'morgen-2', 'morgen-3']) assert.equal(metrics[n].class, 'morgen', n);
+});
+
 test('PENDING nennt nur vorhandene Dateien', () => {
   for (const n of PENDING) assert.ok(metrics[n], n);
 });

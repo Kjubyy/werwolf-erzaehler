@@ -841,7 +841,7 @@
  "morgen": {
   "bytes": 63052,
   "channels": 2,
-  "class": "stinger",
+  "class": "morgen",
   "duration": 5.186,
   "kbps": 96,
   "lead_ms": 0,
@@ -849,14 +849,14 @@
   "mono_malus": 0.0,
   "onset_ms": 267,
   "sample_rate": 44100,
-  "sha256": "df3839978bf001387dc4572265ac8d757771974533b3b1a6af97f1fbb5cba5a1",
+  "sha256": "d96b3e57380dfbdfb750f2b621d226b27367efff4ca53dfd401a15c8386575d5",
   "tail_ms": 35,
   "tp": -5.5
  },
  "morgen-2": {
   "bytes": 63052,
   "channels": 2,
-  "class": "stinger",
+  "class": "morgen",
   "duration": 5.189,
   "kbps": 96,
   "lead_ms": 0,
@@ -864,24 +864,24 @@
   "mono_malus": 0.0,
   "onset_ms": 264,
   "sample_rate": 44100,
-  "sha256": "7cdef3935559d6622c96bd9b59aeddd542b74bbbcdeb39e0a7105a1840d62376",
+  "sha256": "8830c3f72cd38787d2ade4062300df493e9e9bdde6d25fcbd6d8e5b6a73fb1f1",
   "tail_ms": 30,
   "tp": -5.7
  },
  "morgen-3": {
-  "bytes": 66500,
+  "bytes": 65560,
   "channels": 2,
-  "class": "stinger",
-  "duration": 5.47,
+  "class": "morgen",
+  "duration": 5.404,
   "kbps": 96,
   "lead_ms": 0,
   "lufs": -16.0,
-  "mono_malus": 0.3,
+  "mono_malus": 0.2,
   "onset_ms": 264,
   "sample_rate": 44100,
-  "sha256": "7f0576ec175b35a45b3eb9243acb87a5ede622c1bb7e35fa09bb693337e7312b",
+  "sha256": "e789d0c28870540155c3c69182f4b0de8becc36c428e3aa34c2affa96a44c3de",
   "tail_ms": 30,
-  "tp": -7.0
+  "tp": -6.0
  },
  "nacht": {
   "bytes": 126947,
