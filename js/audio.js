@@ -140,13 +140,22 @@ class LoopSlot {
     clearTimeout(this.swellTimer);
     if (this.fading) this.kill(this.fading, 0.3); // höchstens eine auslaufende Quelle je Platz
     const node = this.node;
-    glide(node.gain.gain, 0, this.board.ctx.currentTime, this.fade);
-    node.kill = setTimeout(() => {
-      if (this.fading === node) this.fading = null;
-      try { node.src.stop(); } catch { /* schon beendet */ }
-    }, (this.fade + KILL_PAD) * 1000);
+    const t = this.board.ctx.currentTime;
+    glide(node.gain.gain, 0, t, this.fade);
+    this.stopLater(node, t + this.fade);
     this.fading = node;
     this.node = null;
+  }
+
+  // Stoppt die Quelle nach der Ausblendung. Bei angehaltenem Kontext steht die Audio-Uhr, die Ausblendung also auch:
+  // dann neu planen, statt mitten darin abzubrechen.
+  stopLater(node, end) {
+    const left = Math.max(0, end - this.board.ctx.currentTime);
+    node.kill = setTimeout(() => {
+      if (this.board.ctx.currentTime < end) { this.stopLater(node, end); return; }
+      if (this.fading === node) this.fading = null;
+      try { node.src.stop(); } catch { /* schon beendet */ }
+    }, (left + KILL_PAD) * 1000);
   }
 
   kill(node, secs) {
@@ -311,6 +320,7 @@ export class SoundBoard {
     await this.resume();
     if (this.ctx.state !== 'running') { this.lastFail = 'blocked'; return false; } // Browser sperrt den Ton weiterhin
     if (gen !== this.fxGen) return false;
+    this.failedAt.delete(name); // ausdrücklicher Tap: auch innerhalb der Wartezeit genau einmal neu anfragen
     const buf = await this.load(name);
     if (!buf && gen === this.fxGen) this.lastFail = 'missing';
     if (!buf || gen !== this.fxGen) return false; // fehlt oder inzwischen überholt

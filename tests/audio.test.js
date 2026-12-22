@@ -229,3 +229,61 @@ test('Überblendzeit folgt dem Bildwechsel: Nacht 3,5 s, Tag 5 s', async () => {
   assert.equal(fake.ctxs[0].started.length, 3); // stiller Unlock-Puffer + a + b
   board.stopAtmo();
 });
+
+test('Tap auf eine fehlende Datei fragt genau einmal neu an, Schleifen bleiben gedrosselt', async () => {
+  const fake = installFakeAudio({});
+  const b = new SoundBoard();
+  await b.unlock();
+  b.clock = () => 1000;
+  const count = (name) => fake.fetched.filter((n) => n === name).length;
+  await b.play('seherin');
+  await b.atmo('atmo-nacht');
+  assert.equal(await b.play('seherin'), false);
+  await b.atmo('atmo-nacht');
+  assert.equal(count('seherin'), 2);
+  assert.equal(count('atmo-nacht'), 1);
+  assert.equal(b.lastFail, 'missing');
+});
+
+// Lässt Audio-Uhr und Zeitgeber gemeinsam laufen
+const pass = (ctx, secs) => { ctx.advance(secs); mock.timers.tick(secs * 1000); };
+async function twoLoops() {
+  const fake = installFakeAudio({ a: { duration: 30 }, b: { duration: 30 } });
+  const board = new SoundBoard();
+  await board.unlock();
+  const ctx = fake.ctxs[0];
+  await board.atmo('a');
+  const a = ctx.started.at(-1);
+  ctx.advance(1);
+  return { board, ctx, a };
+}
+
+test('Nach A→B wird A gestoppt, wenn die Ausblendung vorbei ist', async () => {
+  const { board, ctx, a } = await twoLoops();
+  await board.atmo('b');
+  pass(ctx, 7.1);
+  assert.notEqual(a.stopAt, null);
+  board.stopAtmo();
+});
+
+test('Nach A→B→A läuft A weiter', async () => {
+  const { board, ctx, a } = await twoLoops();
+  await board.atmo('b');
+  await board.atmo('a');
+  pass(ctx, 7.1);
+  assert.equal(a.stopAt, null);
+  board.stopAtmo();
+});
+
+test('Angehaltener Kontext: A wird erst gestoppt, wenn die Ausblendung auf der Audio-Uhr vorbei ist', async () => {
+  const { board, ctx, a } = await twoLoops();
+  await board.atmo('b');
+  await ctx.suspend(); // Audio-Uhr steht, Zeitgeber laufen weiter
+  mock.timers.tick(7100);
+  mock.timers.tick(7100);
+  assert.equal(a.stopAt, null, 'während der Pause nicht gestoppt');
+  await ctx.resume();
+  pass(ctx, 7.1);
+  assert.notEqual(a.stopAt, null);
+  board.stopAtmo();
+});
