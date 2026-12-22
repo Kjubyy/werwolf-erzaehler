@@ -482,8 +482,7 @@ export class SoundBoard {
       this.fx = node;
       this.lastFail = null;
       this.onPlaying?.(true);
-      // Ausklang erreicht: der Erzähler darf weitersprechen (Rest der Datei ist nur noch Hall)
-      node.endTimer = setTimeout(() => { if (this.fx === node) this.onPlaying?.(false); }, tail * 1000);
+      this.endLater(node, this.ctx.currentTime + tail);
       return true;
     } finally {
       ready();
@@ -515,6 +514,17 @@ export class SoundBoard {
       }
     };
     return run();
+  }
+
+  // Ausklang erreicht: der Erzähler darf weitersprechen (Rest der Datei ist nur noch Hall).
+  // Bei angehaltenem Kontext steht die Audio-Uhr: dann neu planen, wie beim Stopp-Zeitgeber der Schleifen.
+  endLater(node, end) {
+    const left = Math.max(0, end - this.ctx.currentTime);
+    node.endTimer = setTimeout(() => {
+      if (this.fx !== node) return;
+      if (this.ctx.currentTime < end - 0.05) this.endLater(node, end);
+      else this.onPlaying?.(false);
+    }, left * 1000);
   }
 
   // Beendet den laufenden Effekt und verwirft noch ladende Effekt-Anfragen.

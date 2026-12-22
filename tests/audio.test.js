@@ -561,13 +561,13 @@ test('Rollen-Ebene auf 0: kein Ducking', async () => {
 });
 
 test('„Sound läuft“ endet am Ausklang, nicht erst am Dateiende', async () => {
-  installFakeAudio({ werwolf: { duration: 6, tail: 2 } });
+  const fake = installFakeAudio({ werwolf: { duration: 6, tail: 2 } });
   const b = new SoundBoard();
   await b.unlock();
   const seen = [];
   b.onPlaying = (on) => seen.push(on);
   await b.play('werwolf');
-  mock.timers.tick(2000);
+  pass(fake.ctxs[0], 2);
   assert.deepEqual(seen, [true, false]);
 });
 
@@ -640,4 +640,22 @@ test('Hintergrund mitten in einer Überblendung: die alte Schleife wird erst nac
   pass(ctx, 5.1);
   assert.notEqual(a.stopAt, null);
   board.stopAtmo();
+});
+
+test('Angehaltener Kontext: „Sound läuft“ endet erst, wenn der Ausklang auf der Audio-Uhr erreicht ist', async () => {
+  const fake = installFakeAudio({ werwolf: { duration: 6, tail: 2 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  const seen = [];
+  b.onPlaying = (on) => seen.push(on);
+  await b.play('werwolf');
+  pass(ctx, 0.5);
+  await ctx.suspend(); // Audio-Uhr steht bei 0,5 s, Zeitgeber laufen weiter
+  mock.timers.tick(2000);
+  mock.timers.tick(2000);
+  assert.deepEqual(seen, [true], 'während der Pause läuft der Sound noch');
+  await ctx.resume();
+  pass(ctx, 1.6);
+  assert.deepEqual(seen, [true, false]);
 });
