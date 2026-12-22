@@ -11,3 +11,4 @@ package/
 *.tgz
 __pycache__/
 test-results/
+.claude/worktrees/
