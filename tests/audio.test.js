@@ -348,9 +348,32 @@ test('preload lädt nacheinander, ohne Doppel, und merkt die Namen vor', async (
   const fake = installFakeAudio({ a: { duration: 1 }, b: { duration: 1 }, c: { duration: 1 } });
   const board = new SoundBoard();
   await board.unlock();
-  await board.preload([['a', 'b'], 'c', null, 'a']);
+  await board.preload(['a', 'b', 'c', null, 'a']);
   assert.deepEqual(fake.fetched, ['a', 'b', 'c']);
   assert.deepEqual([...board.keep], ['a', 'b', 'c']);
+});
+
+test('preload lädt von gestuften Fassungen nur die gewählte, und play spielt genau diese', async () => {
+  const one = { duration: 1 };
+  const fake = installFakeAudio({ a: one, b: one, c: one });
+  const board = new SoundBoard();
+  await board.unlock();
+  const pool = ['a', 'b', 'c'];
+  await board.play(pool);
+  for (let i = 0; i < 6; i++) {
+    const last = board.fx.name;
+    await board.preload([pool]);
+    await board.preload([pool]); // erneutes Zeichnen wählt nicht neu
+    const [planned] = board.keep;
+    assert.equal(board.keep.size, 1);
+    assert.notEqual(planned, last, 'nie zweimal hintereinander dieselbe');
+    await board.play(pool, { again: true });
+    assert.equal(board.fx.name, last, 'Nochmal bleibt bei der Fassung des Schritts');
+    const before = fake.fetched.length;
+    await board.play(pool);
+    assert.equal(board.fx.name, planned);
+    assert.equal(fake.fetched.length, before, 'beim Tippen nichts mehr laden');
+  }
 });
 
 test('Rollen-Sound zuerst, auch wenn die Schleifen im selben Zug vor play() gesetzt werden (wie in render)', async () => {

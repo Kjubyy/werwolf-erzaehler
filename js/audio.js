@@ -241,6 +241,7 @@ export class SoundBoard {
     this.fx = null;
     this.fxGen = 0;
     this.lastVariant = new Map();
+    this.planned = new Map(); // beim Vorladen gewählte nächste Fassung je Varianten-Liste
     this.lastPreview = new Map(); // eigene Merkliste: Probehören lässt die Fassungen des Spiels unberührt
     this.atmoSlot = new LoopSlot(this, ATMO_LEVEL, 'atmo');
     this.layerSlots = [new LoopSlot(this, ATMO_LEVEL, 'atmo'), new LoopSlot(this, ATMO_LEVEL, 'atmo')]; // Natur-Schichten
@@ -502,6 +503,28 @@ export class SoundBoard {
     return chosen;
   }
 
+  // Wählt schon beim Vorladen die nächste Fassung: so wird nur sie dekodiert (Speicher), und play() spielt genau diese.
+  plan(list) {
+    if (list.length < 2) return list[0];
+    const key = list.join('|');
+    if (!this.planned.has(key)) {
+      const options = list.filter((n) => n !== this.lastVariant.get(key));
+      this.planned.set(key, options[Math.floor(Math.random() * options.length)]);
+    }
+    return this.planned.get(key);
+  }
+
+  // Die nächste Fassung zum Abspielen: die vorgeladene, sonst eine neue.
+  nextVariant(sound) {
+    if (!Array.isArray(sound)) return sound;
+    const key = sound.join('|');
+    const planned = this.planned.get(key);
+    if (planned === undefined) return this.pick(sound);
+    this.planned.delete(key);
+    this.lastVariant.set(key, planned);
+    return planned;
+  }
+
   // Senkt Musik, Atmo und Umgebung ab: fertig zum Hit (attack), zurück ab dem Ausklang (start + tail).
   duckFor(p, start, tail) {
     const t = this.ctx.currentTime;
@@ -535,7 +558,7 @@ export class SoundBoard {
     const gen = this.fxGen;
     const key = Array.isArray(sound) ? sound.join('|') : null;
     // „Nochmal“: dieselbe Fassung wie zuletzt; sonst eine neue, nie zweimal hintereinander dieselbe
-    const name = again && key && this.lastVariant.has(key) ? this.lastVariant.get(key) : this.pick(sound);
+    const name = again && key && this.lastVariant.has(key) ? this.lastVariant.get(key) : this.nextVariant(sound);
     let ready;
     this.fxLoading = new Promise((r) => { ready = r; }); // Schleifen und Vorladen warten, bis der Rollen-Sound dekodiert ist
     this.fxReady = ready;
@@ -585,9 +608,9 @@ export class SoundBoard {
   }
 
   // Lädt und dekodiert Sounds im Voraus: nacheinander (nie mehrere Dekodierungen gleichzeitig)
-  // und erst, wenn der laufende Rollen-Sound geladen ist. names: Namen oder Varianten-Listen.
+  // und erst, wenn der laufende Rollen-Sound geladen ist. names: Namen oder Varianten-Listen (davon nur die gewählte).
   preload(names = []) {
-    const list = [...new Set(names.flat().filter(Boolean))];
+    const list = [...new Set(names.map((n) => (Array.isArray(n) ? this.plan(n) : n)).filter(Boolean))];
     this.keep = new Set(list);
     const job = ++this.preloadJob;
     const run = async () => {
