@@ -3,73 +3,7 @@
 // A Standardspiel bis zum Sieg · B Neumond bis zum Sieg mit Ereignissen und Neuladen in jedem Schritt
 // C Zurück/Nochmal ohne doppelte Aktionen · D fehlende Sounds · E Bewegung reduzieren
 // F Effekte ändern die Spiellogik nicht · G schnelles Tippen während Übergängen · H offline · I Bildrate gedrosselt
-const { chromium } = require('playwright');
-
-const url = process.argv[2] || 'http://localhost:8080/';
-const report = [];
-const fail = (m) => { throw new Error(m); };
-const ok = (c, m) => { if (!c) fail(m); };
-// Inhalt vergleichen, nicht die Reihenfolge der Schlüssel
-const canon = (x) => JSON.stringify(x, (k, v) => (k === 'chronicle' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
-
-async function open(browser, { setup = {}, ctx = {}, block = false } = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...ctx });
-  if (block) await context.route('**/sounds/**', (r) => r.abort());
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !(m.location().url || '').includes('/sounds/') && !block) errors.push(m.text()); });
-  await page.goto(url);
-  await page.evaluate((s) => {
-    localStorage.clear();
-    localStorage.setItem('werwolf-setup', JSON.stringify({ volume: 0, fx: 'aus', started: true, ...s }));
-  }, setup);
-  await page.reload();
-  return { context, page, errors };
-}
-
-const label = (p) => p.textContent('#step-label').then((t) => t.trim());
-const phase = (p) => p.textContent('#phase').then((t) => t.trim());
-const state = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('werwolf-game')));
-
-// Ein Schritt weiter; Ereigniskarte vorher bestätigen
-async function advance(p) {
-  if (await p.isDisabled('#btn-next')) {
-    ok((await label(p)) === 'Ereignis ziehen', `Weiter gesperrt bei ${await label(p)}`);
-    await p.click('#event-kind button[data-kind="sofort"]');
-    await p.click('#btn-event-done');
-  }
-  await p.click('#btn-next');
-}
-
-async function endWith(p, winner) {
-  await p.click('#btn-menu');
-  await p.click('#btn-end-open');
-  await p.click(`#winners button:has-text("${winner}")`);
-  await p.click('#confirm-yes');
-  await p.waitForFunction(() => document.getElementById('phase').textContent === 'Spielende', null, { timeout: 4000 });
-  ok((await label(p)) === winner, `Sieger ${winner}`);
-}
-
-// Spielt bis Runde `rounds` und sammelt alle Schritt-Namen
-async function playRounds(p, rounds, { reloadEach = false } = {}) {
-  const seen = [];
-  let guard = 0;
-  while ((await state(p)).round <= rounds && guard++ < 200) {
-    const l = await label(p);
-    seen.push(`${(await state(p)).round}:${l}`);
-    if (reloadEach) {
-      const before = await state(p);
-      await p.reload();
-      await p.click('#btn-resume');
-      const after = await state(p);
-      ok(canon(before) === canon(after), `Neuladen ändert Spielstand bei ${l}`);
-      ok((await label(p)) === l, `Neuladen: ${await label(p)} statt ${l}`);
-    }
-    await advance(p);
-  }
-  return seen;
-}
+const { ok, canon, open, label, phase, state, advance, endWith, playRounds, run } = require('./lib.cjs');
 
 const journeys = {
   async A_standard(browser) {
@@ -231,10 +165,13 @@ const journeys = {
     await qc.close();
     const { page: r, context: rc } = await open(browser, { setup: { fx: 'voll' }, ctx: { reducedMotion: 'reduce' } });
     await r.waitForTimeout(1500);
-    const t1 = Date.now();
-    await r.click('#btn-setup');
-    await r.waitForSelector('#wizard:not([hidden])');
-    const rt = Date.now() - t1; ok(rt < Math.max(1000, push * 0.6), `Bewegung reduzieren: Kamerafahrt nicht übersprungen (${rt} ms)`);
+    // Ohne Kamerafahrt erscheint die Einrichtung im selben Durchlauf, ohne auf ein Bild zu warten (keine Wanduhr: stabil unter Last)
+    const skipped = await r.evaluate(async () => {
+      document.getElementById('btn-setup').click();
+      await new Promise((res) => setTimeout(res, 0));
+      return !document.getElementById('wizard').hidden;
+    });
+    ok(skipped, 'Bewegung reduzieren: Kamerafahrt nicht übersprungen');
     await rc.close();
     return { errors, info: `Szene an, Fahrt ${push} ms, Rückfall und reduziert ok` };
   },
@@ -251,7 +188,7 @@ const journeys = {
     const g = await state(p);
     ok(g.chronicle && g.chronicle.entries.length > 10, 'Chronik erfasst keine Schritte');
     ok(g.chronicle.deaths.some((d) => d.roleId === 'seherin' && d.round === 1), 'Tod der Seherin fehlt in der Chronik');
-    ok(Object.keys(g.chronicle.events).length >= 0 && g.chronicle.events.length >= 1, 'Ereigniskarte fehlt in der Chronik');
+    ok(g.chronicle.events.length >= 1, 'Ereigniskarte fehlt in der Chronik');
     await p.click('#btn-menu');
     await p.click('#btn-chronicle');
     ok(await p.isVisible('#chronicle-body .chron-rounds li'), 'Chronik im Menü leer');
@@ -303,22 +240,4 @@ async function perfRun(browser, fx) {
   }
 }
 
-(async () => {
-  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader'] });
-  let failed = 0;
-  const only = process.argv[3];
-  for (const [name, fn] of Object.entries(journeys)) {
-    if (only && !name.startsWith(only)) continue;
-    try {
-      const { errors, info } = await fn(browser);
-      if (errors.length) throw new Error(`Konsolenfehler: ${errors.join(' | ')}`);
-      report.push(`ok   ${name}: ${info}`);
-    } catch (e) {
-      failed++;
-      report.push(`FAIL ${name}: ${e.message.split('\n')[0]}`);
-    }
-  }
-  await browser.close();
-  console.log(report.join('\n'));
-  if (failed) process.exit(1);
-})();
+run(journeys);
