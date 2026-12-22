@@ -1424,16 +1424,16 @@
   "channels": 2,
   "class": "stinger",
   "duration": 3.948,
-  "hit_db": 2.6,
+  "hit_db": 2.3,
   "kbps": 96,
   "lead_ms": 0,
   "lufs": -15.3,
-  "mono_malus": 0.5,
+  "mono_malus": 0.6,
   "onset_ms": 199,
   "sample_rate": 44100,
-  "sha256": "847058a2d0071a629ef1a524715eaeec3752d970729f63331101c81df7e7d126",
+  "sha256": "386fe44c215d66886c4171cc409668609643873c40334a875c0a931246eb4558",
   "tail_ms": 14,
-  "tp": -3.2
+  "tp": -3.9
  },
  "werwolf-5": {
   "bytes": 40169,

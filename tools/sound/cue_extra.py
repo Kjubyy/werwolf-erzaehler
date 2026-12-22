@@ -52,7 +52,8 @@ def werwolf_4():
     for at, rate, below, p in ((1.4, 1.0, 3.0, -0.6), (1.9, 0.9, 4.0, 0.6)):
         a = reverb_ms(trim_lead(load('stendhal:wolf-howl-02', rate=rate)), 1.5, 0.3)
         m.add(level(pan(a, p), ref - below), at)  # nah: nur 3 bzw. 4 LU unter dem Hauptheulen
-    growl = lp(load('stendhal:werewolf_growl-02', rate=0.75), 900)  # tiefes Knurren unter dem ganzen Rudel
+    # tiefes Knurren ab 1,3 s der Aufnahme: es droht schon früh unter dem Rudel
+    growl = lp(load('stendhal:werewolf_growl-02', rate=0.75, start=1.3), 900)
     m.add(level(fade(presence(growl, hz=250, gain=-6.0), 0.05, 0.4), ref - 3), HIT)
     kick = norm(fade(trim_lead(drum('kick', 3, rate=0.6), -40)[: int(0.5 * SR)], 0.002, 0.25))
     for i in range(4):  # Herzschlag: tiefer Schlag plus Obertöne fürs Handy
@@ -119,7 +120,8 @@ RECIPES = {
     'nacht-4': {'fn': nacht_4, 'note': 'Stufe ≥ 2: Sturm, Glocke, nahes Heulen',
                 'refs': ['robj:thunder-01', 'robj:bell-01', 'stendhal:werewolf_howl-01', 'alt:nacht']},
     'werwolf-4': {'fn': werwolf_4, 'note': 'Stufe ≥ 2: Heulen nah, Rudel antwortet',
-                  'refs': ['stendhal:werewolf_howl-01', 'stendhal:wolf-howl-02', 'alt:werwolf']},
+                  'refs': ['stendhal:werewolf_howl-01', 'stendhal:wolf-howl-02', 'stendhal:werewolf_growl-02', 'vsco:pack',
+                           'alt:werwolf']},
     'werwolf-5': {'fn': werwolf_5, 'note': 'Stufe ≥ 2: Knurren ganz nah, Herzschlag',
                   'refs': ['stendhal:werewolf_growl-02', 'stendhal:werewolf_snarl-01', 'vsco:pack']},
     'bett-wolf-2': {'fn': bett_wolf_2, 'note': 'Stufe ≥ 2: Wolfsbett mit Herzschlag-Puls', 'refs': ['alt:bett-wolf', 'vsco:pack']},
