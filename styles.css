@@ -425,7 +425,6 @@ body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f
 #events-badge { min-height: var(--tap); padding: 0 var(--space-2); font-size: var(--text-s); color: var(--accent); }
 #event-panel { width: 100%; max-width: 520px; flex: none; display: grid; gap: var(--space-2); text-align: left; }
 #event-form, #event-done { display: grid; gap: var(--space-2); }
-.event-q { margin: 0; color: var(--text); font-size: var(--text-m); }
 .event-q small, .event-title small { color: var(--muted); font-weight: 400; }
 #event-kind button { min-height: 48px; padding: var(--space-2) var(--space-1); font-size: var(--text-s); line-height: 1.15; }
 .event-title { display: grid; gap: var(--space-1); color: var(--text); font-size: var(--text-m); }
@@ -450,14 +449,14 @@ body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f
 .players-setup summary small { color: var(--muted); font-weight: 400; }
 .players-setup textarea { width: 100%; min-height: 120px; resize: vertical; margin-top: var(--space-1); }
 #track-panel { width: 100%; max-width: 520px; display: grid; gap: var(--space-2); text-align: left; flex: none; }
-.track-q { margin: 0; color: var(--text); font-size: var(--text-s); font-weight: 600; }
+.track-q, .event-q { margin: 0; color: var(--text); font-size: var(--text-m); font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .chip { min-height: var(--tap); padding: var(--space-1) var(--space-3); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
 .chip small { color: var(--muted); font-size: var(--text-xs); }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .chip[aria-pressed="true"] small { color: var(--on-accent); }
 .chip:disabled { opacity: 0.45; }
-.dead-chips { width: 100%; display: grid; gap: var(--space-1); }
+.dead-chips, .card-q { width: 100%; display: grid; gap: var(--space-1); }
 .dead-chips .chip { flex-direction: row; gap: var(--space-1); }
 .dead-chips .chip svg.art { width: 22px; height: 22px; }
 .dead-chips .chip[aria-pressed="true"] { background: transparent; color: var(--muted); border-color: var(--danger); text-decoration: line-through; font-weight: 400; }
@@ -539,6 +538,9 @@ body.playing #step-card .card-front { animation: glow 1.6s ease-in-out infinite;
 .stage-text { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; }
 #play .stage .stage-text { min-height: 0; flex-shrink: 1; overflow-y: auto; scrollbar-width: thin; }
 body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { flex-shrink: 0; overflow: visible; }
+/* Abfrage-Schritt: erst die Frage, dann Tipp und Vorschau */
+body.track #step-cue { order: 1; }
+body.track #up-next { order: 2; }
 
 /* Sonderfall- und Ereignis-Schritt: liegende Karte, darunter Fall-Karten bzw. Formular */
 body.optional #step-card, body.gate #step-card, body.track #step-card { height: auto; aspect-ratio: auto; width: min(100%, 520px); }

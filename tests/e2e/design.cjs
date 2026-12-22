@@ -44,7 +44,20 @@ async function giveRoles(p, roles) {
   await p.click('#btn-resume');
 }
 const box = (p, sel) => p.locator(sel).first().boundingBox();
-const shot = (p, name) => (out ? p.screenshot({ path: `${out}/${name}.png` }) : null);
+// Belegbild erst, wenn Tagesbanner, Kartenaufdecken und Farbübergänge ausgelaufen sind (höchstens 10 s)
+const settled = (p) => p.evaluate(async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const running = () => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity);
+  const end = performance.now() + 10000;
+  for (await frame(); running().length && performance.now() < end; await frame()) {
+    await Promise.race([Promise.allSettled(running().map((a) => a.finished)), new Promise((r) => setTimeout(r, end - performance.now()))]);
+  }
+});
+const shot = async (p, name) => {
+  if (!out) return;
+  await settled(p);
+  await p.screenshot({ path: `${out}/${name}.png` });
+};
 // Relative Leuchtdichte (0–1) einer berechneten Farbe, z. B. lum(p, '#btn-next', 'backgroundColor')
 const lum = (p, sel, prop) => p.$eval(sel, (el, k) => {
   const [r, g, b] = getComputedStyle(el)[k].match(/[\d.]+/g).map(Number).map((v) => v / 255)
@@ -88,6 +101,87 @@ const checks = {
     ok(after.length === 1 && after[0] === 'Seherin', `Toter Ben ohne Rolle: ${after.join(', ')}`);
     await context.close();
     return { errors, info: 'Lebende ohne Rolle, Tote mit Rolle' };
+  },
+  // CRIT-A-02/03/04, SLOP-AUDIT-01, SLOP-GATE-05, PLAYTEST-03: eine Frage, erste Chip-Reihe über „Weiter“, keine alten Toten
+  async A02_opfer_eine_frage(browser) {
+    const infos = [];
+    const errors = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+      // ohne Dashboard: Rollen-Chips
+      const a = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD } } });
+      await a.page.click('#btn-quick');
+      await toStep(a.page, 'Opfer verkünden');
+      await shot(a.page, `a02-basis-${viewport.width}`);
+      const chipA = await box(a.page, '#dead-chips .chip');
+      const ctrlA = await box(a.page, '#controls');
+      ok(chipA && chipA.y + chipA.height <= ctrlA.y, `${viewport.width}px ohne Dashboard: Chips unter dem Falz (${Math.round(chipA?.y)} > ${Math.round(ctrlA.y)})`);
+      errors.push(...a.errors);
+      await a.context.close();
+      // mit Dashboard und Rollen: nur Spieler-Chips, eine Frage
+      const b = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+      await b.page.click('#btn-quick');
+      await giveRoles(b.page, ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dorf']);
+      await toStep(b.page, 'Opfer verkünden');
+      await shot(b.page, `a02-dashboard-${viewport.width}`);
+      ok(!(await b.page.isVisible('#dead-chips')), `${viewport.width}px: Rollen-Chips doppelt zur Spielerliste`);
+      const qs = await b.page.locator('#play .stage-text :is(.event-q, .track-q):visible').allTextContents();
+      ok(qs.length === 1, `${viewport.width}px: ${qs.length} Fragen: ${qs.join(' | ')}`);
+      const chipB = await box(b.page, '#track-panel .chip');
+      const ctrlB = await box(b.page, '#controls');
+      ok(chipB.y + chipB.height <= ctrlB.y, `${viewport.width}px mit Dashboard: Chips unter dem Falz`);
+      // Ben stirbt in Runde 1; in Runde 2 steht er nicht mehr unter „heute Nacht gestorben?“
+      await b.page.click('#track-panel .chip:has-text("Ben")');
+      await b.page.click('#btn-next');
+      await toStep(b.page, 'Opfer verkünden');
+      const names = await b.page.locator('#track-panel .chip').allTextContents();
+      ok(!names.some((n) => n.startsWith('Ben')), `alter Toter in Runde 2 auswählbar: ${names.join(', ')}`);
+      errors.push(...b.errors);
+      await b.context.close();
+      infos.push(`${viewport.width}px ok`);
+    }
+    return { errors, info: infos.join(', ') };
+  },
+  // Namen ohne Rollen (Normalfall): eine Liste; beim Tod fragt die App nach der aufgedeckten Karte
+  async A02b_namen_ohne_rollen(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+    await p.click('#btn-quick');
+    await toStep(p, 'Opfer verkünden');
+    ok(!(await p.isVisible('#dead-chips')), 'Rollen-Chips neben der Spielerliste');
+    const qs = await p.locator('#play .stage-text :is(.event-q, .track-q):visible').allTextContents();
+    ok(qs.length === 1, `${qs.length} Fragen: ${qs.join(' | ')}`);
+    const chip = (n) => p.click(`#track-panel > .chips .chip:has-text("${n}")`);
+    const asked = () => p.locator('.card-q .track-q').allTextContents();
+    await chip('Ben');
+    ok((await asked()).join() === 'Welche Karte hatte Ben?', `Kartenfrage: ${(await asked()).join()}`);
+    await chip('Ben');
+    ok((await asked()).length === 0, 'Frage bleibt nach dem Wiederbeleben');
+    await chip('Anna');
+    const card = await p.locator('.card-q .chip').allTextContents();
+    ok(['Dorfbewohner', 'Werwolf', 'Seherin'].every((r) => card.includes(r)) && !card.includes('Bürgermeister'), `Karten: ${card.join(', ')}`);
+    await shot(p, 'a02b-vor');
+    const ctrl = await box(p, '#controls');
+    const first = await box(p, '.card-q .chip');
+    ok(first.y + first.height <= ctrl.y, 'Kartenfrage unter dem Falz');
+    await p.click('.card-q .chip:has-text("Seherin")');
+    await shot(p, 'a02b-nach');
+    ok((await asked()).length === 0, 'Frage bleibt nach der Wahl');
+    const dead = await p.evaluate(() => JSON.parse(localStorage.getItem('werwolf-game')).dead);
+    ok(dead.join() === 'seherin', `tote Rollen: ${dead.join()}`);
+    // Weiter ohne Antwort: Bei der Abstimmung kommt die Frage wieder, auch wenn Cem dort nicht in der Liste steht
+    await chip('Cem');
+    await toStep(p, 'Diskussion & Abstimmung');
+    ok((await asked()).join() === 'Welche Karte hatte Cem?', `Frage bei der Abstimmung: ${(await asked()).join()}`);
+    await shot(p, 'a02b-abstimmung');
+    await p.click('.card-q .chip:has-text("Dorfbewohner")');
+    ok((await asked()).length === 0, 'Frage bleibt nach „Dorfbewohner“');
+    const vote = await p.locator('#track-panel > .chips .chip').allTextContents();
+    ok(vote.join() === 'Ben,Dora,Emil,Fritz', `unter „verurteilt“: ${vote.join(', ')}`); // ohne Nacht-Tote, mit dem wiederbelebten Ben
+    const seen = [];
+    await p.click('#btn-next');
+    for (let i = 0; i < 40 && (await label(p)) !== 'Opfer verkünden'; i++) { seen.push(await label(p)); await advance(p); }
+    ok(seen.includes('Werwölfe') && !seen.includes('Seherin'), `Nacht 2: ${seen.join(', ')}`);
+    await context.close();
+    return { errors, info: 'eine Liste, Kartenfrage, Seherin nicht mehr aufgerufen' };
   },
 };
 

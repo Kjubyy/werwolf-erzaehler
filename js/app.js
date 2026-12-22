@@ -697,8 +697,8 @@ function render(autoplay) {
   if (changed || casesKey !== lastCasesKey) { renderCases(step); lastCasesKey = casesKey; }
   $('cases').hidden = step.cases.length === 0;
   renderEventPanel(step, changed);
-  renderDeadChips(step);
   dash.renderTrack(step);
+  renderDeadChips(step); // nach dem Dashboard: setzt bei sichtbarer Abfrage ebenfalls die liegende Karte
   if (changed) $('announce').textContent = `${phaseName(step)} ${game.round}: ${step.label}`;
 
   const n = peekNext(game);
@@ -803,8 +803,11 @@ function renderChronicle(box) {
 function renderDeadChips(step) {
   const box = $('dead-chips');
   const roles = roleState();
-  box.hidden = !step || step.id !== 'opfer' || roles.length === 0;
+  // Sind Spieler erfasst, fragt allein die Spielerliste des Dashboards (samt Karte); Rollen-Chips wären dieselbe Frage zweimal
+  const byPlayers = dash.enabled && withPlayerFields(game).players.length > 0;
+  box.hidden = !step || step.id !== 'opfer' || roles.length === 0 || byPlayers;
   if (box.hidden) return;
+  document.body.classList.add('track'); // Abfrage auf der Bühne: liegende Karte, Frage über dem Falz
   box.querySelector('.chips').replaceChildren(...roles.map((r) => {
     const b = document.createElement('button');
     b.className = 'chip';
