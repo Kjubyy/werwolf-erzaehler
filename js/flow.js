@@ -34,7 +34,11 @@ export const DAY = [
       c.has('hauptmann') ? 'Der Bürgermeister stirbt: Er ernennt einen Nachfolger.' : '',
     ].filter(Boolean).join(' '),
     // Basisspiel S. 15: Ist der Jäger ein Opfer, schießt er sofort.
-    cases: [{ id: 'jaeger', hint: 'falls der Jäger ein Opfer ist. Er schießt sofort' }],
+    // Neumond S. 25: Tötet der Gifttrank oder der Jäger-Schuss den Alten, verlieren alle ihre Fähigkeiten.
+    cases: [
+      { id: 'jaeger', hint: 'falls der Jäger ein Opfer ist. Er schießt sofort' },
+      { id: 'alter', hint: 'falls Hexe oder Jäger ihn getötet haben. Alle verlieren ihre Fähigkeiten' },
+    ],
   },
   {
     // Neumond S. 21: an jedem Morgen außer dem ersten (für Einsteiger jeden 2. oder 3.). gate: Weiter erst nach Bestätigung.
@@ -54,7 +58,7 @@ export const DAY = [
   {
     id: 'sonderfaelle', label: 'Was ist heute passiert?', art: 'glocke', optional: true,
     cue: 'Spiel nur die Sounds der Fälle, die wirklich passiert sind.',
-    when: (c) => CASES.some((x) => c.living(x.id)),
+    when: (c) => CASES.some((x) => c.needsCase(x.id)),
   },
 ];
 
@@ -119,13 +123,17 @@ export const SOUND_NAMES = [...new Set([
 
 // callDead (Hausregel): Karten bleiben verdeckt, tote Rollen werden zum Schein weiter aufgerufen.
 // alive = wird aufgerufen; living = lebt wirklich (für Sonderfälle wie den Jäger-Schuss).
-function context({ mode, roles = [], round = 1, dead = [], eventEvery = 1, callDead = false }) {
+// diedIn: Runde des Todes (0 = früher, unbekannt); needsCase: Fall-Knopf zeigen, solange die Rolle lebt
+// oder in dieser Runde gestorben ist (beim Zurückblättern auch, wenn sie erst später starb).
+function context({ mode, roles = [], round = 1, dead = [], deadAt = {}, eventEvery = 1, callDead = false }) {
   const allowed = new Set(rolesForMode(mode).map((r) => r.id));
   const has = (id) => allowed.has(id) && roles.includes(id);
   const isDead = (id) => dead.includes(id);
-  return { neumond: mode === 'neumond', round, eventEvery, has, isDead,
+  const diedIn = (id) => (isDead(id) ? (Number.isInteger(deadAt?.[id]) ? deadAt[id] : 0) : null);
+  const living = (id) => has(id) && !isDead(id);
+  return { neumond: mode === 'neumond', round, eventEvery, has, isDead, diedIn, living,
     alive: (id) => has(id) && (callDead || !isDead(id)),
-    living: (id) => has(id) && !isDead(id) };
+    needsCase: (id) => living(id) || (has(id) && isDead(id) && diedIn(id) >= round) };
 }
 
 const caseItem = (c, hint) => ({ id: c.id, label: c.label, art: c.art, hint: hint ?? c.hint, sound: soundFor(c.id) });
@@ -141,8 +149,8 @@ function pick(defs, phase, c) {
       dead: phase === 'night' && c.isDead(id), // nur mit Hausregel sichtbar: Rolle wird zum Schein aufgerufen
       // Fall-Knöpfe: im Sonderfall-Schritt alle lebenden Fälle, sonst die am Schritt genannten
       cases: optional
-        ? CASES.filter((x) => c.living(x.id)).map((x) => caseItem(x))
-        : (cases ?? []).filter((x) => c.living(x.id)).map((x) => caseItem(CASES.find((k) => k.id === x.id), x.hint)),
+        ? CASES.filter((x) => c.needsCase(x.id)).map((x) => caseItem(x))
+        : (cases ?? []).filter((x) => c.needsCase(x.id)).map((x) => caseItem(CASES.find((k) => k.id === x.id), x.hint)),
     }));
 }
 

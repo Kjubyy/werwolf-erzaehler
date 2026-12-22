@@ -4,8 +4,13 @@ import { rolesForMode } from '../js/roles.js';
 import { createGame, currentStep, peekNext, next, prev, setDead, setCallDead, endGame } from '../js/game.js';
 
 const STD = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dieb', 'maedchen', 'hauptmann'];
+const NEU = rolesForMode('neumond').map((r) => r.id);
 const times = (g, n, fn) => { for (let i = 0; i < n; i++) g = fn(g); return g; };
-const goTo = (g, id) => { while (currentStep(g).id !== id) g = next(g); return g; };
+const goTo = (g, id) => {
+  for (let i = 0; i < 60 && currentStep(g).id !== id; i++) g = next(g);
+  assert.equal(currentStep(g).id, id, `Schritt ${id} nicht erreicht`);
+  return g;
+};
 
 test('Neues Spiel startet in Runde 1 bei "Nacht beginnt"', () => {
   const g = createGame('standard', STD);
@@ -71,11 +76,57 @@ test('Funktionen verändern das Eingabeobjekt nicht', () => {
   assert.deepEqual(g, copy);
 });
 
-test('setDead des letzten Tagesschritts springt in die nächste Runde statt zurück', () => {
+test('Haken beim Jäger auf „Was ist heute passiert?“ bleibt im Schritt (T2)', () => {
   let g = goTo(createGame('standard', STD), 'sonderfaelle');
   g = setDead(g, 'jaeger', true);
+  assert.equal(g.round, 1);
+  assert.equal(currentStep(g).id, 'sonderfaelle');
+  assert.deepEqual(currentStep(g).cases.map((c) => c.id), ['jaeger']);
+  assert.deepEqual(g.deadAt, { jaeger: 1 });
+});
+
+test('Jäger, der heute stirbt, behält seinen Fall-Knopf beim Opfer (T1)', () => {
+  let g = goTo(createGame('standard', STD), 'opfer');
+  g = setDead(g, 'jaeger', true);
+  assert.equal(currentStep(g).id, 'opfer');
+  assert.deepEqual(currentStep(g).cases.map((c) => c.id), ['jaeger']);
+  g = setDead(g, 'jaeger', false);
+  assert.deepEqual(g.deadAt, {}, 'Wiederbeleben löscht die Todesrunde');
+});
+
+test('Vom Dorf getöteter Alter erscheint im Sonderfall-Schritt (T3)', () => {
+  let g = goTo(createGame('neumond', NEU), 'abstimmung');
+  g = next(setDead(g, 'alter', true));
+  assert.equal(currentStep(g).id, 'sonderfaelle');
+  assert.ok(currentStep(g).cases.some((c) => c.id === 'alter'));
+});
+
+test('Jäger aus einer Vorrunde schießt in der nächsten Runde nicht mehr', () => {
+  let g = setDead(goTo(createGame('standard', STD), 'opfer'), 'jaeger', true);
+  g = goTo(next(goTo(g, 'sonderfaelle')), 'opfer');
   assert.equal(g.round, 2);
-  assert.equal(currentStep(g).id, 'nacht');
+  assert.deepEqual(currentStep(g).cases, []);
+});
+
+test('Zurück nach dem Rundenwechsel erreicht den Sonderfall-Schritt der Vorrunde (T5)', () => {
+  let g = setDead(goTo(createGame('standard', STD), 'sonderfaelle'), 'jaeger', true);
+  g = next(g);
+  assert.deepEqual([g.round, currentStep(g).id], [2, 'nacht']);
+  g = prev(g);
+  assert.deepEqual([g.round, currentStep(g).id], [1, 'sonderfaelle']);
+});
+
+test('Ein zweiter Haken behält die erste Todesrunde', () => {
+  let g = setDead(goTo(createGame('standard', STD), 'opfer'), 'hexe', true);
+  g = goTo(next(goTo(g, 'sonderfaelle')), 'opfer');
+  assert.deepEqual(setDead(g, 'hexe', true).deadAt, { hexe: 1 });
+});
+
+test('Tod nach Spielende verschiebt das beendete Spiel nicht (T8)', () => {
+  const g = endGame(goTo(createGame('standard', STD), 'sonderfaelle'), 'dorf');
+  const d = setDead(g, 'jaeger', true);
+  assert.deepEqual([d.round, d.index, d.ended], [1, g.index, 'dorf']);
+  assert.deepEqual(d.dead, ['jaeger']);
 });
 
 test('Neumond: Flötenspieler stirbt bei "verzauberte" → springt auf "morgen" derselben Runde', () => {
