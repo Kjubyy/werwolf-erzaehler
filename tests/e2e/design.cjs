@@ -346,6 +346,23 @@ const checks = {
     ok(v < 186, `Mond hellster Punkt ${v.toFixed(0)} ≥ Nachttext 186`);
     return { errors, info: `Mond max ${v.toFixed(0)}` };
   },
+  // CRIT-A-08, SLOP-GATE-04, IMP-AUDIT-15: Kopfzeile bleibt einzeilig, auch mit aktivem Ereignis
+  async A08_kopfzeile(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'neumond' } });
+    await p.click('#btn-quick');
+    const before = (await box(p, '.playbar-top')).height;
+    await toStep(p, 'Ereignis ziehen');
+    await p.click('#event-kind button[data-kind="dauerhaft"]');
+    await p.click('#btn-event-done');
+    await p.click('#btn-next');
+    await shot(p, 'a08-kopf');
+    const after = (await box(p, '.playbar-top')).height;
+    const cut = await p.$eval('#mode-badge', (b) => getComputedStyle(b).display !== 'none' && b.scrollWidth > b.clientWidth + 1);
+    await context.close();
+    ok(after <= before + 1, `Kopfzeile wächst von ${before} auf ${after} px`);
+    ok(!cut, 'Spielart abgeschnitten („·…“)');
+    return { errors, info: `Kopf ${before} → ${after} px` };
+  },
 };
 
 (async () => {

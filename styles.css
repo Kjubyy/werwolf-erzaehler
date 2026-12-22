@@ -357,6 +357,8 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 var(--fo
 /* Kopfzeile bricht nie um (sonst springt die Karte): die Spielart kürzt sich notfalls */
 #mode-badge { font-size: var(--text-s); color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mode-badge::before { content: '· '; }
+/* Handy: mit aktivem Ereignis ist kein Platz für die Spielart; die Ereignis-Anzeige zeigt Neumond ohnehin an */
+@media (max-width: 699px) { .playbar-top:has(#events-badge:not([hidden])) #mode-badge { display: none; } }
 #dots { display: flex; align-items: center; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 #dots li { flex: 1; max-width: 40px; height: 4px; border-radius: var(--pill); background: var(--line); }
 #dots li.done { background: color-mix(in srgb, var(--accent) 55%, var(--bg)); }
@@ -423,7 +425,7 @@ body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f
 
 /* --- Ereigniskarte (Neumond) --------------------------------------------- */
 #event-every-box .note { margin-top: 6px; }
-#events-badge { min-height: var(--tap); padding: 0 var(--space-2); font-size: var(--text-s); color: var(--accent); }
+#events-badge { min-height: var(--tap); padding: 0 var(--space-2); font-size: var(--text-s); color: var(--accent); white-space: nowrap; }
 #event-panel { width: 100%; max-width: 520px; flex: none; display: grid; gap: var(--space-2); text-align: left; }
 #event-form, #event-done { display: grid; gap: var(--space-2); }
 .track-q small, .event-q small, .event-title small { color: var(--muted); font-weight: 400; }

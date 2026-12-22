@@ -128,7 +128,7 @@ const { chromium } = require('playwright');
   await page.click('#btn-event-done');
   if (await page.isDisabled('#btn-next')) throw new Error('Weiter nach Bestätigung noch gesperrt');
   if (!(await text('#event-summary')).includes('Testkarte · Dauerhaft')) throw new Error('Ereignis-Zusammenfassung fehlt');
-  expect(await text('#events-badge'), '1 Ereignis aktiv', 'Ereignis-Anzeige');
+  expect(await text('#events-badge'), '1 Ereignis', 'Ereignis-Anzeige');
   await page.reload();
   await page.click('#btn-resume');
   expect(await text('#step-label'), 'Ereignis ziehen', 'Ereignis nach Neuladen');

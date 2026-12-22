@@ -601,7 +601,7 @@ function renderEventsBadge() {
   const active = eventList(game).filter((e) => e.active);
   const badge = $('events-badge');
   badge.hidden = game.mode !== 'neumond' || active.length === 0 || !!game.ended;
-  badge.textContent = active.length === 1 ? '1 Ereignis aktiv' : `${active.length} Ereignisse aktiv`;
+  badge.textContent = active.length === 1 ? '1 Ereignis' : `${active.length} Ereignisse`;
 }
 
 function renderEventsMenu() {
