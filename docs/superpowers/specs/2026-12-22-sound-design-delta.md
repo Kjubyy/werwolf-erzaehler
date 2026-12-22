@@ -2,13 +2,19 @@
 
 Stand 2026-12-22, nach dem FOLEY-Audit. Ersetzt die genannten Teile der alten Spec; alles andere gilt weiter.
 
+E4 und E8 sind Entscheidungen aus `docs/superpowers/plans/2026-12-21-umsetzungsplan-nach-audit.md`:
+E4 = Sound-Budget ≤ 20 MB, E8 = Barrierefreiheit und Offline/Ladezeit ausgeklammert.
+
 ## Geändert
 - **Budget:** alle Sounds zusammen ≤ 20 MB (Entscheidung E4), je Datei ≤ 1 MiB. Geprüft in `tests/sounds.test.js`.
-- **Lautheit:** Stinger −16 LUFS (Seherin −19,5), True Peak ≤ −1,5 dBTP, Stereo 96 kbps, Mono-Malus ≤ 1,5 dB;
-  Musik-Stems −24 LUFS Mono 64 kbps (Tag hell Stereo 80 kbps); Atmo −27, Bett −25, Umgebung −24 LUFS. Linear gepegelt,
-  kein dynamisches `loudnorm` mehr (Pegelsprünge an Schleifen-Nähten). Grenzwerte: `tools/sound/limits.json`.
-- **Stinger:** 2,5–4,5 s statt 6–10 s, Erkennungsmerkmal vorn, Hit auf 0,25 s (Knopf-Stinger sofort), Stille vorn ≤ 10 ms,
-  hinten ≤ 150 ms. 2–3 Fassungen je wiederkehrendem Schritt, harte Fassungen ab Stufe 2.
+- **Lautheit:** Stinger −16 LUFS (Seherin −19,5), Finale −16 LUFS (Stereo 112 kbps), True Peak Ziel −1,5 dBTP,
+  Grenzwert gemessen ≤ −1,0 dBTP (`tools/sound/limits.json`), Stereo 96 kbps, Mono-Malus ≤ 1,5 dB;
+  Musik-Stems −24 LUFS Mono 64 kbps (Tag hell Stereo 80 kbps), Musik-Akzente −23 LUFS; Bett −25 LUFS;
+  Richtwert Atmo −27, Umgebung −24 LUFS. Linear gepegelt, kein dynamisches `loudnorm` mehr (Pegelsprünge an
+  Schleifen-Nähten). Grenzwerte je Klasse: `tools/sound/limits.json`.
+- **Stinger:** statt 6–10 s: Schritt- und Knopf-Stinger ca. 2,2–4,5 s; Morgen bis 5,5 s; Finale 10 s.
+  Erkennungsmerkmal vorn, Hit auf 0,25 s (Knopf-Stinger sofort), Stille vorn ≤ 10 ms, hinten ≤ 150 ms.
+  2–3 Fassungen je wiederkehrendem Schritt, harte Fassungen ab Stufe 2.
 - **Pflicht-Cues des Nutzers:** Abstimmung = Trommel + Spannungsakkord (4 Fassungen), Hexe = drei verschiedene Lacher,
   Jäger = drei Gewehrschüsse + Vögel (Bogen `jaeger-2` entfällt), Morgen = drei verschiedene Hahnenschreie mit zweitem
   Akzent bei 3,3 s.
@@ -31,6 +37,9 @@ Stand 2026-12-22, nach dem FOLEY-Audit. Ersetzt die genannten Teile der alten Sp
   Ereigniskarten-Art-Stinger: nicht nötig für die Wünsche des Nutzers (Vorladen und gekürzte Stinger treffen das Bild).
 - Zweiter Hahn eines anderen Tiers: in den freigegebenen CC0-Quellen gibt es nur Aufnahmen desselben Urhebers (jsbarrett);
   die drei Fassungen nutzen verschiedene Rufe und eine tiefer gestimmte Fassung.
+- Überholte Punkte der alten Spec gelten nicht mehr: „keine getrennten Regler“ (main hat Ebenen-Regler),
+  Sündenbock mit Schafsblöken (bleibt Ziege), `sound-manifest.js`, Zustand `dusk`, Dateinamen `name-1.mp3`,
+  Budget 6 MB / 1,5 MB je Datei und die Lautheitsprüfung „> 1 LU“.
 
 ## Offen (Hörprobe mit dem Nutzer)
 - Ob Stufe 3 zu dicht wird; Safari-Schleifen (Encoder-Verzögerung); Handy-Lautsprecher und Bluetooth-Latenz.
