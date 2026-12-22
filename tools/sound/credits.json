@@ -1,0 +1,38 @@
+{
+ "atmo-bach": {
+  "note": "Als Mono gespeichert (war Dual-Mono)",
+  "refs": [
+   "alt:atmo-bach"
+  ]
+ },
+ "atmo-baeume": {
+  "note": "Als Mono gespeichert (war Dual-Mono)",
+  "refs": [
+   "alt:atmo-baeume"
+  ]
+ },
+ "atmo-grillen": {
+  "note": "Als Mono gespeichert (war Dual-Mono)",
+  "refs": [
+   "alt:atmo-grillen"
+  ]
+ },
+ "atmo-nacht": {
+  "note": "Schleife neu überblendet (3 s), 44,1 kHz, schmaler",
+  "refs": [
+   "alt:atmo-nacht"
+  ]
+ },
+ "atmo-tag": {
+  "note": "Komprimiert, Sprachband −4 dB",
+  "refs": [
+   "alt:atmo-tag"
+  ]
+ },
+ "bett-wolf": {
+  "note": "Schleife neu überblendet, linear gepegelt",
+  "refs": [
+   "alt:bett-wolf"
+  ]
+ }
+}

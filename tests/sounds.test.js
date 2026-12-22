@@ -28,7 +28,7 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.mp3'));
 
 // Noch nicht überarbeitete Dateien (verletzen die Grenzwerte). Jeder Werkstatt-Task streicht seine Namen; am Ende leer.
 const PENDING = new Set([
-  'abstimmung', 'abstimmung-2', 'alter', 'amor', 'atmo-nacht', 'bett-dorf', 'bett-wolf', 'dieb', 'dorfdepp', 'ereignis',
+  'abstimmung', 'abstimmung-2', 'alter', 'amor', 'bett-dorf', 'dieb', 'dorfdepp', 'ereignis',
   'ev-fledermaus', 'floetenspieler', 'floetenspieler-2', 'hauptmann', 'heiler', 'heiler-2', 'hexe', 'hexe-2', 'jaeger',
   'jaeger-2', 'liebende', 'morgen', 'morgen-2', 'morgen-3', 'nacht', 'nacht-2', 'nacht-3', 'opfer', 'opfer-2', 'seherin',
   'seherin-2', 'sieg-dorf', 'sieg-floete', 'sieg-verliebte', 'sieg-werwoelfe', 'suendenbock', 'verzauberte',
