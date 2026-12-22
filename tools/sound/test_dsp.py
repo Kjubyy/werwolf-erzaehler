@@ -40,6 +40,14 @@ def test_loopify_ist_nahtlos():
     assert abs(float(out[-1, 0] - out[0, 0])) < 0.02
 
 
+def test_loopify_gleiche_leistung_haelt_den_pegel():
+    a = np.random.default_rng(2).standard_normal((4 * SR, 2)).astype(np.float32)  # unkorreliert wie zwei Pad-Ausschnitte
+    mid = lambda out: 10 * np.log10(np.mean(out[int(2.4 * SR):int(2.6 * SR)] ** 2))  # Mitte der Überblendung
+    assert len(loopify(a, 1.0, power=True)) == 3 * SR
+    assert mid(loopify(a, 1.0)) < -2.5  # Standard bleibt linear
+    assert abs(mid(loopify(a, 1.0, power=True))) < 0.5, mid(loopify(a, 1.0, power=True))
+
+
 def test_loop_wrap_faltet_den_ausklang():
     a = np.ones((int(1.5 * SR), 2), np.float32)
     out = loop_wrap(a, 1.0)

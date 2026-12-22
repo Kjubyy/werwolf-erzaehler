@@ -158,20 +158,20 @@
   "tp": -10.5
  },
  "bett-wolf": {
-  "bytes": 180602,
+  "bytes": 176631,
   "channels": 1,
   "class": "bett",
-  "duration": 22.5,
+  "duration": 22.0,
   "kbps": 64,
   "lead_ms": 0,
   "lufs": -25.0,
-  "onset_ms": 1,
+  "onset_ms": 2,
   "sample_rate": 44100,
-  "seam_click": 1.3,
-  "seam_db": -0.3,
-  "sha256": "e7fd959ca5b74d1c55ef4eb22027ee13447516b833c9e029f25d5052aef5f5c8",
+  "seam_click": 2.0,
+  "seam_db": 0.9,
+  "sha256": "cd5eb7e49276d716e039d1a2ff991bb606f16bb7b89c6f99affa2a1e8b4e1099",
   "tail_ms": 0,
-  "tp": -9.4
+  "tp": -9.5
  },
  "dieb": {
   "bytes": 91838,

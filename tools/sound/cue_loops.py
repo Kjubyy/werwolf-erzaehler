@@ -21,9 +21,10 @@ def atmo_nacht():
 
 
 def bett_wolf():
-    """Klick an der Naht: Schleife neu überblenden, linear pegeln."""
+    """Klick an der Naht: Schleife neu überblenden, linear pegeln. Überblendung mit gleicher Leistung über 2 s:
+    linear über 1,5 s riss mitten in der Schleife ein Pegelloch (leisestes 0,5-s-Fenster 6,4 dB unter dem Median)."""
     a = load('alt:bett-wolf', norm=False)
-    return {'a': quiet_seam(loopify(a, 1.5)), 'lufs': -25.0, 'tp': -6.5, 'mono': True, 'br': '64k'}
+    return {'a': quiet_seam(loopify(a, 2.0, power=True)), 'lufs': -25.0, 'tp': -6.5, 'mono': True, 'br': '64k'}
 
 
 def mono_loop(name):
@@ -53,7 +54,7 @@ def atmo_tag():
 
 RECIPES = {
     'atmo-nacht': {'fn': atmo_nacht, 'note': 'Schleife neu überblendet (3 s), 44,1 kHz, schmaler', 'refs': ['alt:atmo-nacht']},
-    'bett-wolf': {'fn': bett_wolf, 'note': 'Schleife neu überblendet, linear gepegelt', 'refs': ['alt:bett-wolf']},
+    'bett-wolf': {'fn': bett_wolf, 'note': 'Schleife mit gleicher Leistung neu überblendet, linear gepegelt', 'refs': ['alt:bett-wolf']},
     'atmo-tag': {'fn': atmo_tag, 'note': 'Komprimiert, Sprachband −4 dB', 'refs': ['alt:atmo-tag']},
 }
 for n in ('atmo-baeume', 'atmo-grillen', 'atmo-bach'):
