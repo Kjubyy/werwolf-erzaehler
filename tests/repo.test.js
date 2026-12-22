@@ -56,3 +56,11 @@ test('Lizenzdateien vorhanden', () => {
     assert.ok(tracked.includes(f), `${f} fehlt`);
   }
 });
+
+// npm test lädt js/app.js und sw.js nicht: Syntaxfehler fielen sonst erst im Browser auf.
+test('Alle Skripte in js/ und sw.js sind syntaktisch gültig', () => {
+  const files = [...walk(join(root, 'js')).filter((f) => f.endsWith('.js')), join(root, 'sw.js')];
+  for (const f of files) {
+    assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }), relative(root, f));
+  }
+});

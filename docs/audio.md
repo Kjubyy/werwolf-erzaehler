@@ -32,7 +32,6 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 
 ## 3. Offen
 
-- **Synchronisation mit Übergängen** (Nacht/Tag-Effekte): kommt mit den VFX in Phase 5. Die Engine meldet Start und Ende eines Rollen-Sounds schon über `onPlaying`.
 - Die neuen Sounds sind **nicht auf echten Lautsprechern gegengehört**, sondern nur gemessen (Lautheit, Spitzen, Spektrum).
 
 ## Natur-Schichten und weiche Übergänge (nach dem Audit)

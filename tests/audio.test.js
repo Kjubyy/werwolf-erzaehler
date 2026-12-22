@@ -309,3 +309,21 @@ test('decode: funktioniert auch mit Callback-Schnittstelle (altes Safari)', asyn
   const ctx = { decodeAudioData(data, ok) { setImmediate(() => ok(`dekodiert:${data}`)); } };
   assert.equal(await decode(ctx, 'x'), 'dekodiert:x');
 });
+
+test('layers: Schichten blenden in der übergebenen Zeit, auch beim Freigeben eines Platzes', async () => {
+  const fake = installFakeAudio({ 'atmo-baeume': { duration: 30 }, 'atmo-bach': { duration: 30 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  await b.layers([{ name: 'atmo-baeume' }, { name: 'atmo-bach' }], { fade: 3.5 });
+  const [trees, brook] = b.layerSlots.map((s) => s.node.gain.gain);
+  for (const g of [trees, brook]) {
+    assert.ok(g.at(3.4) < 0.5, 'vor dem Ende noch unter dem Ziel');
+    assert.ok(Math.abs(g.at(3.5) - 0.5) < 1e-6, 'nach 3,5 s am Ziel');
+  }
+  ctx.advance(10);
+  await b.layers([{ name: 'atmo-baeume' }], { fade: 2 }); // der Bach-Platz wird frei
+  assert.ok(brook.at(11.9) > 0, 'blendet noch');
+  assert.ok(brook.at(12) < 1e-6, 'nach 2 s aus');
+  b.stopAtmo();
+});
