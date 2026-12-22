@@ -37,6 +37,19 @@ export function stageNote(g, p) {
   return assignableRoles(g).find((r) => r.id === p.role)?.name ?? null;
 }
 
+// Wer steht unter „Wer ist heute Nacht gestorben?“ bzw. „Wer wurde verurteilt?“:
+// alle Lebenden und alle, die in dieser Runde gestorben sind (ihr Haken lässt sich so zurücknehmen).
+// Wer früher starb, war in einem Verlaufs-Eintrag dieser Runde schon tot und fällt heraus.
+export function victimChoices(g) {
+  const w = withPlayerFields(g);
+  const fresh = new Set();
+  for (const e of w.log) {
+    if (e.round !== g.round || !e.before?.players) continue;
+    for (const p of e.before.players) if (!p.dead) fresh.add(p.id);
+  }
+  return w.players.filter((p) => !p.dead || fresh.has(p.id));
+}
+
 export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
   let enabled = false; // Schalter „Spieler-Dashboard“: aus = alles ausgeblendet, Daten bleiben im Spielstand
   const has = () => (getGame()?.players?.length ?? 0) > 0;
@@ -134,7 +147,7 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         }));
       }
       if (has() && (step.id === 'opfer' || step.id === 'abstimmung')) {
-        parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(withPlayerFields(g).players, {
+        parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(victimChoices(g), {
           pressed: (p) => p.dead,
           note: (p) => stageNote(g, p),
           onPick: (p) => go(setPlayerDead(getGame(), p.id, !p.dead)),

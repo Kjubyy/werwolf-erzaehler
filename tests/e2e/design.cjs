@@ -44,7 +44,20 @@ async function giveRoles(p, roles) {
   await p.click('#btn-resume');
 }
 const box = (p, sel) => p.locator(sel).first().boundingBox();
-const shot = (p, name) => (out ? p.screenshot({ path: `${out}/${name}.png` }) : null);
+// Belegbild erst, wenn Tagesbanner, Kartenaufdecken und Farbübergänge ausgelaufen sind (höchstens 10 s)
+const settled = (p) => p.evaluate(async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const running = () => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity);
+  const end = performance.now() + 10000;
+  for (await frame(); running().length && performance.now() < end; await frame()) {
+    await Promise.race([Promise.allSettled(running().map((a) => a.finished)), new Promise((r) => setTimeout(r, end - performance.now()))]);
+  }
+});
+const shot = async (p, name) => {
+  if (!out) return;
+  await settled(p);
+  await p.screenshot({ path: `${out}/${name}.png` });
+};
 // Relative Leuchtdichte (0–1) einer berechneten Farbe, z. B. lum(p, '#btn-next', 'backgroundColor')
 const lum = (p, sel, prop) => p.$eval(sel, (el, k) => {
   const [r, g, b] = getComputedStyle(el)[k].match(/[\d.]+/g).map(Number).map((v) => v / 255)
@@ -88,6 +101,42 @@ const checks = {
     ok(after.length === 1 && after[0] === 'Seherin', `Toter Ben ohne Rolle: ${after.join(', ')}`);
     await context.close();
     return { errors, info: 'Lebende ohne Rolle, Tote mit Rolle' };
+  },
+  // CRIT-A-02/03/04, SLOP-AUDIT-01, SLOP-GATE-05, PLAYTEST-03: eine Frage, erste Chip-Reihe über „Weiter“, keine alten Toten
+  async A02_opfer_eine_frage(browser) {
+    const infos = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+      // ohne Dashboard: Rollen-Chips
+      const a = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD } } });
+      await a.page.click('#btn-quick');
+      await toStep(a.page, 'Opfer verkünden');
+      await shot(a.page, `a02-basis-${viewport.width}`);
+      const chipA = await box(a.page, '#dead-chips .chip');
+      const ctrlA = await box(a.page, '#controls');
+      ok(chipA && chipA.y + chipA.height <= ctrlA.y, `${viewport.width}px ohne Dashboard: Chips unter dem Falz (${Math.round(chipA?.y)} > ${Math.round(ctrlA.y)})`);
+      await a.context.close();
+      // mit Dashboard und Rollen: nur Spieler-Chips, eine Frage
+      const b = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+      await b.page.click('#btn-quick');
+      await giveRoles(b.page, ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dorf']);
+      await toStep(b.page, 'Opfer verkünden');
+      await shot(b.page, `a02-dashboard-${viewport.width}`);
+      ok(!(await b.page.isVisible('#dead-chips')), `${viewport.width}px: Rollen-Chips doppelt zur Spielerliste`);
+      const qs = await b.page.locator('#play .stage-text :is(.event-q, .track-q):visible').allTextContents();
+      ok(qs.length === 1, `${viewport.width}px: ${qs.length} Fragen: ${qs.join(' | ')}`);
+      const chipB = await box(b.page, '#track-panel .chip');
+      const ctrlB = await box(b.page, '#controls');
+      ok(chipB.y + chipB.height <= ctrlB.y, `${viewport.width}px mit Dashboard: Chips unter dem Falz`);
+      // Ben stirbt in Runde 1; in Runde 2 steht er nicht mehr unter „heute Nacht gestorben?“
+      await b.page.click('#track-panel .chip:has-text("Ben")');
+      await b.page.click('#btn-next');
+      await toStep(b.page, 'Opfer verkünden');
+      const names = await b.page.locator('#track-panel .chip').allTextContents();
+      ok(!names.some((n) => n.startsWith('Ben')), `alter Toter in Runde 2 auswählbar: ${names.join(', ')}`);
+      await b.context.close();
+      infos.push(`${viewport.width}px ok`);
+    }
+    return { errors: [], info: infos.join(', ') };
   },
 };
 
