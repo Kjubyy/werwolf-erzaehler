@@ -1,7 +1,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING } from '../js/audio.js';
+import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE } from '../js/audio.js';
 import { SOUND_NAMES } from '../js/flow.js';
 import { installFakeAudio, FakeBuffer, flush } from './helpers/fake-audio.js';
 
@@ -214,4 +214,18 @@ test('Ein Rollen-Sound, der selbst noch lädt, macht die ladende Probe trotzdem 
   assert.equal(await probe, false);
   releaseFx();
   assert.equal(await fx, true);
+});
+
+test('Überblendzeit folgt dem Bildwechsel: Nacht 3,5 s, Tag 5 s', async () => {
+  assert.deepEqual(PHASE_FADE, { night: 3.5, day: 5 });
+  const fake = installFakeAudio({ a: { duration: 30 }, b: { duration: 30 } });
+  const board = new SoundBoard();
+  await board.unlock();
+  await board.atmo('a', { fade: PHASE_FADE.night });
+  const first = board.atmoSlot.node;
+  await board.atmo('b', { fade: PHASE_FADE.night });
+  assert.ok(first.gain.gain.at(3.5) < 1e-6);
+  assert.ok(Math.abs(board.atmoSlot.node.gain.gain.at(3.5) - 0.5) < 1e-6);
+  assert.equal(fake.ctxs[0].started.length, 3); // stiller Unlock-Puffer + a + b
+  board.stopAtmo();
 });

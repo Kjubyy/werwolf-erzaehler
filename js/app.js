@@ -6,7 +6,7 @@ import {
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
   canNext, confirmEvent, endEvent, eventList, setCallDead,
 } from './game.js';
-import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP } from './audio.js';
+import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP, PHASE_FADE } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
 import { snapshot, fxEvents } from './fxevents.js';
 import { livingState, applyLiving } from './living.js';
@@ -717,8 +717,9 @@ function render(autoplay) {
   $('btn-next').title = blocked ? 'Erst „Karte vorgelesen & erledigt“ antippen' : '';
 
   const amb = AMBIENT_LAYERS[step.phase];
-  audio.atmo(amb.atmo);
-  audio.layers(amb.layers);
+  const fade = PHASE_FADE[step.phase];
+  audio.atmo(amb.atmo, { fade });
+  audio.layers(amb.layers, { fade });
   audio.bed(step.bed);
   audio.ambience(AMBIENT_EVENTS[step.phase], EVENT_GAP[step.phase]);
   if (autoplay && !step.optional) playSound(step.sound);

@@ -7,7 +7,8 @@
 //   Spannungs-Bett → bed ├→ duck ────────────────┴→ master → Ausgang
 //   Umgebungs-Ereignis → ev ┘
 // „duck“ senkt Atmo, Bett und Ereignisse ab, solange ein Rollen-Sound läuft.
-const FADE = 7; // Sekunden Überblendung der Atmo-Schichten (Nacht ↔ Tag: langsam und weich)
+const FADE = 5; // Sekunden Überblendung der Atmo-Schichten, wenn der Aufrufer nichts vorgibt
+export const PHASE_FADE = { night: 3.5, day: 5 }; // passend zum Bild: Nacht wird in 2,6 s dunkel, der Morgen dauert 4,4 s
 const BED_FADE = 4; // Sekunden Überblendung des Spannungs-Betts
 const SWELL = [6, 14]; // Sekunden je Wind-Welle der Bäume (träge an- und abschwellen)
 const SWELL_RANGE = [0.3, 1]; // Lautstärke-Bereich der Wellen
@@ -393,23 +394,26 @@ export class SoundBoard {
     this.previewNode = null;
   }
 
-  atmo(name) {
-    return this.atmoSlot.set(name);
+  atmo(name, opts = {}) {
+    return this.atmoSlot.set(name, opts);
   }
 
   // Zusätzliche Natur-Schichten über der Atmo: [{ name, level, swell }]; fehlende Schichten blenden aus.
   // Schichten nach Namen zuordnen: Was in beiden Phasen läuft (Bäume), spielt in seinem Platz weiter.
-  layers(list = []) {
+  layers(list = [], { fade } = {}) {
     const free = [...this.layerSlots];
     const jobs = [];
-    const take = (l, slot) => { free.splice(free.indexOf(slot), 1); jobs.push(slot.set(l.name, { level: ATMO_LEVEL * (l.level ?? 1), swell: !!l.swell })); };
+    const take = (l, slot) => {
+      free.splice(free.indexOf(slot), 1);
+      jobs.push(slot.set(l.name, { level: ATMO_LEVEL * (l.level ?? 1), swell: !!l.swell, fade }));
+    };
     const rest = [];
     for (const l of list) {
       const same = free.find((s) => s.name === l.name);
       if (same) take(l, same); else rest.push(l);
     }
     for (const l of rest) if (free.length) take(l, free[0]);
-    for (const s of free) jobs.push(s.set(null));
+    for (const s of free) jobs.push(s.set(null, { fade }));
     return Promise.all(jobs);
   }
 
