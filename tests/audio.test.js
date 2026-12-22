@@ -672,3 +672,16 @@ test('stopFx nimmt das Ducking zurück', async () => {
   b.stopFx();
   assert.equal(bed.at(1 + 2.5), 1);
 });
+
+test('iOS: Audio-Sitzung auf „playback“, damit der Stummschalter Web Audio nicht stummschaltet', async () => {
+  installFakeAudio({});
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const session = { type: 'auto' };
+  Object.defineProperty(globalThis, 'navigator', { value: { audioSession: session }, configurable: true });
+  try {
+    await new SoundBoard().unlock();
+    assert.equal(session.type, 'playback');
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'navigator', before);
+  }
+});

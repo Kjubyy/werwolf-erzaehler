@@ -258,6 +258,11 @@ export class SoundBoard {
 
   // Muss aus einer Nutzergeste (Tippen) heraus aufgerufen werden, sonst blockiert der Browser den Ton.
   async unlock() {
+    // iOS: In der Kategorie „playback“ spielt Web Audio auch bei eingeschaltetem Stummschalter (Safari 17+).
+    const session = globalThis.navigator?.audioSession;
+    if (session && session.type !== 'playback') {
+      try { session.type = 'playback'; } catch { /* nicht änderbar */ }
+    }
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC();
