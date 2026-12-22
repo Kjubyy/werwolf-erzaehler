@@ -58,5 +58,33 @@
    "animater:wing-561364-0",
    "stendhal:bat-1"
   ]
+ },
+ "morgen": {
+  "note": "Hahn nah (Ruf 1) + Dorfglocke",
+  "refs": [
+   "turbofat:rooster-0",
+   "robj:bell-01",
+   "farm:morning",
+   "vsco:pack"
+  ]
+ },
+ "morgen-2": {
+  "note": "Hahn (Ruf 2) + helle Glocke",
+  "refs": [
+   "turbofat:rooster-1",
+   "robj:bell-02",
+   "farm:morning",
+   "vsco:pack"
+  ]
+ },
+ "morgen-3": {
+  "note": "Hühnerhof: tieferer Hahn, Antwort fern, Hühner",
+  "refs": [
+   "farm:rooster",
+   "turbofat:rooster-0",
+   "farm:hen-1",
+   "farm:morning",
+   "vsco:pack"
+  ]
  }
 }

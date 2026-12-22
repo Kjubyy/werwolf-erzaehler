@@ -30,7 +30,7 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.mp3'));
 const PENDING = new Set([
   'abstimmung', 'abstimmung-2', 'alter', 'amor', 'bett-dorf', 'dieb', 'dorfdepp', 'ereignis',
   'ev-fledermaus', 'floetenspieler', 'floetenspieler-2', 'hauptmann', 'heiler', 'heiler-2', 'hexe', 'hexe-2',
-  'jaeger-2', 'liebende', 'morgen', 'morgen-2', 'morgen-3', 'nacht', 'nacht-2', 'nacht-3', 'opfer', 'opfer-2', 'seherin',
+  'jaeger-2', 'liebende', 'nacht', 'nacht-2', 'nacht-3', 'opfer', 'opfer-2', 'seherin',
   'seherin-2', 'sieg-dorf', 'sieg-floete', 'sieg-verliebte', 'sieg-werwoelfe', 'suendenbock', 'verzauberte',
   'verzauberte-2', 'werwolf-2', 'werwolf-3',
 ]);
