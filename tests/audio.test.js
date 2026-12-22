@@ -659,3 +659,16 @@ test('Angehaltener Kontext: „Sound läuft“ endet erst, wenn der Ausklang auf
   pass(ctx, 1.6);
   assert.deepEqual(seen, [true, false]);
 });
+
+test('stopFx nimmt das Ducking zurück', async () => {
+  const fake = installFakeAudio({ werwolf: { duration: 6, tail: 6 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  await b.play('werwolf');
+  ctx.advance(1);
+  const bed = b.duckNodes.bed.gain;
+  assert.ok(Math.abs(bed.at(1) - DUCK.stinger.bed) < 1e-6, 'abgesenkt');
+  b.stopFx();
+  assert.equal(bed.at(1 + 2.5), 1);
+});
