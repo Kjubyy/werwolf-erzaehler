@@ -8,7 +8,7 @@ Streicher-Schicht braucht über 1 s zum Einschwingen. Deshalb wird jeder Baustei
 import numpy as np
 
 from dsp import SR, Mix, db, finish, hp, load, loop_wrap, lp, pad_loop, peq, presence, reverb_ms, trim_lead
-from vsco import drum, note
+from vsco import drum, midi, note
 
 NIGHT_BAR = 4.0      # 60 BPM, 4/4
 DAY_BAR = 8 / 3      # 90 BPM
@@ -46,7 +46,10 @@ def pad(pitches, dur, vel, release, attack, inst='string-section'):
 def stac(pitch, vel=0.6, tau=0.09, length=0.28):
     """Kurzer, federnder Streicherton (Spiccato-Ersatz): aus dem eingeschwungenen Ton geschnitten, 8 ms Ansatz,
     exponentielles Ausklingen."""
-    a = note('string-section', pitch, 1.2 + length, vel=vel, release=0.0)[int(1.2 * SR):][: int(length * SR)]
+    a = note('string-section', pitch, 1.2 + length, vel=vel, release=0.0)
+    if pitch[0] == 'D':  # im lauten D ist der 5. Teilton (Fis) stärker als der Grundton: klänge nach Dur
+        a = peq(a, 5 * 440 * 2 ** ((midi(pitch) - 69) / 12), -10.0, 0.08)
+    a = a[int(1.2 * SR):][: int(length * SR)]
     t = np.arange(len(a)) / SR
     env = np.minimum(1, t / 0.008) * np.exp(-t / tau) * np.minimum(1, (length - t) / 0.03).clip(0)
     return lvl(a * env[:, None].astype(np.float32))
@@ -97,6 +100,9 @@ def mus_nacht_0():
     return out(stem(m, 56.0, 0.4, 4.0, phone=(250, -12.0)))
 
 
+NIGHT_BASS_END = [('D1', (3, 'F1')), ('D1', (2, 'Bb1')), ('G1', (3, 'A1')), ('A1', (3.5, 'C#2'))]  # Takte 9–12
+
+
 def mus_nacht_1():
     """Puls: weiche, tiefe Trommel auf 1 wie ein Herzschlag + Kontrabass-Pizzicato (12 Takte)."""
     length = 12 * NIGHT_BAR
@@ -105,9 +111,12 @@ def mus_nacht_1():
         t = bar * NIGHT_BAR
         kick.add(hit('kick', 1, rate=0.55), t, 0)
         kick.add(hit('kick', 1, rr=2, rate=0.55), t + 0.32, -8)
-        m.add(lvl(note('double-bass-plucked', 'D1' if bar % 4 != 3 else 'A1', 1.5, vel=0.5, release=0.8)), t, -6)
-        if bar % 2:
-            m.add(lvl(note('double-bass-plucked', 'A1', 1.0, vel=0.4, release=0.6)), t + 2 * NIGHT_BAR / 4, -10)
+        low, extra = NIGHT_BASS_END[bar - 8] if bar >= 8 else ('D1' if bar % 4 != 3 else 'A1', (2, 'A1') if bar % 2 else None)
+        m.add(lvl(note('double-bass-plucked', low, 1.5, vel=0.5, release=0.8)), t, -6)
+        if extra:
+            beat, p = extra
+            m.add(lvl(note('double-bass-plucked', p, 1.0, vel=0.4, release=0.6)), t + beat * NIGHT_BAR / 4, -10)
+    kick.add(hit('kick', 1, rate=0.55), 11 * NIGHT_BAR + 3, -10)  # Auftakt zurück zum Anfang
     m.add(circle(kick, length, 300), 0.0)
     return out(stem(m, length, 0.3, 2.5, phone=(180, 0.0)))
 
@@ -120,6 +129,11 @@ def mus_nacht_2():
     return out(stem(m, 40.0, 0.5, 4.0))
 
 
+# Zusatzschläge (Schlag, Schicht, gain) je Takt, damit sich das Ostinato nicht wörtlich wiederholt
+TOM_EXTRA = {1: [(2.75, 1, -12)], 5: [(1.0, 1, -12)], 8: [(3.75, 1, -10)], 9: [(1.0, 1, -9), (2.75, 1, -12)],
+             10: [(2.75, 1, -10)], 11: [(2.5, 1, -10), (3.0, 2, -8), (3.25, 2, -6), (3.75, 2, -3)]}
+
+
 def mus_nacht_3():
     """Trommel: tiefes Tom-Ostinato + Blech-Swells alle 4 Takte (12 Takte)."""
     length = 12 * NIGHT_BAR
@@ -128,8 +142,11 @@ def mus_nacht_3():
         t = bar * NIGHT_BAR
         for beat, layer, gain in ((0, 3, 0), (1.5, 1, -8), (2, 2, -4), (3.5, 1, -10)):
             m.add(hit('lowtom', layer, rr=1 + bar % 2, rate=0.7), t + beat, gain)
+        for beat, layer, gain in TOM_EXTRA.get(bar, ()):
+            m.add(hit('lowtom', layer, rate=0.7), t + beat, gain)
         if bar % 4 == 2:
-            m.add(pad(['D3', 'A3'], 4.0, 0.55, 2.0, 3.0, inst='french-horn'), t, -6)
+            swell = ['F3', 'A3'] if bar == 10 else ['D3', 'A3']
+            m.add(pad(swell, 4.0, 0.55, 2.0, 3.0, inst='french-horn'), t, -6)
     return out(stem(m, length, 0.35, 2.5, phone=(200, -6.0)))
 
 
@@ -169,24 +186,48 @@ def mus_tag_unruhig():
     m.add(circle(kick, length, 500), 0.0)
     for t, p, d in ((0, 'D4', 6), (8, 'C4', 5), (16, 'B3', 6), (24, 'A3', 7)):  # H statt B: dorisch
         m.add(lvl(note('clarinet', p, d, vel=0.3, release=1.5, attack=0.6)), t, -6)
+        high = p[0] + str(int(p[1]) + 1)  # leise Oktave darüber: auf dem Handy bleibt die Linie hörbar
+        m.add(lvl(note('clarinet', high, d, vel=0.3, release=1.5, attack=0.6)), t, -15)
     return out(stem(m, length, 0.3, 2.0, phone=(200, -9.0)))
 
 
 # --- Spannung (Abstimmung) ---------------------------------------------------------------------------------------
+# Ostinato je Takt: acht Achtel und die betonten Achtel. Kein Takt gleicht seinem Vortakt; Takt 4, 8, 12 führen weg,
+# Takt 12 endet auf dem Leitton Cis vor dem Schleifenanfang.
+OSTINATO = [
+    ('D2 D3 D2 A2 D2 D3 D2 F2', (0, 4)),
+    ('D2 D3 D2 A2 D2 D3 E2 F2', (0, 3, 6)),
+    ('D2 D3 D2 A2 D2 F3 D2 E3', (0, 4)),
+    ('D2 A2 Bb2 A2 G2 F2 E2 A2', (0, 2, 4, 6)),
+    ('D2 D3 D2 A2 D2 D3 D2 A2', (0, 3, 6)),
+    ('D2 D3 F2 D3 D2 D3 G2 F2', (2, 6)),
+    ('D2 D3 D2 A2 D2 D3 D2 E2', (0, 3, 6)),
+    ('G2 D3 G2 Bb2 A2 E3 A2 C3', (0, 4, 6)),
+    ('D2 D3 D2 F2 D2 D3 D2 A2', (0, 4)),
+    ('D2 D3 D2 Bb2 D2 D3 D2 A2', (0, 3, 6)),
+    ('D2 F2 A2 D3 D2 F2 A2 E3', (0, 4)),
+    ('D2 E2 F2 G2 A2 Bb2 A2 C#3', (0, 2, 4, 6, 7)),
+]
+
+
 def mus_spannung_0():
-    """Ostinato: Streicher-Achtel kurz (spiccato) auf D, Quinte und Oktave."""
+    """Ostinato: Streicher-Achtel kurz (spiccato) auf D, Quinte und Oktave, mit Wendungen alle 4 Takte."""
     length = 12 * TENSION_BAR
     m = Mix(length + 3)
     eighth = TENSION_BAR / 8
-    pattern = ['D2', 'D3', 'D2', 'A2', 'D2', 'D3', 'D2', 'F2']
-    for bar in range(12):
-        for i, p in enumerate(pattern):
-            m.add(stac(p), bar * TENSION_BAR + i * eighth, 0 if i % 4 == 0 else -5)
+    for bar, (pattern, accents) in enumerate(OSTINATO):
+        for i, p in enumerate(pattern.split()):
+            m.add(stac(p), bar * TENSION_BAR + i * eighth, 0 if i in accents else -5)
     return out(stem(m, length, 0.25, 1.5, phone=(200, -9.0)))
 
 
+# Auftakte am Ende jedes 4. Takts: (Schlag, gain), tiefes Tom
+PICKUPS = {3: [(3.5, -12), (3.75, -9)], 7: [(2.5, -13), (3.0, -11), (3.5, -9)],
+           11: [(3.0, -14), (3.25, -12), (3.5, -9), (3.75, -6)]}
+
+
 def mus_spannung_1():
-    """Trommel: Bassdrum auf 1 und 3, Rand-Schlag auf 4."""
+    """Trommel: Bassdrum auf 1 und 3, Rand-Schlag auf 4; jeder zweite Takt mit Vorschlag, alle 4 Takte ein Auftakt."""
     length = 12 * TENSION_BAR
     kick, m = Mix(length + 3), Mix(length + 3)
     q = TENSION_BAR / 4
@@ -195,6 +236,12 @@ def mus_spannung_1():
         kick.add(hit('kick', 2, rate=0.65), t, 0)
         kick.add(hit('kick', 1, rate=0.65), t + 2 * q, -4)
         m.add(hit('sidestick', 1), t + 3 * q, -14)
+        if bar in PICKUPS:
+            for beat, gain in PICKUPS[bar]:
+                kick.add(hit('lowtom', 2, rate=0.8), t + beat * q, gain)
+        elif bar % 2:
+            kick.add(hit('kick', 1, rate=0.65), t + 1.5 * q, -11)
+            m.add(hit('sidestick', 1), t + 3.5 * q, -19)
     m.add(circle(kick, length, 600), 0.0)
     return out(stem(m, length, 0.25, 1.5, phone=(180, 0.0)))
 
@@ -224,7 +271,7 @@ def horn():
 
 def harfe():
     m = Mix(4)
-    for i, p in enumerate(['D4', 'F4', 'A4', 'D5', 'F5']):
+    for i, p in enumerate(['D4', 'F#4', 'A4', 'D5', 'F#5']):
         m.add(lvl(note('upright-piano', p, 0.4, vel=0.3, release=2.5)), i * 0.18, -6)
     return reverb_ms(m.buf, 2.5, 0.4)
 
