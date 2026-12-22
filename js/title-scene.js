@@ -353,6 +353,7 @@ void main() {
   float xt = (2.0 * uPhase - 1.0) * sqrt(max(0.0, 1.0 - lq.y * lq.y));
   float litM = mix(1.0 - smoothstep(xt - 0.07, xt + 0.07, lq.x), 1.0, smoothstep(0.96, 1.0, uPhase));
   moonCol = mix(moonCol, moonCol * uTint * 1.6, uTintAmt * 0.6); // Blutmond: eingefärbt, Krater bleiben
+  moonCol *= mix(1.0, 0.78, uNight); // Kerzen-Regel: nachts ist der Mond nicht heller als der gedimmte Text
   haloCol = mix(haloCol, uTint, uTintAmt);
   halo *= (0.25 + 0.75 * uPhase) * moonA;
   disc *= uDisc * moonA;

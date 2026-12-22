@@ -151,7 +151,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Glutrot** (#e58a72): zerstörerische Aktionen, Stumm-Hinweis.
 - **Siegfarben** nur als Hintergrund am Spielende.
 
-**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins.
+**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins. Gewählt heißt deshalb überall: getönte Fläche (18 % Akzent; Spielart-Karte 12 %), 2 px Akzentrand, Text in `--text`, nie eine volle Goldfläche und kein Schein. Verbraucht (Hexentrank) ist gestrichelt, gedimmt und durchgestrichen. Der Mond ist nachts auf 78 % gedämpft.
 
 ## Typography
 - **Grenze Gotisch** (lokal, OFL): Schrittname (Display), App-Titel mit goldener Initiale (Headline), Kapitel und Dialog-Titel (Title), Hauptknöpfe.
@@ -185,7 +185,7 @@ Alle Werte stehen als CSS-Variablen in `:root` (styles.css). Neue Regeln verwend
 - **Bewegung:** `--press` 0,97 (Knopf gibt nach), `--dur-fast` 0,12s, `--dur` 0,2s.
 
 ## Bedienelemente
-- **Schalter** (`label.switch`): Text links, eigene Wippe rechts (48 × 28px, an = Kerzengold mit dunklem Griff). Die ganze Zeile ist antippbar und mindestens 44px hoch; das `<input type="checkbox">` bleibt darunter, Tastatur und Vorlesen funktionieren wie gewohnt.
+- **Schalter** (`label.switch`): Text links, eigene Wippe rechts (48 × 28px, an = getönte Fläche mit Akzentrand, Griff in Kerzengold). Die ganze Zeile ist antippbar und mindestens 44px hoch; das `<input type="checkbox">` bleibt darunter, Tastatur und Vorlesen funktionieren wie gewohnt.
 - **Kästchen** (Tote Rollen, Dashboard „tot“): eigener Rahmen (24px, 2px Linie), abgehakt mit goldenem Haken.
 - **Regler:** goldene Spur bis zum Griff, Rest in gedämpfter Linie; runder Griff 26px in Kerzengold. Die Spur liest `--fill`, das `js/controls.js` aus dem Wert setzt (Firefox: `::-moz-range-progress`).
 - **Menü in Gruppen:** Schnellaktionen · Spieler (nur mit Dashboard) · Tote Rollen · Sonder-Sounds · Ereignisse (Neumond) · Einstellungen · Spiel. Jede Gruppe hat dieselbe Überschrift: Buch-Serif kursiv, kleines Symbol in Kerzengold aus dem Sprite, feine Linie bis zum Rand. Gruppen ohne Inhalt verschwinden ganz.
