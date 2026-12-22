@@ -1,4 +1,5 @@
 {
+  "alt_commit": "662e57d4231e375308dec058ba624f310c297409",
   "stendhal": {
     "kind": "git", "repo": "https://github.com/arianne/stendhal", "ref": "95f3971e9974d74b3e2cb4ad877400309fb1284e",
     "license_file": "doc/sources/audio-sfx.txt", "license_check": "stendhal",
@@ -60,7 +61,7 @@
       "wing-362405-0": "assets/sounds/surfaces/freesound/wing-362405-0.ogg",
       "wing-389634-0": "assets/sounds/surfaces/freesound/wing-389634-0.ogg",
       "wing-561364-0": "assets/sounds/surfaces/freesound/wing-561364-0.ogg",
-      "hen-233097-0": "assets/sounds/wildlife/town/hen-233097-0.ogg"
+      "hen-233097-0": { "path": "assets/sounds/wildlife/town/hen-233097-0.ogg", "license_file": "assets/sounds/wildlife/town/License.txt" }
     }
   },
   "robj": {

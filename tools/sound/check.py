@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Misst sounds/*.mp3 und schreibt sounds/metrics.json (für tests/sounds.test.js, ohne ffmpeg in CI).
+"""Misst sounds/*.mp3 und schreibt tools/sound/metrics.json (für tests/sounds.test.js, ohne ffmpeg in CI).
 Aufruf: python3 tools/sound/check.py [--strict] [name ...]
   ohne Namen: alle Dateien messen; --strict: Exit 1, wenn eine der gemessenen Dateien die Grenzwerte ihrer Klasse verletzt."""
 import hashlib

@@ -2,6 +2,7 @@
 """Schreibt die Zeilen der Werkstatt-Sounds in sounds/LICENSES.md aus credits.json und sources.lock.json.
 Aufruf:
   python3 tools/sound/licenses.py --snapshot   einmalig: heutige Zeilen nach tools/sound/alt-licenses.json sichern
+                                               (eine vorhandene Datei bleibt, außer mit --force)
   python3 tools/sound/licenses.py              Zeilen aller Namen aus credits.json ersetzen oder anhängen;
                                                Zeilen ohne Datei in sounds/ entfernen
 credits.json: { "<name>": { "note": "kurze Beschreibung", "refs": ["quelle:schlüssel", "alt:<name>", "eigen"] } }"""
@@ -16,7 +17,8 @@ SOUNDS = os.environ.get('SOUNDS_OUT') or os.path.join(ROOT, 'sounds')
 LIC = os.path.join(SOUNDS, 'LICENSES.md')
 ALT = os.path.join(HERE, 'alt-licenses.json')
 ROW = re.compile(r'^\| `([^`]+)\.mp3` \|')
-OWN = 'Eigene Synthese bzw. Mischung in tools/sound (numpy), CC0 1.0 durch den Projektautor'
+OWN = ('Eigene Synthese bzw. Mischung in tools/sound (numpy), CC0 1.0 durch den Projektautor; '
+       'Skripte https://github.com/kjubyy/werwolf-erzaehler/tree/main/tools/sound')
 
 
 def rows(text):
@@ -44,6 +46,8 @@ def main(argv):
     with open(LIC, encoding='utf-8') as f:
         text = f.read()
     if '--snapshot' in argv:
+        if os.path.exists(ALT) and '--force' not in argv:
+            raise SystemExit(f'{ALT} existiert schon; überschreiben nur mit --force')
         with open(ALT, 'w', encoding='utf-8') as f:
             json.dump(rows(text), f, ensure_ascii=False, indent=1, sort_keys=True)
             f.write('\n')

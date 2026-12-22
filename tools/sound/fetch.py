@@ -2,7 +2,8 @@
 """Holt die Rohquellen aus sources.json nach tools/raw/<quelle>/ und hält sie in sources.lock.json fest
 (Commit-SHA, Pfad und SHA-256 je Datei). Prüft je Quelle die Lizenzzeile.
 Aufruf: python3 tools/sound/fetch.py [quelle ...] [--alt]
-  --alt: kopiert zusätzlich die heutigen sounds/*.mp3 nach tools/raw/alt/ (Material für Überarbeitungen).
+  --alt: holt zusätzlich sounds/*.mp3 des Basis-Commits alt_commit (sources.json) nach tools/raw/alt/
+         (Material für Überarbeitungen; so verarbeitet ein Rezept nie sein eigenes Ergebnis erneut).
 Downloads sind fremde Daten: dieses Skript liest sie nur als Dateien, es führt nichts daraus aus."""
 import fnmatch
 import hashlib
@@ -103,10 +104,16 @@ def fetch_git(src, cfg, lock):
     lic_text = open(blob(lic_path), encoding='utf-8', errors='replace').read()
     files = {}
     for key, spec in cfg['files'].items():
+        own = None  # eigene Lizenzdatei dieser Datei: { "path": …, "license_file": … }
+        if isinstance(spec, dict):
+            spec, own = spec['path'], spec['license_file']
         path = find(spec)
-        lic = check_license(src, cfg, lic_text, key, path)
+        text = open(blob(own), encoding='utf-8', errors='replace').read() if own else lic_text
+        lic = check_license(src, cfg, text, key, path)
         files[key] = {'path': path, 'sha256': sha256(blob(path)), 'license': lic,
                       'url': f"{cfg['repo']}/blob/{sha}/{path}"}
+        if own:
+            files[key]['license_file'] = f"{cfg['repo']}/blob/{sha}/{own}"
     return {'commit': sha, 'license_file': f"{cfg['repo']}/blob/{sha}/{lic_path}", 'credit': cfg['credit'], 'files': files}
 
 
@@ -133,18 +140,26 @@ def fetch_zip(src, cfg, lock):
             'credit': cfg['credit'], 'files': files}
 
 
+def load_sources():
+    with open(os.path.join(HERE, 'sources.json'), encoding='utf-8') as f:
+        return json.load(f)
+
+
 def copy_alt():
+    commit = load_sources()['alt_commit']
     out = os.path.join(RAW, 'alt')
     os.makedirs(out, exist_ok=True)
-    for f in sorted(os.listdir(os.path.join(ROOT, 'sounds'))):
-        if f.endswith('.mp3') and not os.path.exists(os.path.join(out, f)):
-            shutil.copy2(os.path.join(ROOT, 'sounds', f), out)
-    print('alt: heutige Sounds nach tools/raw/alt/ kopiert (vorhandene bleiben unverändert)')
+    for path in git('ls-tree', '--name-only', commit, 'sounds/', cwd=ROOT).splitlines():
+        if path.endswith('.mp3'):
+            data = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT, capture_output=True, check=True).stdout
+            with open(os.path.join(out, os.path.basename(path)), 'wb') as f:
+                f.write(data)
+    print(f'alt: Sounds aus {commit[:7]} nach tools/raw/alt/ geschrieben')
 
 
 def main(argv):
-    with open(os.path.join(HERE, 'sources.json'), encoding='utf-8') as f:
-        sources = json.load(f)
+    sources = load_sources()
+    del sources['alt_commit']
     lock = json.load(open(LOCK, encoding='utf-8')) if os.path.exists(LOCK) else {}
     if '--alt' in argv:
         copy_alt()
