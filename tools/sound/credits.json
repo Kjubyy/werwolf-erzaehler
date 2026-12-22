@@ -294,6 +294,97 @@
    "vsco:pack"
   ]
  },
+ "mus-akzent-celli": {
+  "note": "Musik-Akzent tiefe Streicher",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-akzent-glocke": {
+  "note": "Musik-Akzent Glocke auf D",
+  "refs": [
+   "robj:bell-02",
+   "eigen"
+  ]
+ },
+ "mus-akzent-harfe": {
+  "note": "Musik-Akzent Harfe (Klavier)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-akzent-horn": {
+  "note": "Musik-Akzent Horn",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-nacht-0": {
+  "note": "Musik Nacht, Stufe 0: Bordun (56 s)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-nacht-1": {
+  "note": "Musik Nacht, ab Stufe 1: Puls (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-nacht-2": {
+  "note": "Musik Nacht, ab Stufe 2: Dissonanz (40 s)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-nacht-3": {
+  "note": "Musik Nacht, Stufe 3: Trommel und Blech (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-spannung-0": {
+  "note": "Musik Spannung: Ostinato (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-spannung-1": {
+  "note": "Musik Spannung, ab Stufe 1: Trommel",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-spannung-2": {
+  "note": "Musik Spannung, ab Stufe 2: hohes Tremolo",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-tag-hell": {
+  "note": "Musik heller Tag, D-Dur (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "mus-tag-unruhig": {
+  "note": "Musik unruhiger Tag, d-dorisch (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ]
+ },
  "nacht": {
   "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
   "refs": [
