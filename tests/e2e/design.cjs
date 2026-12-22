@@ -238,6 +238,15 @@ const checks = {
       const mit = await lumAt(p, m, 1), ohne = await lumAt(p, m, 0);
       ok(mit - ohne > 40, `${viewport.width}px: Scheibe nicht zu sehen (${Math.round(mit)} gegen ${Math.round(ohne)})`);
       await lumAt(p, m, 1);
+      // Drehen und zurück (die Scheibe ist sichtbar, die alte Stelle wird also mitgegeben): sie bleibt im Bild
+      const inImage = (s, v) => s.disc === 0 || (s.x >= s.r && s.x <= v.width - s.r);
+      ok(inImage(m, viewport), `${viewport.width}px: Sonne außerhalb des Bildes (x=${m.x})`);
+      for (const v of [{ width: viewport.height, height: viewport.width }, viewport]) {
+        await p.setViewportSize(v);
+        await p.waitForTimeout(1500);
+        const t = await sun(p);
+        ok(inImage(t, v), `${viewport.width}px gedreht auf ${v.width}x${v.height}: Sonne bei x=${t.x} außerhalb des Bildes (disc ${t.disc})`);
+      }
       // Qualitätswechsel baut die Szene neu auf: Die Sonne muss wieder an ihrer Stelle stehen
       await p.evaluate(() => window.__fx.setQuality('sparsam'));
       await p.waitForTimeout(500);
@@ -249,6 +258,7 @@ const checks = {
       await p.waitForTimeout(1500);
       const r = await sun(p);
       await shot(p, `a06-sonne-${viewport.width}`);
+      ok(inImage(r, viewport), `${viewport.width}px: Sonne außerhalb des Bildes (x=${r.x})`);
       ok(r.disc === 0 || r.hits === 0, `${viewport.width}px: Sonnenscheibe bei ${r.x},${r.y} berührt ${r.hits} Inhalte`);
       infos.push(`${viewport.width}px Morgen frei bei ${m.x},${m.y}, Opfer ${r.disc ? `frei bei ${r.x},${r.y}` : 'nur Morgenrot'}`);
       errors.push(...e);

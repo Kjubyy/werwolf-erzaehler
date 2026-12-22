@@ -65,3 +65,10 @@ test('Sonne: findet auf dem kleinen Handy Platz neben der Karte', () => {
   assert.equal(s.disc, true);
   assert.ok(content.every((b) => !touches(s, b, 360, 640)));
 });
+
+test('Sonne: nach Drehen oder Verkleinern bleibt keine Stelle außerhalb des Bildes', () => {
+  const quer = sunSpot([], 844, 390, gameScale(844, 390));
+  const s = spot([], 390, 844, quer), c = css(s, 390, 844);
+  assert.equal(s.disc, true);
+  assert.ok(c.x >= c.r && c.x <= 390 - c.r, `x=${c.x}`);
+});

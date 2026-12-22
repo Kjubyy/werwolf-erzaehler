@@ -38,7 +38,8 @@ export function sunSpot(rects, w, h, scale, keep = null) {
   const rad = Math.min(0.055 * h, 0.06 * w);
   const reach = rad * 1.6;
   const low = h * (1 - (0.06 + 0.3 * scale)); // Horizonthöhe: tiefer verdecken die Hügel die Scheibe
-  const clear = (x, y) => y >= reach && y <= low + 0.5 && rects.every((b) => {
+  // ganz im Bild (eine mitgegebene Stelle kann nach Drehen oder Verkleinern außerhalb liegen)
+  const clear = (x, y) => x >= rad && x <= w - rad && y >= reach && y <= low + 0.5 && rects.every((b) => {
     const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
     return dx * dx + dy * dy > reach * reach;
   });
@@ -322,7 +323,8 @@ export class FxLayer {
     const big = Math.max(30, r * 1.4);
     const next = pick ? { x: pick[0], y: pick[1], r, disc: true } : { x: w * 0.72, y: -big * 1.1, r: big, disc: false };
     this.setMoon(next);
-    this.setSun(sunSpot(rects, w, h, gameScale(w, h), this.sun));
+    // Alte Stelle nur halten, solange die Sonne zu sehen ist; sonst so nah am Horizont wie möglich neu suchen
+    this.setSun(sunSpot(rects, w, h, gameScale(w, h), this.state.dawn > 0.05 ? this.sun : null));
   }
 
   // Sonne an die neue Stelle setzen; ist sie gerade zu sehen, wie den Mond kurz aus- und wieder einblenden
@@ -391,6 +393,9 @@ export class FxLayer {
       this.sizes = new ResizeObserver(() => this.schedulePlace());
       for (const el of document.querySelectorAll('.screen, .stage-text, .playbar, #step-card, #controls, #end-controls, #round-list')) this.sizes.observe(el);
     }
+    // Auftritts-Animationen verschieben Inhalte, ohne ihre Größe zu ändern: danach noch einmal messen
+    this.settled = (e) => { if (e.target.closest?.('.screen')) this.schedulePlace(); };
+    document.addEventListener('animationend', this.settled);
     this.state.hide = document.querySelector('dialog[open]') ? 1 : 0;
     this.state.swap = 0;
   }
@@ -664,6 +669,7 @@ export class FxLayer {
     this.tweens = [];
     if (this.resize) window.removeEventListener('resize', this.resize);
     this.observer?.disconnect();
+    if (this.settled) document.removeEventListener('animationend', this.settled);
     this.sizes?.disconnect();
     this.sizes = null;
     cancelAnimationFrame(this.placing);
