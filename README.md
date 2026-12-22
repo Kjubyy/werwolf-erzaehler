@@ -71,4 +71,4 @@ Code: alle Rechte vorbehalten (keine offene Lizenz, Entscheidung E1). Fremdmater
 - Figuren von game-icons.net: CC BY 3.0, [`icons/LICENSES.md`](icons/LICENSES.md)
 - Schrift Grenze Gotisch: SIL OFL 1.1, [`fonts/OFL.txt`](fonts/OFL.txt)
 - three.js (Ausschnitt): MIT, [`vendor/LICENSE-three.txt`](vendor/LICENSE-three.txt)
-- Impeccable-Skill: Apache 2.0, [`.claude/skills/impeccable/LICENSE`](.claude/skills/impeccable/LICENSE)
+- Impeccable-Skill: Apache 2.0, [`.claude/skills/impeccable/LICENSE`](.claude/skills/impeccable/LICENSE), Hinweise zu Fremdanteilen in [`NOTICE.md`](.claude/skills/impeccable/NOTICE.md)

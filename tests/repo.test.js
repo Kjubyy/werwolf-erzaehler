@@ -51,7 +51,7 @@ test('npm run e2e startet jedes E2E-Skript', () => {
 });
 
 test('Lizenzdateien vorhanden', () => {
-  for (const f of ['vendor/LICENSE-three.txt', '.claude/skills/impeccable/LICENSE', 'fonts/OFL.txt', 'sounds/LICENSES.md', 'icons/LICENSES.md']) {
+  for (const f of ['vendor/LICENSE-three.txt', '.claude/skills/impeccable/LICENSE', '.claude/skills/impeccable/NOTICE.md', 'fonts/OFL.txt', 'sounds/LICENSES.md', 'icons/LICENSES.md']) {
     assert.ok(tracked.includes(f), `${f} fehlt`);
   }
 });
