@@ -82,22 +82,18 @@ const { chromium } = require('playwright');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('werwolf-setup')).levels);
   if (saved?.bed !== 0.3) throw new Error(`Pegel Spannung nicht gespeichert: ${JSON.stringify(saved)}`);
   await page.check('#dead-list input[value="seherin"]');
-  // Spielende im eigenen Dialog, mit Bestätigung; Abbrechen lässt das Spiel laufen
+  // Spielende im eigenen Dialog: Sieger antippen beendet sofort (ein Fehltipp lässt sich mit „Zurück ins Spiel“ zurücknehmen)
   await page.click('#btn-end-open');
   await page.click('#winners button:has-text("Dorf gewinnt")');
-  await page.click('#confirm-no');
-  if (!(await page.isVisible('#end-dialog'))) throw new Error('Ende-Dialog nach Abbrechen geschlossen');
-  expect(await text('#step-label'), labelBefore, 'Schritt nach abgebrochenem Spielende');
-  await page.click('#winners button:has-text("Dorf gewinnt")');
-  await page.click('#confirm-yes');
+  if (await page.isVisible('#confirm')) throw new Error('Rückfrage beim Sieger');
   await page.waitForFunction(() => document.getElementById('phase').textContent === 'Spielende', null, { timeout: 3000 }).catch(() => {});
   expect(await text('#phase'), 'Spielende', 'Spielende');
   expect(await text('#step-label'), 'Dorf gewinnt', 'Sieger');
   if (!(await text('#end-recap')).includes('Seherin')) throw new Error('Bilanz nennt die tote Seherin nicht');
   if (out) await page.screenshot({ path: `${out}/ende.png` });
-  // „Neues Spiel einrichten“ behält das beendete Spiel; nach Neuladen noch ansehbar und zurücknehmbar
+  // „Neu einrichten“ behält das beendete Spiel; nach Neuladen noch ansehbar und zurücknehmbar
   await page.click('#btn-again');
-  if (!(await page.isVisible('#start'))) throw new Error('Start nach "Neues Spiel einrichten" fehlt');
+  if (!(await page.isVisible('#start'))) throw new Error('Start nach "Neu einrichten" fehlt');
   await page.reload();
   expect(await text('#resume-title'), 'Letztes Spiel ansehen', 'Beendetes Spiel auf dem Start');
   await page.click('#btn-resume');
@@ -138,7 +134,7 @@ const { chromium } = require('playwright');
   if (!(await page.isVisible('#event-done'))) throw new Error('Bestätigung nach Zurück verloren');
   await page.click('#events-badge');
   if ((await page.locator('#events-list li').count()) !== 1) throw new Error('Ereignis fehlt im Menü');
-  await page.click('#events-list button:has-text("beendet")');
+  await page.click('#events-list button:has-text("Ist vorbei")');
   await page.click('#btn-close');
   if (await page.isVisible('#events-badge')) throw new Error('Beendetes Ereignis noch aktiv angezeigt');
   // Abbrechen ohne Sieger braucht Bestätigung

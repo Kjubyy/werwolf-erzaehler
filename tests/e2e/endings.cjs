@@ -6,7 +6,7 @@ const winnerLabels = async (p) => {
   await p.click('#btn-menu');
   await p.click('#btn-end-open');
   const list = await p.$$eval('#winners button .txt', (xs) => xs.map((x) => x.textContent.replace(/\u00ad/g, '').trim()));
-  await p.click('#end-dialog .secondary[data-close]');
+  await p.click('#end-dialog [data-close]:not(.icon)');
   return list;
 };
 

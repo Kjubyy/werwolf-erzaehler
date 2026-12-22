@@ -62,7 +62,6 @@ async function endWith(p, winner) {
   await p.click('#btn-menu');
   await p.click('#btn-end-open');
   await p.click(`#winners button:has-text("${winner}")`);
-  await p.click('#confirm-yes');
   await p.waitForFunction(() => document.getElementById('phase').textContent === 'Spielende', null, { timeout: 4000 });
   ok((await label(p)) === winner, `Sieger ${winner}`);
 }

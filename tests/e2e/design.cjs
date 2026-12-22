@@ -560,6 +560,41 @@ const checks = {
     ok(!bad.length, bad.join('; '));
     return { errors, info: 'Runden 1–13, Tag und Nacht, 360/340/320' };
   },
+  // CRIT-A-13/14/22, SLOP-GATE-06/08/15/16/18, SLOP-AUDIT-06/10: Spielende verständlich, eine Hauptaktion
+  async A13_spielende(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD } } });
+    await p.click('#btn-quick');
+    await p.click('#btn-menu');
+    const closeFont = await p.$eval('#btn-close', (b) => getComputedStyle(b).fontFamily);
+    ok(!/Grenze/.test(closeFont), `Gotisch auf Dialogknopf „Zurück zum Spiel“: ${closeFont}`);
+    await p.click('#btn-end-open');
+    const keep = await p.$eval('#end-dialog [data-close]:not(.icon)', (b) => getComputedStyle(b).borderTopWidth);
+    ok(keep !== '2px', '„Weiterspielen“ stärker betont als die Sieger-Wahl');
+    await p.click('#winners button:has-text("Dorf gewinnt")');
+    ok(!(await p.isVisible('#confirm')), 'Rückfrage beim Sieger, obwohl das Ende umkehrbar ist');
+    await p.waitForFunction(() => document.getElementById('phase').textContent === 'Spielende');
+    const unend = (await p.textContent('#btn-unend')).trim();
+    ok(unend === 'Zurück ins Spiel', `Zurück-ins-Spiel-Knopf ohne sichtbaren Text („${unend}“)`);
+    ok((await p.locator('#end-recap small').count()) === 0, 'Hinweis auf „Zurück ins Spiel“ doppelt');
+    const again = await box(p, '#btn-again');
+    ok(again.height <= 80, `„Neu einrichten“ bricht um (${again.height} px)`);
+    await shot(p, 'a13-ende');
+    for (const [width, height] of [[360, 640], [320, 568], [844, 390], [390, 844]]) {
+      await p.setViewportSize({ width, height });
+      await shot(p, `a13-ende-${width}`);
+      const bad = await p.$$eval('#end-controls button', (els) => els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return el.scrollWidth > el.clientWidth || r.right > innerWidth || r.height > 84 ? `${el.textContent.trim()} ${Math.round(r.width)}×${Math.round(r.height)}` : '';
+      }).filter(Boolean));
+      ok(!bad.length, `${width}px: Knöpfe unten passen nicht: ${bad.join(', ')}`);
+    }
+    await p.click('#btn-again');
+    await p.click('#btn-wiz-back');
+    const resumePrimary = await p.$eval('#btn-resume', (b) => b.classList.contains('primary'));
+    ok(!resumePrimary, '„Letztes Spiel ansehen“ ist der goldene Hauptknopf');
+    await context.close();
+    return { errors, info: `Neu einrichten ${again.height} px hoch` };
+  },
 };
 
 (async () => {

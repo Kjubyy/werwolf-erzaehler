@@ -186,8 +186,8 @@
       <button id="btn-replay" class="round-btn" aria-label="Nochmal"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg></button>
     </footer>
     <footer id="end-controls" hidden>
-      <button id="btn-unend" class="round-btn" aria-label="Zurück ins Spiel"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-back"/></svg></button>
-      <button id="btn-again" class="primary">Neues Spiel einrichten</button>
+      <button id="btn-unend" class="secondary"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-back"/></svg> Zurück ins Spiel</button>
+      <button id="btn-again" class="primary">Neu einrichten</button>
     </footer>
     <aside id="round-list" aria-label="Ablauf dieser Runde"></aside>
   </main>
@@ -349,16 +349,16 @@
       <h2 id="end-title">Spiel beenden</h2>
       <button class="icon" data-close aria-label="Schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
     </div>
-    <p class="note">Wer hat gewonnen? Ein Fehltipp lässt sich danach mit „Zurück ins Spiel“ zurücknehmen.</p>
+    <p class="note">Wer hat gewonnen? Ein Fehltipp lässt sich danach unten mit „Zurück ins Spiel“ zurücknehmen.</p>
     <div id="winners" class="grid2"></div>
-    <button id="btn-new" class="danger">Ohne Sieger abbrechen und neu beginnen</button>
-    <button class="secondary" data-close>Weiterspielen</button>
+    <button id="btn-new" class="danger">Ohne Sieger abbrechen</button>
+    <button class="quiet" data-close>Weiterspielen</button>
   </dialog>
 
   <dialog id="confirm" aria-labelledby="confirm-text">
     <p id="confirm-text"></p>
     <div class="grid2">
-      <button id="confirm-no">Abbrechen</button>
+      <button id="confirm-no">Weiterspielen</button>
       <button id="confirm-yes" class="primary"></button>
     </div>
   </dialog>

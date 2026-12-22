@@ -138,6 +138,8 @@ button.primary {
   background: var(--primary-bg); border: var(--border-w-strong) solid var(--primary-line); color: var(--primary-text); font-weight: 700;
   font-family: var(--display); letter-spacing: 0.02em;
 }
+/* Gotisch nur auf den großen Hauptknöpfen; in Dialogen trägt die Systemschrift */
+dialog button.primary { font-family: var(--ui); letter-spacing: 0; }
 button.primary svg.art { color: currentColor; }
 button.secondary { background: transparent; border: var(--border-w-strong) solid var(--accent); color: var(--text); }
 /* Ruhiger Textknopf: unterstrichen, ohne Fläche, trotzdem 44 px Ziel */
@@ -408,6 +410,12 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 .menu-btn { margin-left: auto; align-self: center; width: 48px; height: 48px; min-height: 0; padding: 0; display: grid; place-items: center; }
 .menu-btn svg.art { width: 26px; height: 26px; }
 #btn-next, #btn-again { min-height: 76px; min-width: 0; font-size: var(--text-2xl); line-height: 1.1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
+/* Zurück ins Spiel darf zweizeilig sein, „Neu einrichten“ bleibt auch auf 320 px in einer Zeile */
+#btn-unend { flex: none; max-width: 8.5rem; min-height: 76px; display: inline-flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); font-size: var(--text-l); line-height: 1.2; text-align: left; }
+#btn-unend svg.art { flex: none; width: 22px; height: 22px; color: currentColor; }
+#confirm .grid2 button { padding-inline: var(--space-2); }
+#end-controls > #btn-again { min-width: max-content; padding-inline: var(--space-2); font-size: clamp(var(--text-l), 7vw, var(--text-2xl)); white-space: nowrap; }
+@media (max-width: 359px) { #btn-unend { max-width: 6.5rem; } #btn-unend svg.art { display: none; } }
 #btn-next svg.next { width: 26px; height: 26px; }
 /* Weiter: nachts gedimmt, aber mit klarem Rand; gesperrt eindeutig anders (gestrichelt, Schloss-Text) */
 body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f; }
@@ -782,6 +790,10 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   #play .playbar { grid-area: bar; gap: var(--space-1); }
   #controls, #end-controls { grid-area: ctrl; align-self: center; }
   #btn-next, #btn-again { min-height: 84px; }
+  /* Spielende: in der schmalen Spalte untereinander statt gequetscht */
+  #end-controls:not([hidden]) { flex-direction: column; align-items: stretch; }
+  #end-controls > #btn-unend { max-width: none; justify-content: center; }
+  #end-controls > #btn-again { flex: none; }
   #phase { font-size: var(--text-xl); }
   .flourish.small { display: none; }
   #play .stage { grid-area: stage; flex-direction: row; gap: var(--space-4); }
