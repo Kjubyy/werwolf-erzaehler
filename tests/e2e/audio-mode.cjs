@@ -54,4 +54,43 @@ run({
     ok((await p.getAttribute('#btn-mute', 'aria-pressed')) === 'true', 'Knopf nicht gedrückt');
     return { errors, info: 'still, angehalten, nichts geladen' };
   },
+
+  async C_standard_lautstaerke(browser) {
+    const fresh = await open(browser, { setup: { volume: undefined } });
+    for (const id of ['#volume', '#menu-volume']) {
+      const v = await fresh.page.inputValue(id);
+      ok(v === '0.9', `${id} steht auf ${v} statt 0.9`);
+    }
+    ok((await setupState(fresh.page)).volume === 0.9, 'Standard nicht 0.9 gespeichert');
+    const kept = await open(browser, { setup: { volume: 0.8 } });
+    ok((await kept.page.inputValue('#volume')) === '0.8', 'gespeicherter Wert überschrieben');
+    return { errors: [...fresh.errors, ...kept.errors], info: 'neu 0.9, gespeicherte Werte bleiben' };
+  },
+
+  async D_ohne_audiositzung_kein_musikschalter(browser) {
+    const { page: p, errors } = await open(browser);
+    const hidden = await p.$eval('#ownmusic-setup', (el) => el.closest('label').hidden);
+    ok(hidden === !(await p.evaluate(() => 'audioSession' in navigator)), 'Musik-Schalter trotz fehlender Audio-Sitzung sichtbar');
+    const stubbed = await start(browser);
+    ok(!(await stubbed.page.$eval('#ownmusic-setup', (el) => el.closest('label').hidden)), 'Schalter mit Audio-Sitzung versteckt');
+    return { errors: [...errors, ...stubbed.errors], info: 'Schalter nur mit Audio-Sitzung' };
+  },
+
+  async E_ohne_ton_probe_gesperrt(browser) {
+    const { page: p, errors } = await open(browser, { setup: { silent: true } });
+    const disabled = () => p.$$eval('[data-preview]', (bs) => bs.map((b) => b.disabled));
+    ok((await disabled()).every(Boolean), 'Probe-Knöpfe im Ohne-Ton-Modus nicht gesperrt');
+    ok((await p.textContent('#test-tone-note')).includes('Ohne Ton spielen'), 'kein Hinweis am Testton');
+    await toggle(p, '#silent-setup');
+    ok((await disabled()).every((d) => !d), 'Probe-Knöpfe bleiben gesperrt');
+    ok((await p.textContent('#test-tone-note')).includes('Stummschalter'), 'alter Hinweis fehlt');
+    return { errors, info: 'gesperrt mit Hinweis, danach wieder frei' };
+  },
+
+  async F_hilfe_nennt_taste_t(browser) {
+    const { page: p, errors } = await open(browser);
+    const help = await p.$$eval('#help li', (ls) => ls.map((l) => l.textContent).find((t) => t.includes('Klicker')));
+    ok(/T Ton aus\/an/.test(help), `Hilfe nennt T nicht: ${help}`);
+    return { errors, info: 'T steht in der Hilfe' };
+  },
 });

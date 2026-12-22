@@ -215,7 +215,7 @@ export class SoundBoard {
     this.master = null;
     this.bus = {};
     this.duckNodes = {};
-    this.volume = 0.8;
+    this.volume = 0.9;
     this.levels = { ...DEFAULT_LEVELS };
     this.buffers = new Map();
     this.failedAt = new Map(); // Name → Zeitpunkt (s) des letzten Fehlschlags

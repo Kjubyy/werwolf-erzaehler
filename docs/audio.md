@@ -20,7 +20,7 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 
 | Anforderung | Umsetzung |
 |---|---|
-| 4 getrennte Regler | Ebenen **Rollen** (`fx`), **Atmosphäre** (`atmo`), **Spannung** (`bed`), **Umgebung** (`ev`), jeweils mit eigenem Gain; dazu Gesamt-Lautstärke |
+| 4 getrennte Regler | Ebenen **Rollen** (`fx`), **Atmosphäre** (`atmo`), **Spannung** (`bed`), **Umgebung** (`ev`), jeweils mit eigenem Gain; dazu Gesamt-Lautstärke (Standard 0,9). Alle Regler wirken quadratisch: Verstärkung = v² |
 | Ducking | Je Ebene, solange ein Rollen-Sound läuft: Schritt-Stinger Spannung −8 dB, Atmosphäre −5 dB, Umgebung −10 dB; Knopf-Stinger −6 / −4 / −10 dB. Kein Ducking bei Rollen-Regler 0 |
 | Überblendungen | Atmo 3,5 s in die Nacht und 5 s in den Tag, Bett 4 s; Rollen-Sound wird bei Weiter/Zurück in 0,25 s ausgeblendet statt abgeschnitten; Regler mit kurzer Rampe (kein Knacken) |
 | Zufällige Ereignisse mit Abklingzeit | `pickEvent`: dasselbe Ereignis frühestens nach 60 s; keins in den ersten 4 s nach einem Rollen-Sound; nie über einem Rollen-Sound oder einer Probe |

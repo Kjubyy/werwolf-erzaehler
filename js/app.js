@@ -87,7 +87,7 @@ function loadSetup() {
     started = s.started === true;
     return {
       mode: s.mode === 'neumond' ? 'neumond' : 'standard',
-      volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.8,
+      volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.9,
       atmo: typeof s.atmo === 'number' && s.atmo >= 0 && s.atmo <= 1 ? s.atmo : 0.7,
       fx: QUALITIES.includes(s.fx) ? s.fx : defaultFx(),
       dashboard: typeof s.dashboard === 'boolean' ? s.dashboard : Array.isArray(s.names) && s.names.length > 0,
@@ -99,7 +99,7 @@ function loadSetup() {
         return [k, typeof v === 'number' && v >= 0 && v <= 1 ? v : DEFAULT_LEVELS[k]];
       })),
     };
-  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: defaultFx(), dashboard: false, names: [], levels: { ...DEFAULT_LEVELS }, silent: false, ownMusic: false }; }
+  } catch { return { mode: 'standard', volume: 0.9, atmo: 0.7, fx: defaultFx(), dashboard: false, names: [], levels: { ...DEFAULT_LEVELS }, silent: false, ownMusic: false }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
@@ -906,6 +906,9 @@ function setSilent(on) {
   $('silent-setup').checked = on;
   $('btn-mute').setAttribute('aria-pressed', String(on));
   $('btn-mute').querySelector('span').textContent = on ? 'Ton an' : 'Ton aus';
+  // ohne Ton gibt es nichts zu hören: Testton und Probehören sperren und sagen, warum
+  document.querySelectorAll('[data-preview]').forEach((b) => { b.disabled = on; });
+  $('test-tone-note').textContent = on ? '„Ohne Ton spielen“ ist an, deshalb kein Testton.' : 'Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.';
   if (on) $('step-muted').hidden = true;
   saveSetup();
 }
@@ -1103,6 +1106,8 @@ const setup = loadSetup();
 fx.quality = setup.fx; // vor dem ersten saveSetup(), sonst wird die gespeicherte Wahl mit „voll“ überschrieben
 audio.setOwnMusic(setup.ownMusic); // wie die Effekt-Wahl: vor dem ersten saveSetup()
 $('ownmusic-setup').checked = setup.ownMusic;
+// ohne Audio-Sitzung (alles außer Safari) bewirkt der Schalter nichts: dann nicht zeigen
+$('ownmusic-setup').closest('label').hidden = !navigator.audioSession;
 dash.setNames(setup.names);
 dash.setEnabled(setup.dashboard);
 // Namen auch beim Tippen speichern (entprellt): ein verworfener Tab verliert sie sonst

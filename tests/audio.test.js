@@ -841,3 +841,7 @@ test('Testton ist ein Rollen-Sound auf Referenzpegel, nicht die leise Seherin', 
   assert.equal(TEST_TONE, 'nacht');
   assert.ok(SOUND_NAMES.includes(TEST_TONE));
 });
+
+test('Gesamt-Lautstärke steht anfangs auf 0,9', () => {
+  assert.equal(new SoundBoard().volume, 0.9);
+});
