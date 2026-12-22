@@ -169,13 +169,18 @@ const checks = {
     ok(dead.join() === 'seherin', `tote Rollen: ${dead.join()}`);
     // Weiter ohne Antwort: Bei der Abstimmung kommt die Frage wieder, auch wenn Cem dort nicht in der Liste steht
     await chip('Cem');
+    await chip('Dora');
+    // Mehrere offen: nur eine Frage, zum zuletzt Gestorbenen
+    ok((await asked()).join() === 'Welche Karte hatte Dora? noch 1 offen', `zwei Tote: ${(await asked()).join(' | ')}`);
     await toStep(p, 'Diskussion & Abstimmung');
-    ok((await asked()).join() === 'Welche Karte hatte Cem?', `Frage bei der Abstimmung: ${(await asked()).join()}`);
+    ok((await asked()).join() === 'Welche Karte hatte Dora? noch 1 offen', `Frage bei der Abstimmung: ${(await asked()).join(' | ')}`);
     await shot(p, 'a02b-abstimmung');
+    await p.click('.card-q .chip:has-text("Dorfbewohner")');
+    ok((await asked()).join() === 'Welche Karte hatte Cem?', `nächste Frage: ${(await asked()).join(' | ')}`);
     await p.click('.card-q .chip:has-text("Dorfbewohner")');
     ok((await asked()).length === 0, 'Frage bleibt nach „Dorfbewohner“');
     const vote = await p.locator('#track-panel > .chips .chip').allTextContents();
-    ok(vote.join() === 'Ben,Dora,Emil,Fritz', `unter „verurteilt“: ${vote.join(', ')}`); // ohne Nacht-Tote, mit dem wiederbelebten Ben
+    ok(vote.join() === 'Ben,Emil,Fritz', `unter „verurteilt“: ${vote.join(', ')}`); // ohne Nacht-Tote, mit dem wiederbelebten Ben
     const seen = [];
     await p.click('#btn-next');
     for (let i = 0; i < 40 && (await label(p)) !== 'Opfer verkünden'; i++) { seen.push(await label(p)); await advance(p); }
