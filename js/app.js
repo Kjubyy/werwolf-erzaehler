@@ -223,10 +223,11 @@ function button(icon, text, onClick, sub) {
 }
 
 // Bestätigungs-Dialog. Liefert true, wenn der Nutzer bestätigt.
-function ask(text, yesLabel) {
+function ask(text, yesLabel, noLabel = 'Weiterspielen') {
   const dlg = $('confirm');
   $('confirm-text').textContent = text;
   $('confirm-yes').textContent = yesLabel;
+  $('confirm-no').textContent = noLabel;
   dlg.returnValue = '';
   dlg.showModal();
   $('confirm-no').focus();
@@ -627,7 +628,7 @@ function renderEventsMenu() {
       const b = document.createElement('button');
       b.className = 'quiet';
       b.textContent = 'Ist vorbei';
-      b.setAttribute('aria-label', `Ereignis von Tag ${e.round} als beendet markieren`);
+      b.setAttribute('aria-label', `Ist vorbei: Ereignis von Tag ${e.round}`);
       b.addEventListener('click', () => { go(endEvent(game, e.round), false); renderEventsMenu(); });
       li.append(b);
     } else if (e.kind && e.kind !== 'sofort') {
@@ -713,7 +714,7 @@ function render(autoplay) {
     $('cases').hidden = true;
     $('event-panel').hidden = true;
     $('up-next').textContent = '';
-    const recap = [`Nach ${nights(game.round)}.`];
+    const recap = [`${w.label}. Nach ${nights(game.round)}.`]; // Sieger auch hier: die Karte ist auf kleinen Handys angeschnitten
     if (dead.length) recap.push(` Gefallen: ${dead.map((r) => r.name).join(', ')}.`);
     $('end-recap').hidden = false;
     $('end-recap').replaceChildren(recap.join('')); // „Zurück ins Spiel“ steht als Knopf direkt darunter
@@ -1030,7 +1031,7 @@ async function startGame() {
   // Über einen neueren Stand wird nicht gespeichert: statt ungesichert zu spielen, erst neu laden
   syncIfChanged();
   if (newer) { goStart(); return; }
-  if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
+  if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten', 'Spiel behalten'))) return;
   stopTitleScene();
   discardedNote = false;
   $('storage-note')?.remove();

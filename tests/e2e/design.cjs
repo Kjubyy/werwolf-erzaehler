@@ -579,7 +579,7 @@ const checks = {
     const again = await box(p, '#btn-again');
     ok(again.height <= 80, `„Neu einrichten“ bricht um (${again.height} px)`);
     await shot(p, 'a13-ende');
-    for (const [width, height] of [[360, 640], [320, 568], [844, 390], [390, 844]]) {
+    for (const [width, height] of [[360, 640], [320, 568], [667, 375], [844, 390], [390, 844]]) {
       await p.setViewportSize({ width, height });
       await shot(p, `a13-ende-${width}`);
       const bad = await p.$$eval('#end-controls button', (els) => els.map((el) => {
@@ -587,6 +587,25 @@ const checks = {
         return el.scrollWidth > el.clientWidth || r.right > innerWidth || r.height > 84 ? `${el.textContent.trim()} ${Math.round(r.width)}×${Math.round(r.height)}` : '';
       }).filter(Boolean));
       ok(!bad.length, `${width}px: Knöpfe unten passen nicht: ${bad.join(', ')}`);
+      // Der Siegername ist ohne Scrollen lesbar: alle vier Ecken des Textes im Bild und unverdeckt
+      const seen = await p.evaluate(() => {
+        for (const id of ['step-label', 'end-recap']) {
+          const walk = document.createTreeWalker(document.getElementById(id), NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const i = n.textContent.indexOf('Dorf gewinnt');
+            if (i < 0) continue;
+            const range = document.createRange();
+            range.setStart(n, i);
+            range.setEnd(n, i + 'Dorf gewinnt'.length);
+            const r = range.getBoundingClientRect();
+            const hit = [[r.left + 1, r.top + 2], [r.right - 1, r.top + 2], [r.left + 1, r.bottom - 2], [r.right - 1, r.bottom - 2]]
+              .every(([x, y]) => n.parentElement.contains(document.elementFromPoint(x, y)));
+            if (hit) return id;
+          }
+        }
+        return '';
+      });
+      ok(seen, `${width}×${height}: Siegername nicht sichtbar`);
     }
     await p.click('#btn-again');
     await p.click('#btn-wiz-back');

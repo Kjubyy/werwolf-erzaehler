@@ -18,7 +18,7 @@ die App liefert Ablauf und Atmosphäre.
   nur antippen, was passiert ist
 - **Menü:** Schnellaktionen · Spieler · Verlauf · tote Rollen markieren ·
   Sonder-Sounds · Lautstärke je Ebene (Rollen, Atmosphäre, Spannung, Umgebung) · Tipps an/aus · Hilfe · Spiel beenden
-- **Sicher gegen Fehltipps:** Spielende und Abbrechen mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar,
+- **Sicher gegen Fehltipps:** Abbrechen ohne Sieger mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar,
   auch nach dem Neuladen (*Letztes Spiel ansehen*)
 - **Märchenbuch bei Nacht:** Scherenschnitt-Figuren in Kerzengold, Kapitel wie „Die erste Nacht“, Dorf-Horizont
   mit Mond und Sonne, feines Papierkorn, Umblättern beim Schrittwechsel
