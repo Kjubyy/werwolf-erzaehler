@@ -15,7 +15,7 @@ import { initDashboard } from './dashboard.js';
 import { parseGame, serializeGame } from './storage.js';
 import { TitleScene } from './title-scene.js';
 import { initControls } from './controls.js';
-import { createChronicle, enterStep, leaveApp, returnApp, noteDeath, unnoteDeath, noteEvent, finish, summarize, formatDuration } from './chronicle.js';
+import { createChronicle, enterStep, leaveApp, returnApp, recordChanges, deathPhase, finish, summarize, formatDuration } from './chronicle.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
@@ -664,21 +664,7 @@ function chronicled(prev, g) {
   if (!g) return g;
   const now = Date.now();
   let c = g.chronicle ?? createChronicle();
-  const phase = g.ended ? 'day' : currentStep(g).phase;
-  const was = new Set(prev?.dead ?? []);
-  const is = new Set(g.dead);
-  for (const id of is) if (!was.has(id)) c = noteDeath(c, { round: g.round, phase, roleId: id }, now);
-  for (const id of was) if (!is.has(id)) c = unnoteDeath(c, id);
-  const before = new Map((prev?.players ?? []).map((p) => [p.id, p.dead]));
-  for (const p of g.players ?? []) {
-    const old = before.get(p.id) ?? false;
-    if (p.dead && !old) c = noteDeath(c, { round: g.round, phase, roleId: `p:${p.id}` }, now);
-    else if (!p.dead && old) c = unnoteDeath(c, `p:${p.id}`);
-  }
-  for (const [r, e] of Object.entries(g.events ?? {})) {
-    const old = prev?.events?.[r];
-    if ((e.kind || e.title) && (!old || old.kind !== e.kind || old.title !== e.title)) c = noteEvent(c, { round: Number(r), kind: e.kind, title: e.title }, now);
-  }
+  c = recordChanges(c, prev, g, { round: g.round, phase: g.ended ? 'day' : deathPhase(currentStep(g)) }, now);
   if (g.ended) c = finish(c, now);
   else { const s = currentStep(g); c = enterStep(c, { round: g.round, phase: s.phase, stepId: s.id, label: s.label }, now); }
   return c === g.chronicle ? g : { ...g, chronicle: c };
@@ -703,9 +689,15 @@ const focusMain = () => (game.ended ? $('btn-unend') : $('btn-next')).focus({ pr
 // --- Chronik ---------------------------------------------------------------
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 function chronName(id) {
-  if (id.startsWith('p:')) return (game.players ?? []).find((p) => `p:${p.id}` === id)?.name ?? 'Spieler';
-  return rolesForMode(game.mode).find((r) => r.id === id)?.name ?? id;
+  const roleName = (r) => rolesForMode(game.mode).find((x) => x.id === r)?.name;
+  if (!id.startsWith('p:')) return roleName(id) ?? id;
+  const p = (game.players ?? []).find((q) => `p:${q.id}` === id);
+  if (!p) return 'Spieler';
+  const role = p.role && p.role !== 'dorf' ? roleName(p.role) : null;
+  return role ? `${p.name} (${role})` : p.name;
 }
+// „Werwölfe stirbt“ wäre falsch: die Gruppe bekommt einen eigenen Satz
+const deathText = (id) => (id === 'werwolf' ? 'Die Werwölfe sind alle tot' : `${chronName(id)} stirbt`);
 const when = (round, phase) => `${phase === 'day' ? 'Tag' : 'Nacht'} ${round}`;
 // Zeichnet die Chronik in box; false, wenn noch nichts erfasst ist
 function renderChronicle(box) {
@@ -735,7 +727,7 @@ function renderChronicle(box) {
   nodes.push(legend);
   if (s.longestDiscussion) nodes.push(el('p', 'chron-line', `Längste Diskussion: Tag ${s.longestDiscussion.round} · ${formatDuration(s.longestDiscussion.ms)}`));
   const items = [
-    ...s.deaths.map((x) => ({ round: x.round, at: x.at, text: `${when(x.round, x.phase)}: ${chronName(x.roleId)} stirbt` })),
+    ...s.deaths.map((x) => ({ round: x.round, at: x.at, text: `${when(x.round, x.phase)}: ${deathText(x.roleId)}` })),
     ...s.events.map((x) => ({ round: x.round, at: x.at, text: `Tag ${x.round}: Ereignis ${x.title || 'gezogen'}` })),
   ].sort((a, b) => a.at - b.at);
   if (items.length) {
