@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseGame, serializeGame, MAX_LOG, SCHEMA } from '../js/storage.js';
-import { createGame } from '../js/game.js';
+import { createGame, setDead } from '../js/game.js';
 import { setPlayers, setRole, usePotion } from '../js/players.js';
 
 const base = () => setPlayers(createGame('neumond', ['werwolf', 'seherin', 'hexe']), ['Anna', 'Ben']);
@@ -63,4 +63,12 @@ test('Chronik wird gespeichert und geprüft gelesen', async () => {
   assert.equal(back.chronicle.entries.length, 1);
   const junk = parseGame(serializeGame({ ...g, chronicle: 'kaputt' }));
   assert.deepEqual(junk.chronicle.entries, []);
+});
+
+test('Todesrunde übersteht Speichern und Laden, alte Spielstände bekommen 0', () => {
+  const g = setDead(base(), 'seherin', true);
+  assert.deepEqual(parseGame(serializeGame(g)).deadAt, { seherin: 1 });
+  const old = { mode: 'standard', roles: ['werwolf', 'seherin'], dead: ['seherin'], round: 3, index: 0, ended: null };
+  assert.deepEqual(parseGame(JSON.stringify(old)).deadAt, { seherin: 0 });
+  assert.deepEqual(parseGame(JSON.stringify({ ...old, deadAt: { seherin: 'x', hexe: 2 } })).deadAt, { seherin: 0 });
 });

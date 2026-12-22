@@ -110,14 +110,14 @@ const { chromium } = require('playwright');
   await page.click('#btn-close-x');
   // Sonderfälle: ein Schritt mit Knöpfen je Fall
   while ((await text('#step-label')) !== 'Was ist heute passiert?') await page.click('#btn-next');
-  if ((await page.locator('#cases button').count()) !== 4) throw new Error('Sonderfall-Knöpfe fehlen');
+  if ((await page.locator('#cases button:visible').count()) !== 4) throw new Error('Sonderfall-Knöpfe fehlen');
   await page.click('#cases button >> nth=0');
   if ((await page.getAttribute('#cases button >> nth=0', 'aria-pressed')) !== 'true') throw new Error('Gespielter Fall nicht markiert');
   expect(await text('#up-next'), 'Als Nächstes: Nacht 2', 'Vorschau nach den Sonderfällen');
 
   // Tag 2 (Neumond): Jäger am Morgen, Ereigniskarte sperrt Weiter bis zur Bestätigung, übersteht Neuladen
   while ((await text('#step-label')) !== 'Opfer verkünden') await page.click('#btn-next');
-  if ((await page.locator('#cases button:has-text("Jäger schießt")').count()) !== 1) throw new Error('Jäger fehlt am Morgen');
+  if ((await page.locator('#cases button:visible:has-text("Jäger schießt")').count()) !== 1) throw new Error('Jäger fehlt am Morgen');
   await page.click('#btn-next');
   expect(await text('#step-label'), 'Ereignis ziehen', 'Ereignis an Tag 2');
   if (!(await page.isDisabled('#btn-next'))) throw new Error('Weiter beim Ereignis nicht gesperrt');
