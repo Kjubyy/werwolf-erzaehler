@@ -8,7 +8,7 @@ export const NIGHT = [
   { id: 'dieb', label: 'Dieb', art: 'dieb', cue: 'Der Dieb darf seine Karte gegen eine der zwei übrigen tauschen. Sind beide Werwölfe, muss er tauschen.', when: (c) => c.round === 1 && c.has('dieb') },
   { id: 'amor', label: 'Amor', art: 'amor', cue: 'Amor zeigt auf zwei Spieler, die sich verlieben. Er darf sich selbst wählen.', when: (c) => c.round === 1 && c.has('amor') },
   { id: 'liebende', label: 'Liebende', art: 'liebende', cue: 'Die Verliebten erkennen sich und schließen die Augen wieder.', when: (c) => c.round === 1 && c.has('amor') },
-  { id: 'heiler', label: 'Heiler', art: 'heiler', cue: 'Der Heiler zeigt, wen er heute Nacht schützt. Sich selbst ist erlaubt, nicht zweimal hintereinander dieselbe Person.', when: (c) => c.alive('heiler') },
+  { id: 'heiler', label: 'Heiler', art: 'heiler', cue: (c) => `Der Heiler zeigt, wen er heute Nacht schützt. Sich selbst ist erlaubt, nicht zweimal hintereinander dieselbe Person.${c.has('maedchen') ? ' Das Mädchen schützt er nicht.' : ''}`, when: (c) => c.alive('heiler') },
   { id: 'seherin', label: 'Seherin', art: 'seherin', cue: 'Die Seherin zeigt auf einen Spieler und sieht seine Karte.', when: (c) => c.alive('seherin') },
   { id: 'werwolf', label: 'Werwölfe', art: 'werwolf', cue: (c) => `Die Werwölfe einigen sich leise auf ein Opfer.${c.has('maedchen') ? ' Das Mädchen darf blinzeln.' : ''}`, when: () => true },
   { id: 'hexe', label: 'Hexe', art: 'hexe', cue: 'Zeig der Hexe das Opfer. Sie darf heilen und/oder vergiften: je ein Trank pro Spiel, beide auch in derselben Nacht.', when: (c) => c.alive('hexe') },
@@ -20,7 +20,7 @@ export const NIGHT = [
 export const CASES = [
   { id: 'jaeger', label: 'Jäger schießt', art: 'jaeger', hint: 'falls das Dorf den Jäger verurteilt hat. Er schießt sofort' },
   { id: 'suendenbock', label: 'Sündenbock', art: 'suendenbock', hint: 'bei Stimmengleichstand. Er bestimmt, wer morgen abstimmen darf' },
-  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', art: 'dorfdepp', hint: 'falls das Dorf ihn verurteilt hat. Begnadigt, ohne Stimme, keine neue Abstimmung' },
+  { id: 'dorfdepp', label: 'Dorfdepp aufgedeckt', art: 'dorfdepp', hint: 'falls das Dorf ihn verurteilt hat. Begnadigt, ohne Stimme, keine neue Abstimmung. War er Bürgermeister, ist er es nicht mehr' },
   { id: 'alter', label: 'Der Alte stirbt', art: 'alter', hint: 'falls Dorf, Hexe oder Jäger ihn getötet haben. Alle verlieren ihre Fähigkeiten' },
 ];
 
@@ -50,10 +50,18 @@ export const DAY = [
   {
     id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', when: () => true,
     // Basisspiel S. 17, Neumond S. 26: Gleichstand
-    cue: (c) => `Das Dorf diskutiert und stimmt ab, wer stirbt. Gleichstand: ${
-      c.living('suendenbock') ? 'Der Sündenbock stirbt.'
-        : c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
-          : 'Neu abstimmen. Wieder Gleichstand: Niemand stirbt.'}`,
+    cue: (c) => [
+      `Das Dorf diskutiert und stimmt ab, wer stirbt. Gleichstand: ${
+        c.living('suendenbock') ? 'Der Sündenbock stirbt.'
+          : c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
+            : 'Neu abstimmen. Wieder Gleichstand: Niemand stirbt.'}`,
+      // Neumond S. 26: Vorrecht des Sündenbocks am Tag nach seinem Tod
+      c.round >= 2 && c.diedIn('suendenbock') === c.round - 1
+        ? 'Starb der Sündenbock gestern bei Gleichstand, stimmen heute nur die von ihm Bestimmten ab. Wurde der einzige Bestimmte gefressen, entfällt die Abstimmung.' : '',
+      // Basisspiel S. 6, 8: auch bei der Abstimmung
+      c.has('amor') ? 'Stirbt ein Verliebter, stirbt der andere mit.' : '',
+      c.has('hauptmann') ? 'Stirbt der Bürgermeister, ernennt er einen Nachfolger.' : '',
+    ].filter(Boolean).join(' '),
   },
   {
     id: 'sonderfaelle', label: 'Was ist heute passiert?', art: 'glocke', optional: true,
@@ -147,7 +155,9 @@ function pick(defs, phase, c) {
       cue: (typeof cue === 'function' ? cue(c) : cue) ?? '',
       sound: optional ? null : soundFor(id),
       bed: BEDS[id] ?? null,
-      dead: phase === 'night' && c.isDead(id), // nur mit Hausregel sichtbar: Rolle wird zum Schein aufgerufen
+      // nur mit Hausregel sichtbar: Rolle wird zum Schein aufgerufen. Werwölfe nie (die Gruppe wacht immer auf),
+      // Verzauberte, sobald der Flötenspieler tot ist.
+      dead: phase === 'night' && id !== 'werwolf' && (c.isDead(id) || (id === 'verzauberte' && c.isDead('floetenspieler'))),
       // Fall-Knöpfe: im Sonderfall-Schritt alle lebenden Fälle, sonst die am Schritt genannten
       cases: optional
         ? CASES.filter((x) => c.needsCase(x.id)).map((x) => caseItem(x))
