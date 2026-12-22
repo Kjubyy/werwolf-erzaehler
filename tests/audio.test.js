@@ -868,3 +868,18 @@ test('Gespeicherte Lautstärke: der alte Standard 0,8 wird einmalig angehoben', 
   assert.equal(storedVolume({}), 0.9);
   assert.equal(storedVolume({ volume: 7, curve: 2 }), 0.9);
 });
+
+test('Ein Ereignis, das beim Wechsel in den Hintergrund noch lädt, spielt dort nicht mehr', async () => {
+  const fake = installFakeAudio({ 'ev-eule-1': { duration: 3 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('ev-eule-1');
+  b.events = ['ev-eule-1'];
+  const pending = b.playEvent();
+  await settle();
+  b.background(true);
+  release();
+  await pending;
+  assert.equal(fake.ctxs[0].started.filter((s) => s.name === 'ev-eule-1').length, 0);
+  b.background(false);
+});

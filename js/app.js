@@ -1000,8 +1000,16 @@ reducedMotion.addEventListener?.('change', (e) => { fx.reduced = e.matches; if (
 document.querySelectorAll('[data-preview]').forEach((b) =>
   b.addEventListener('click', async () => {
     try { await audio.unlock(); } catch { return; }
-    audio.preview(b.dataset.preview, previewSound(b.dataset.preview));
+    const ok = await audio.preview(b.dataset.preview, previewSound(b.dataset.preview));
+    if (!ok && audio.fx) explainBusyPreview(b);
   }));
+// Während ein Rollen-Sound läuft, startet keine Probe: kurz sagen, warum (statt eines scheinbar toten Knopfs)
+let busyNote = null;
+function explainBusyPreview(button) {
+  $(button.closest('#menu') ? 'mix-note' : 'test-tone-note').textContent = 'Probe geht erst, wenn der Rollen-Sound fertig ist.';
+  clearTimeout(busyNote);
+  busyNote = setTimeout(syncSilentControls, 3000); // setzt die ursprünglichen Texte wieder
+}
 
 async function startGame() {
   // sofort in der Geste entsperren (iOS), dann die erste Nacht im Leerlauf vorladen

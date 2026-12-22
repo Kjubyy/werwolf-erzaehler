@@ -27,7 +27,7 @@
 
 `smoke.cjs` läuft zuerst: Einrichtung, erste Nacht, Menü und Klang-Mischung, Spielende, Sonderfälle, Ereigniskarte, beschädigter Spielstand, Layouts von hochkant bis 1920 px. `controls.cjs` prüft die Tippflächen (mindestens 44 px) auf Titelbild, Einrichtung, Spiel und Menü, Schalter und Regler, und dass der Mond in 4 Bildschirmgrößen nichts verdeckt.
 
-Die übrigen Dateien und `journeys.cjs` nutzen `tests/e2e/lib.cjs`: leerer Speicher je Test, alle Browser-Kontexte werden nach jedem Test geschlossen. Einzeln: `node tests/e2e/<datei>.cjs http://localhost:8080/ [Namensanfang]`.
+`journeys.cjs`, `rewind.cjs`, `storage-matrix.cjs`, `second-game.cjs`, `dead-cases.cjs`, `quickstart.cjs`, `endings.cjs`, `keys.cjs`, `audio-pause.cjs` und `audio-mode.cjs` nutzen `tests/e2e/lib.cjs`: leerer Speicher je Test, alle Browser-Kontexte werden nach jedem Test geschlossen. Einzeln: `node tests/e2e/<datei>.cjs http://localhost:8080/ [Namensanfang]`. `smoke.cjs`, `controls.cjs`, `design.cjs` und `audio.cjs` bringen eigene Helfer mit.
 
 | Datei | Prüft |
 |---|---|
@@ -38,6 +38,10 @@ Die übrigen Dateien und `journeys.cjs` nutzen `tests/e2e/lib.cjs`: leerer Speic
 | `quickstart.cjs` | „Wie letztes Mal starten“: Info nach Wechsel der Spielart, doppelte Namen zählen nicht, feste Rollen zählen mit |
 | `endings.cjs` | Siegerliste passend zu den Rollen; Enter nach dem Spielende nimmt es nicht zurück; Tod nach dem Ende verschiebt nichts |
 | `keys.cjs` | Enter auf der Spiritismus-Hilfe öffnet sie, statt weiterzuschalten; Tipp auf das gesperrte Weiter im Querformat holt die Bestätigung |
+| `audio-pause.cjs` | Bleibt der Ton nach der Rückkehr aus dem Hintergrund angehalten, erscheint der Hinweis; sonst nicht |
+| `audio-mode.cjs` | Ohne-Ton-Modus und „Eigene Musik weiterlaufen lassen“ (Sitzung, Speicherung, gesperrte Knöpfe), Standardlautstärke, Hinweis bei der Probe während eines Rollen-Sounds, Taste T in der Hilfe |
+| `audio.cjs` | Messung über das Klang-Protokoll (`?audiolog`): Einblenden ab 0, höchstens zwei Quellen je Schleife, „Nochmal“ spielt dieselbe Datei, Pause im Hintergrund ohne Ereignisse, Probe gibt die Ereignisse wieder frei |
+| `design.cjs` | Darstellung der Oberfläche (Bühne, Effekte, Farben) in mehreren Bildschirmgrößen |
 
 ### Speicher-Szenarien (`storage-matrix.cjs`)
 

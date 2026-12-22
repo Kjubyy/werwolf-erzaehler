@@ -107,6 +107,20 @@ run({
     return { errors, info: 'gesperrt mit Hinweis, auch nach Neuaufbau' };
   },
 
+  async H_probe_waehrend_rollen_sound(browser) {
+    const { page: p, errors } = await open(browser);
+    await p.click('#btn-quick');
+    await p.waitForFunction(() => document.body.classList.contains('playing'));
+    await p.click('#btn-menu');
+    await p.click('#menu summary:has-text("Klang-Mischung")');
+    await p.click('#menu [data-preview="atmo"]');
+    const note = () => p.textContent('#mix-note');
+    await p.waitForFunction(() => document.getElementById('mix-note').textContent === 'Probe geht erst, wenn der Rollen-Sound fertig ist.', null, { timeout: 2000 })
+      .catch(async () => { throw new Error(`kein Hinweis: ${await note()}`); });
+    await p.waitForFunction(() => document.getElementById('mix-note').textContent.startsWith('Jede Ebene'), null, { timeout: 6000 });
+    return { errors, info: 'kurzer Hinweis, danach wieder der alte Text' };
+  },
+
   async F_hilfe_nennt_taste_t(browser) {
     const { page: p, errors } = await open(browser);
     const help = await p.$$eval('#help li', (ls) => ls.map((l) => l.textContent).find((t) => t.includes('Klicker')));

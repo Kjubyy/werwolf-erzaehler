@@ -46,20 +46,25 @@ const checks = {
     const { page: p, errors } = await open(b);
     const g = await p.evaluate(() => window.__audio.atmoSlot.node.gain.gain.value);
     ok(g <= 0.2, `Atmo startet mit Gain ${g} statt nahe 0`);
-    return { errors, info: `Startpegel ${g.toFixed(3)}` };
+    await p.waitForTimeout(4200); // die Überblendung in die Nacht dauert 3,5 s
+    const later = await p.evaluate(() => window.__audio.atmoSlot.node.gain.gain.value);
+    ok(later > 0.2, `Atmo blendet nicht ein: Gain ${later} nach 4 s`);
+    return { errors, info: `Startpegel ${g.toFixed(3)}, nach 4 s ${later.toFixed(3)}` };
   },
   async stimmen(b) {
     const { page: p, errors } = await open(b);
     await goTo(p, 'Morgen');
-    const before = (await log(p)).filter((e) => e.kind === 'loop').length;
+    const count = async (kind) => (await log(p)).filter((e) => e.kind === kind).length;
+    const before = await count('loop');
+    const revivedBefore = await count('revive');
     for (let i = 0; i < 8; i++) {
       await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(120);
       await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120);
     }
     await p.waitForTimeout(1500);
-    const added = (await log(p)).filter((e) => e.kind === 'loop').length - before;
+    const added = (await count('loop')) - before;
     ok(added <= 3, `${added} neue Schleifen-Quellen beim Hin und Her`);
-    const revived = (await log(p)).filter((e) => e.kind === 'revive').length;
+    const revived = (await count('revive')) - revivedBefore;
     ok(revived >= 8, `nur ${revived} Wiederbelebungen: wurde überhaupt überblendet?`);
     return { errors, info: `${added} neue Quellen bei 16 Wechseln` };
   },
@@ -80,11 +85,24 @@ const checks = {
       Object.defineProperty(document, 'visibilityState', { value: hidden ? 'hidden' : 'visible', configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
     }, h);
+    const events = async () => (await log(p)).filter((e) => e.kind === 'ev').length;
+    // Positivkontrolle: im Vordergrund kommen mit kurzem Abstand wirklich Ereignisse, sonst wäre die Prüfung unten leer
+    await p.waitForFunction(() => window.__audio.fx === null, null, { timeout: 15000 });
+    await p.evaluate(() => {
+      const a = window.__audio;
+      a.eventGap = [0.2, 0.3];
+      a.fxEnd = -Infinity; // sonst 4 s Ruhe nach dem Rollen-Sound
+      clearTimeout(a.eventTimer);
+      a.scheduleEvent();
+    });
+    await p.waitForFunction(() => window.__audio.log.some((e) => e.kind === 'ev'), null, { timeout: 5000 });
     await hide(true);
-    const n0 = (await log(p)).filter((e) => e.kind === 'ev').length;
+    const n0 = await events();
+    ok(await p.evaluate(() => window.__audio.eventTimer === null), 'Ereignis-Zeitgeber läuft im Hintergrund weiter');
+    await p.evaluate(() => window.__audio.playEvent()); // auch ein direkter Aufruf bleibt stumm (Kontext läuft noch)
     await p.waitForTimeout(2600);
     ok((await p.evaluate(() => window.__audio.ctx.state)) === 'suspended', 'Ton läuft im Hintergrund weiter');
-    ok((await log(p)).filter((e) => e.kind === 'ev').length === n0, 'Ereignis im Hintergrund gespielt');
+    ok((await events()) === n0, 'Ereignis im Hintergrund gespielt');
     await hide(false);
     await p.waitForFunction(() => window.__audio.ctx.state === 'running', null, { timeout: 3000 });
     return { errors, info: 'pausiert nach der Gnadenfrist, läuft danach wieder' };
