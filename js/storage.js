@@ -70,6 +70,7 @@ export function parseGame(text) {
     mode: g.mode,
     roles,
     dead: strings(g.dead).filter((id) => roles.includes(id)),
+    deadAt: {},
     round: g.round,
     index: g.index,
     ended: g.ended,
@@ -77,6 +78,11 @@ export function parseGame(text) {
     callDead: g.callDead === true,
     events: cleanEvents(g.events),
   };
+  // Todesrunde je toter Rolle; fehlt sie (ältere Spielstände), gilt der Tod als früher (0)
+  for (const id of out.dead) {
+    const r = isObj(g.deadAt) ? g.deadAt[id] : undefined;
+    out.deadAt[id] = Number.isInteger(r) && r >= 0 ? r : 0;
+  }
   const roleIds = new Set(assignableRoles(out).map((r) => r.id));
   out.players = cleanPlayers(g.players, roleIds);
   const ids = new Set(out.players.map((p) => p.id));

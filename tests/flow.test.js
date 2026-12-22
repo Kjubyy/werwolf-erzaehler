@@ -124,7 +124,24 @@ test('Regeln Basisspiel: Hinweise und Jäger am Morgen', () => {
   assert.deepEqual(get(ohne, 'opfer').cases, []);
   assert.match(get(ohne, 'abstimmung').cue, /Neu abstimmen/);
   assert.match(get(r('neumond', all('neumond')), 'abstimmung').cue, /Sündenbock stirbt/); // Neumond S. 26
-  assert.deepEqual(get(r('standard', all('standard'), ['jaeger']), 'opfer').cases, [], 'toter Jäger schießt nicht');
+});
+
+// Fall-Knöpfe hängen an der Todesrunde: früher gestorben → weg, heute gestorben → bleibt (LOGIK-01)
+test('Jäger: früher gestorben kein Knopf, heute gestorben Knopf bleibt (T4)', () => {
+  const opfer = (deadAt, round = 2) => buildRound({ mode: 'standard', roles: all('standard'), round, dead: ['jaeger'], deadAt }).find((s) => s.id === 'opfer');
+  assert.deepEqual(opfer({ jaeger: 1 }).cases, [], 'Jäger aus Runde 1 schießt in Runde 2 nicht');
+  assert.deepEqual(opfer({}).cases, [], 'ohne Todesrunde (alter Spielstand) gilt der Tod als früher');
+  assert.deepEqual(opfer({ jaeger: 2 }).cases.map((c) => c.id), ['jaeger'], 'heute gestorben: Knopf bleibt');
+  const day = buildRound({ mode: 'standard', roles: all('standard'), round: 2, dead: ['jaeger'], deadAt: { jaeger: 1 } }).map((s) => s.id);
+  assert.ok(!day.includes('sonderfaelle'), 'kein Sonderfall-Schritt ohne lebende oder heute gestorbene Fall-Rolle');
+});
+
+test('Neumond: Der Alte als Fall beim Opfer-Schritt (T9)', () => {
+  const opfer = (dead, deadAt) => buildRound({ mode: 'neumond', roles: all('neumond'), round: 2, dead, deadAt }).find((s) => s.id === 'opfer');
+  assert.deepEqual(opfer([], {}).cases.map((c) => c.id), ['jaeger', 'alter']);
+  assert.match(opfer([], {}).cases[1].hint, /Hexe oder Jäger/);
+  assert.deepEqual(opfer(['alter'], { alter: 2 }).cases.map((c) => c.id), ['jaeger', 'alter']);
+  assert.deepEqual(opfer(['alter'], { alter: 1 }).cases.map((c) => c.id), ['jaeger']);
 });
 
 test('Hausregel: tote Rollen werden weiter aufgerufen und markiert', () => {

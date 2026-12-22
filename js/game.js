@@ -5,7 +5,7 @@ import { buildRound } from './flow.js';
 // events: je Runde die Bestätigung der Ereigniskarte { kind, title, active }.
 // callDead: Hausregel „Tote Rollen trotzdem aufrufen“ (Karten bleiben verdeckt).
 export function createGame(mode, roles, { eventEvery = 1, callDead = false } = {}) {
-  return { mode, roles: [...roles], dead: [], round: 1, index: 0, ended: null, eventEvery, callDead, events: {} };
+  return { mode, roles: [...roles], dead: [], deadAt: {}, round: 1, index: 0, ended: null, eventEvery, callDead, events: {} };
 }
 
 export const EVENT_KINDS = ['sofort', 'begrenzt', 'dauerhaft'];
@@ -53,9 +53,14 @@ function keepStep(g, updated) {
   return { ...updated, round: g.round + 1, index: 0 };
 }
 
+// deadAt: in welcher Runde eine Rolle starb. Fall-Knöpfe (Jäger, Alter, Sündenbock, Dorfdepp) bleiben
+// bis zum Ende dieser Runde, auch wenn der Tod schon markiert ist.
 export function setDead(g, roleId, isDead) {
   const dead = isDead ? [...new Set([...g.dead, roleId])] : g.dead.filter((id) => id !== roleId);
-  return keepStep(g, { ...g, dead });
+  const deadAt = { ...(g.deadAt ?? {}) };
+  if (isDead) deadAt[roleId] ??= g.round;
+  else delete deadAt[roleId];
+  return keepStep(g, { ...g, dead, deadAt });
 }
 
 export function setCallDead(g, on) {
