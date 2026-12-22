@@ -40,6 +40,16 @@ function cleanTrack(t, ids) {
   };
 }
 
+// Todesrunde je toter Rolle; fehlt sie (ältere Spielstände), gilt der Tod als früher (0)
+function cleanDeadAt(deadAt, dead) {
+  const out = {};
+  for (const id of dead) {
+    const r = isObj(deadAt) ? deadAt[id] : undefined;
+    out[id] = Number.isInteger(r) && r >= 0 ? r : 0;
+  }
+  return out;
+}
+
 function cleanEvents(ev) {
   const out = {};
   if (!isObj(ev)) return out;
@@ -80,11 +90,7 @@ export function parseGame(text) {
     callDead: g.callDead === true,
     events: cleanEvents(g.events),
   };
-  // Todesrunde je toter Rolle; fehlt sie (ältere Spielstände), gilt der Tod als früher (0)
-  for (const id of out.dead) {
-    const r = isObj(g.deadAt) ? g.deadAt[id] : undefined;
-    out.deadAt[id] = Number.isInteger(r) && r >= 0 ? r : 0;
-  }
+  out.deadAt = cleanDeadAt(g.deadAt, out.dead);
   const roleIds = new Set(assignableRoles(out).map((r) => r.id));
   out.players = cleanPlayers(g.players, roleIds);
   const ids = new Set(out.players.map((p) => p.id));
@@ -93,12 +99,13 @@ export function parseGame(text) {
     .map((e) => {
       const players = cleanPlayers(e.before.players, roleIds);
       const pid = new Set(players.map((p) => p.id));
+      const dead = strings(e.before.dead);
       return {
         n: Number.isInteger(e.n) ? e.n : 0,
         round: round(e.round) ?? 1,
         phase: typeof e.phase === 'string' ? e.phase : '',
         text: e.text,
-        before: { players, track: cleanTrack(e.before.track, pid), dead: strings(e.before.dead) },
+        before: { players, track: cleanTrack(e.before.track, pid), dead, deadAt: cleanDeadAt(e.before.deadAt, dead) },
         ...(isObj(e.after) && Array.isArray(e.after.dead) ? { after: { dead: strings(e.after.dead) } } : {}),
       };
     }).slice(-MAX_LOG);
