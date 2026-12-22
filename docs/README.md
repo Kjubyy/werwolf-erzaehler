@@ -18,7 +18,8 @@ Design-System: [`../DESIGN.md`](../DESIGN.md) · Produkt: [`../PRODUCT.md`](../P
 | Datei | Stand |
 |---|---|
 | [superpowers/plans/2026-12-21-umsetzungsplan-nach-audit.md](superpowers/plans/2026-12-21-umsetzungsplan-nach-audit.md) | aktiv |
-| [superpowers/specs/2026-12-20-sound-design-design.md](superpowers/specs/2026-12-20-sound-design-design.md) | teilweise überholt, wird in Phase 7 als Delta neu gefasst |
+| [superpowers/specs/2026-12-20-sound-design-design.md](superpowers/specs/2026-12-20-sound-design-design.md) | teilweise überholt, Änderungen im Delta vom 22.12. |
+| [superpowers/specs/2026-12-22-sound-design-delta.md](superpowers/specs/2026-12-22-sound-design-delta.md) | Delta zum Sound-Design, aktiv |
 
 ## Archiv (abgeschlossen)
 
