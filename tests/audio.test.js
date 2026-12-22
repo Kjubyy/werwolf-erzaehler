@@ -49,3 +49,10 @@ test('Natur-Schichten: Nacht mit Grillen und Bäumen, Eulen am häufigsten', asy
   assert.ok(owls / AMBIENT_EVENTS.night.length > 0.4);
   assert.ok(AMBIENT_EVENTS.night.some((e) => e.includes('unterholz')));
 });
+
+test('Mono-Schichten: Pegel um 3 dB gesenkt, weil Mono auf beide Kanäle kopiert wird', async () => {
+  const { AMBIENT_LAYERS } = await import('../js/flow.js');
+  const levels = (p) => Object.fromEntries(AMBIENT_LAYERS[p].layers.map((l) => [l.name, l.level]));
+  assert.deepEqual(levels('night'), { 'atmo-grillen': 0.99, 'atmo-baeume': 0.71 });
+  assert.deepEqual(levels('day'), { 'atmo-baeume': 0.32, 'atmo-bach': 0.64 });
+});
