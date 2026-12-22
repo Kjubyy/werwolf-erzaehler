@@ -93,17 +93,18 @@ function loadSetup() {
       dashboard: typeof s.dashboard === 'boolean' ? s.dashboard : Array.isArray(s.names) && s.names.length > 0,
       names: Array.isArray(s.names) ? s.names.filter((n) => typeof n === 'string').slice(0, 40) : [],
       silent: s.silent === true,
+      ownMusic: s.ownMusic === true,
       levels: Object.fromEntries(LEVELS.map((k) => {
         const v = s.levels?.[k] ?? (k === 'atmo' ? s.atmo : undefined);
         return [k, typeof v === 'number' && v >= 0 && v <= 1 ? v : DEFAULT_LEVELS[k]];
       })),
     };
-  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: defaultFx(), dashboard: false, names: [], levels: { ...DEFAULT_LEVELS }, silent: false }; }
+  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: defaultFx(), dashboard: false, names: [], levels: { ...DEFAULT_LEVELS }, silent: false, ownMusic: false }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, silent: audio.silent, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, callDead, started, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, silent: audio.silent, ownMusic: audio.ownMusic, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, callDead, started, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -456,7 +457,7 @@ audio.onPlaying = (on) => document.body.classList.toggle('playing', on);
 // Anruf oder Unterbrechung: sichtbar machen, dass der Ton pausiert. Jede Berührung setzt ihn fort (pointerdown → resume).
 let pausedHint = false;
 audio.onState = (state) => {
-  if (!game || !playActive() || audio.hidden) return;
+  if (!game || !playActive() || audio.hidden || audio.silent) return; // ohne Ton ist die Pause gewollt
   const paused = state !== 'running';
   if (paused) {
     $('step-muted').hidden = false;
@@ -909,6 +910,7 @@ function setSilent(on) {
   saveSetup();
 }
 $('silent-setup').addEventListener('change', (e) => setSilent(e.target.checked));
+$('ownmusic-setup').addEventListener('change', (e) => { audio.setOwnMusic(e.target.checked); saveSetup(); });
 $('btn-mute').addEventListener('click', () => { audio.resume(); setSilent(!audio.silent); });
 
 // --- Ereignisse ----------------------------------------------------------
@@ -1099,6 +1101,8 @@ const dash = initDashboard({
 });
 const setup = loadSetup();
 fx.quality = setup.fx; // vor dem ersten saveSetup(), sonst wird die gespeicherte Wahl mit „voll“ überschrieben
+audio.setOwnMusic(setup.ownMusic); // wie die Effekt-Wahl: vor dem ersten saveSetup()
+$('ownmusic-setup').checked = setup.ownMusic;
 dash.setNames(setup.names);
 dash.setEnabled(setup.dashboard);
 // Namen auch beim Tippen speichern (entprellt): ein verworfener Tab verliert sie sonst

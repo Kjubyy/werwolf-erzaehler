@@ -240,6 +240,7 @@ export class SoundBoard {
     this.previewGen = 0; // jede neue Probe und jeder Rollen-Sound macht ältere, noch ladende Proben ungültig
     this.onPlaying = null; // Rückmeldung: Effekt läuft (true) / ist zu Ende (false)
     this.silent = false; // „Ohne Ton spielen“: nichts laden, nichts abspielen
+    this.ownMusic = false; // „Eigene Musik weiterlaufen lassen“: andere Apps nicht pausieren
     this.hidden = false;
     this.asleep = false;
     this.grace = BACKGROUND_GRACE;
@@ -262,11 +263,7 @@ export class SoundBoard {
 
   // Muss aus einer Nutzergeste (Tippen) heraus aufgerufen werden, sonst blockiert der Browser den Ton.
   async unlock() {
-    // iOS: In der Kategorie „playback“ spielt Web Audio auch bei eingeschaltetem Stummschalter (Safari 17+).
-    const session = globalThis.navigator?.audioSession;
-    if (session && session.type !== 'playback') {
-      try { session.type = 'playback'; } catch { /* nicht änderbar */ }
-    }
+    this.applySession();
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC();
@@ -292,12 +289,29 @@ export class SoundBoard {
       silent.connect(this.ctx.destination);
       silent.start(0);
     }
+    if (this.silent) { await this.ctx.suspend(); return; } // ohne Ton: fremde Musik nicht stören
     await this.ctx.resume();
+  }
+
+  // Kategorie der iOS-Audio-Sitzung (Safari 16.4+):
+  // „playback“: Web Audio klingt auch bei Stummschalter, Musik anderer Apps pausiert.
+  // „ambient“: eigene Musik läuft weiter, dafür ist die App bei Stummschalter stumm.
+  // „auto“: ohne Ton beansprucht die App nichts.
+  applySession() {
+    const type = this.silent ? 'auto' : this.ownMusic ? 'ambient' : 'playback';
+    const session = globalThis.navigator?.audioSession;
+    if (!session || session.type === type) return;
+    try { session.type = type; } catch { /* nicht änderbar */ }
+  }
+
+  setOwnMusic(on) {
+    this.ownMusic = on;
+    this.applySession();
   }
 
   // iOS/Safari setzen den Kontext bei Unterbrechungen auf 'suspended'/'interrupted'; hier wieder anstoßen.
   resume() {
-    if (this.ctx && this.ctx.state !== 'running') return this.ctx.resume().catch(() => {});
+    if (this.ctx && !this.silent && this.ctx.state !== 'running') return this.ctx.resume().catch(() => {});
     return Promise.resolve();
   }
 
@@ -317,17 +331,25 @@ export class SoundBoard {
     this.ramp(this.bus[kind], gainFor(v));
   }
 
-  // Ohne-Ton-Modus: Ausgabe aus, laufende Schleifen stoppen, nichts mehr laden. Aus: Schleifen der Szene wieder laden.
+  // Ohne-Ton-Modus: Ausgabe aus, laufende Schleifen stoppen, nichts mehr laden, Kontext anhalten.
+  // Aus: Kontext fortsetzen (aus einer Nutzergeste heraus) und die Schleifen der Szene wieder laden.
   setSilent(on) {
     this.silent = on;
+    this.applySession();
     this.ramp(this.master, this.masterGain());
+    clearTimeout(this.muteTimer);
     if (!this.ctx) return;
     if (on) {
       this.stopFx();
       this.stopPreview();
-      for (const s of this.slots()) s.fadeOut();
+      for (const s of this.slots()) {
+        s.fadeOut();
+        if (s.fading) s.kill(s.fading, 0.2); // kurz: gleich wird angehalten
+      }
+      this.muteTimer = setTimeout(() => { if (this.silent) this.ctx.suspend().catch(() => {}); }, 300); // erst ausblenden
       return;
     }
+    this.ctx.resume().catch(() => {});
     for (const s of this.slots()) {
       const name = s.name;
       if (!name || s.node) continue;
@@ -368,7 +390,7 @@ export class SoundBoard {
     }
     if (this.asleep) {
       this.asleep = false;
-      this.ctx.resume().catch(() => {});
+      if (!this.silent) this.ctx.resume().catch(() => {});
       this.ramp(this.master, this.masterGain(), 1);
       for (const s of this.slots()) s.startSwell();
     }

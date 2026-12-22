@@ -69,3 +69,13 @@ Ein Spielstand aus einer neueren App-Version gilt nicht als beschädigt: Er blei
 - Leistung wird im Container mit **Software-Grafik** gemessen; die Werte schwanken stark und sind schlechter als auf echten Handys mit Grafikchip. Die Reaktion auf *Weiter* bleibt in allen Stufen unter ~60 ms.
 - Effekte senken ihre Auflösung automatisch, wenn Übergänge dauerhaft unter ~25 Bildern/s laufen (nur Optik).
 - Echte Lautsprecher, Bluetooth-Verzögerung und Safari auf iPhone sind hier nicht prüfbar → einmal am eigenen Gerät testen.
+
+## Geräte-Prüfliste (iPhone)
+
+Im Container nicht prüfbar, einmal am echten Gerät testen:
+
+- [ ] Stummschalter an: Die App ist trotzdem hörbar.
+- [ ] Musik aus einer anderen App läuft: Beim ersten Tipp pausiert sie (erwartete Nebenwirkung von `playback`).
+- [ ] „Eigene Musik weiterlaufen lassen“ an: Die Musik läuft weiter; bei Stummschalter ist die App stumm.
+- [ ] „Ohne Ton spielen“ an (auch nach Neuladen): Die fremde Musik wird nie unterbrochen.
+- [ ] „Ton aus“ / „Ton an“ im Menü mitten im Spiel wirkt ohne Neuladen; nach „Ton an“ kommt die Atmosphäre wieder.
