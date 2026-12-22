@@ -300,7 +300,7 @@ test('Puffer-Cache: älteste Einmal-Sounds fliegen über dem Budget raus, laufen
   await board.load('d');
   assert.deepEqual([...board.buffers.keys()].sort(), ['a', 'c', 'd']);
   assert.equal(board.bytes, 3 * 32000);
-  assert.ok(BUFFER_BUDGET >= 32 * 1024 * 1024 && BUFFER_BUDGET <= 80 * 1024 * 1024);
+  assert.ok(BUFFER_BUDGET >= 32 * 1024 * 1024 && BUFFER_BUDGET <= 128 * 1024 * 1024); // inkl. Musik-Stems (Phase 7.25)
   assert.equal(bufferBytes(new FakeBuffer({ duration: 2, channels: 2 })), 2 * 8000 * 2 * 4);
   board.stopAtmo();
 });
@@ -882,4 +882,17 @@ test('Ein Ereignis, das beim Wechsel in den Hintergrund noch lädt, spielt dort 
   await pending;
   assert.equal(fake.ctxs[0].started.filter((s) => s.name === 'ev-eule-1').length, 0);
   b.background(false);
+});
+
+test('Ereignis bleibt weg, wenn während des Ladens eine Probe beginnt', async () => {
+  const fake = installFakeAudio({ 'ev-eule-1': { duration: 1 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  b.events = ['ev-eule-1'];
+  const release = fake.hold('ev-eule-1');
+  const playing = b.playEvent();
+  b.previewNode = { name: 'probe' };
+  release();
+  await playing;
+  assert.equal(fake.ctxs[0].started.filter((s) => s.name === 'ev-eule-1').length, 0);
 });

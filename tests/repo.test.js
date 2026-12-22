@@ -64,3 +64,8 @@ test('Alle Skripte in js/ und sw.js sind syntaktisch gültig', () => {
     assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }), relative(root, f));
   }
 });
+
+test('Hinweise zur Probe sind Statusmeldungen (Bildschirmleser)', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['mix-note', 'test-tone-note']) assert.match(html, new RegExp(`id="${id}" role="status"`));
+});
