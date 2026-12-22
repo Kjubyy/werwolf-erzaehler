@@ -151,7 +151,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Glutrot** (#e58a72): zerstörerische Aktionen, Stumm-Hinweis, Rand bei „tot“.
 - **Siegfarben** nur als Hintergrund am Spielende.
 
-**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins. Gewählt heißt deshalb überall: getönte Fläche (18 % Akzent; Spielart-Karte 12 %), 2 px Akzentrand, Text in `--text`, nie eine volle Goldfläche und kein Schein. Verbraucht (Hexentrank) ist gestrichelt, gedimmt und durchgestrichen. Tot sieht überall gleich aus: 1 px Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche (mit Hausregel streicht die Ablaufliste nichts). Der Mond ist nachts auf 78 % gedämpft.
+**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins. Gewählt heißt deshalb überall: getönte Fläche (18 % Akzent; Spielart-Karte 12 %), 2 px Akzentrand, Text in `--text`, nie eine volle Goldfläche und kein Schein. Verbraucht (Hexentrank) ist gestrichelt, gedimmt und durchgestrichen. Tot sieht überall gleich aus: 1 px Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche (mit Hausregel zeigt die Bühne keine toten Rollen). Der Mond ist nachts auf 78 % gedämpft.
 
 ## Typography
 - **Grenze Gotisch** (lokal, OFL): Schrittname (Display), App-Titel mit goldener Initiale (Headline), Kapitel und Dialog-Titel (Title), Hauptknöpfe.

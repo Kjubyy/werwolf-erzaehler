@@ -247,3 +247,34 @@ test('Verlauf im Menü: Rollen nur bei Toten', () => {
   assert.equal(publicLogText(g, 'Zoe (Seherin) lebt wieder'), 'Zoe lebt wieder');
   assert.equal(publicLogText(g, 'Bürgermeister: Anna'), 'Bürgermeister: Anna');
 });
+
+test('Verlauf im Menü: Verliebte, Verzauberte und Geschützte nur bei Toten mit Namen', () => {
+  let g = toggleLover(toggleLover(base(), 'p1'), 'p2');
+  g = toggleLover(g, 'p2');
+  g = toggleCharmed(toggleCharmed(toggleCharmed(g, 'p3'), 'p4'), 'p4');
+  g = setMayor(protect(g, 'p4'), 'p1');
+  const shown = () => history(g).map((e) => publicLogText(g, e.text));
+  const names = /Anna|Ben|Cem|Dora/;
+  assert.deepEqual(shown(), [
+    'Bürgermeister: Anna',
+    'Heiler hat jemanden geschützt',
+    'Flötenspieler: Verzauberung zurückgenommen',
+    'Flötenspieler hat jemanden verzaubert',
+    'Flötenspieler hat jemanden verzaubert',
+    'Amor: Verbindung zurückgenommen',
+    'Amor hat jemanden verbunden',
+    'Amor hat jemanden verbunden',
+  ]);
+  assert.ok(shown().slice(1).every((t) => !names.test(t)), 'kein Name in verdeckten Zeilen');
+  for (const id of ['p2', 'p3', 'p4']) g = setPlayerDead(g, id, true);
+  assert.deepEqual(shown().slice(3), [
+    'Bürgermeister: Anna',
+    'Heiler schützt Dora',
+    'Dora nicht mehr verzaubert',
+    'Dora ist verzaubert',
+    'Cem ist verzaubert',
+    'Ben nicht mehr verliebt',
+    'Ben ist verliebt',
+    'Amor hat jemanden verbunden', // Anna lebt
+  ]);
+});

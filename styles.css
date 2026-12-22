@@ -567,16 +567,16 @@ body.playing #step-card .card-front { animation: glow 1.6s ease-in-out infinite;
 }
 #step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-size: var(--text-l); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
 /* Tot sieht überall gleich aus: Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche */
-#round-list li.dead, .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
+.dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
 .players-list li.is-dead, dialog .checklist label:has(input:checked) {
   border-color: var(--danger); background: transparent; color: var(--muted); font-weight: 400;
 }
 /* bei den Chips bleibt der Rand 1 px schmal; der Innenabstand wie ungedrückt */
 .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"] { border-width: var(--border-w); padding: var(--space-1) var(--space-3); }
-#round-list li.dead, .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
+.dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
 .players-list li.is-dead .p-name, dialog .checklist label:has(input:checked) { text-decoration: line-through; }
 .chip.death[aria-pressed="true"] small { color: var(--muted); }
-#round-list li.dead svg.art, .dead-chips .chip[aria-pressed="true"] svg.art, dialog .checklist label:has(input:checked) svg.art { color: var(--muted); opacity: 0.45; }
+.dead-chips .chip[aria-pressed="true"] svg.art, dialog .checklist label:has(input:checked) svg.art { color: var(--muted); opacity: 0.45; }
 /* Hausregel: Hinweis nur für den Erzähler; auf dem großen Bildschirm (TV) sehen ihn alle, dort entfällt er */
 #step-sham { margin: 0; color: var(--muted); font-size: var(--text-s); font-style: italic; font-family: var(--book); }
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) { #step-sham { display: none; } }
