@@ -158,3 +158,28 @@ test('Lange Namen: nach dem Kürzen ohne Leerzeichen am Ende, Kollisionen nummer
   const g = setPlayers(createGame('standard', ['werwolf']), ['Maximilian Mustermann-Schulze', 'Maximilian Mustermann-Schmidt']);
   assert.equal(g.players.length, 2, 'kein Spieler fällt still weg');
 });
+
+test('Rückgängig stellt die ursprüngliche Todesrunde wieder her, auch nach Neuladen', async () => {
+  const { parseGame, serializeGame } = await import('../js/storage.js');
+  let g = setPlayerDead(setRole(base(), 'p3', 'seherin'), 'p3', true);
+  while (g.round === 1) g = next(g);
+  const revived = setPlayerDead(g, 'p3', false);
+  for (const state of [revived, parseGame(serializeGame(revived))]) {
+    const back = undo(state);
+    assert.deepEqual(back.dead, ['seherin']);
+    assert.deepEqual(back.deadAt, { seherin: 1 });
+    assert.equal(currentStep(back).id, currentStep(state).id);
+  }
+});
+
+test('Rückgängig einer Wiederbelebung: kein neuer Fall-Knopf, Schritt bleibt', () => {
+  let g = setPlayers(createGame('standard', ['werwolf', 'jaeger']), ['Anna', 'Ben']);
+  g = setPlayerDead(setRole(g, 'p1', 'jaeger'), 'p1', true);
+  while (g.round === 1) g = next(g);
+  g = setPlayerDead(g, 'p1', false);
+  while (currentStep(g).id !== 'abstimmung') g = next(g);
+  const back = undo(g);
+  assert.deepEqual(back.deadAt, { jaeger: 1 });
+  assert.equal(currentStep(back).id, 'abstimmung');
+  assert.deepEqual(currentStep(back).cases, []);
+});

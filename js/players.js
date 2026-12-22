@@ -75,7 +75,7 @@ function nameOf(g, id) {
 // Jede Änderung über act(): schreibt einen Verlaufs-Eintrag mit dem Zustand davor.
 function act(g, text, change) {
   const base = withPlayerFields(g);
-  const before = { players: base.players, track: base.track, dead: base.dead };
+  const before = { players: base.players, track: base.track, dead: base.dead, deadAt: base.deadAt };
   const changed = change(base);
   if (changed === base) return g;
   const n = (base.log.at(-1)?.n ?? 0) + 1;
@@ -208,7 +208,10 @@ export function undo(g) {
   for (const id of new Set([...after, ...last.before.dead])) {
     const was = last.before.dead.includes(id);
     if (was === after.includes(id)) continue;
-    if (was !== out.dead.includes(id)) out = setDead(out, id, was);
+    if (was === out.dead.includes(id)) continue;
+    // alte Todesrunde vorab eintragen: setDead behält sie und bestimmt den aktuellen Schritt gleich richtig
+    if (was) out = { ...out, deadAt: { ...out.deadAt, [id]: last.before.deadAt?.[id] } };
+    out = setDead(out, id, was);
   }
   return out;
 }
