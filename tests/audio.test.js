@@ -199,3 +199,19 @@ test('Fehlende Schleife wird erst nach 60 s erneut angefragt', async () => {
   await b.atmo('atmo-nacht');
   assert.equal(fake.fetched.filter((n) => n === 'atmo-nacht').length, 2);
 });
+
+test('Ein Rollen-Sound, der selbst noch lädt, macht die ladende Probe trotzdem ungültig', async () => {
+  const fake = installFakeAudio({ 'atmo-nacht': { duration: 30 }, seherin: { duration: 3 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const releaseProbe = fake.hold('atmo-nacht');
+  const releaseFx = fake.hold('seherin');
+  const probe = b.preview('atmo', 'atmo-nacht');
+  await flush();
+  const fx = b.play('seherin');
+  await flush();
+  releaseProbe(); // die Probe ist zuerst geladen: this.fx ist noch leer, nur previewGen hält sie auf
+  assert.equal(await probe, false);
+  releaseFx();
+  assert.equal(await fx, true);
+});

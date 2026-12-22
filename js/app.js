@@ -430,6 +430,7 @@ function goStart(openSetup = false) {
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   audio.stopFx();
   audio.stopAtmo();
+  audio.stopPreview(); // eine noch ladende Probe darf auf dem Startbildschirm nicht mehr starten
   releaseAwake();
   lastKey = null;
   lastChapter = null;
