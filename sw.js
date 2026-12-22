@@ -132,19 +132,18 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const nav = e.request.mode === 'navigate';
-      const cached = (await cache.match(e.request, { ignoreSearch: nav })) || (nav ? await cache.match('./index.html') : undefined);
-      const immutable = url.pathname.includes('/sounds/') || url.pathname.includes('/fonts/') || url.pathname.includes('/vendor/');
-      if (cached && immutable) return cached;
-      const fresh = fetch(e.request)
-        .then((res) => {
-          if (res.ok && !(nav && url.search)) e.waitUntil(cache.put(e.request, res.clone())); // Seiten mit ?… nicht doppelt cachen
-          return res;
-        })
-        .catch(() => cached || Response.error());
-      return cached || fresh;
-    }),
-  );
+  let update = Promise.resolve(); // Hintergrund-Aktualisierung des Caches (stale-while-revalidate)
+  const answer = caches.open(CACHE).then(async (cache) => {
+    const nav = e.request.mode === 'navigate';
+    const cached = (await cache.match(e.request, { ignoreSearch: nav })) || (nav ? await cache.match('./index.html') : undefined);
+    const immutable = url.pathname.includes('/sounds/') || url.pathname.includes('/fonts/') || url.pathname.includes('/vendor/');
+    if (cached && immutable) return cached;
+    const fresh = fetch(e.request);
+    // Seiten mit ?… nicht doppelt cachen
+    update = fresh.then((res) => (res.ok && !(nav && url.search) ? cache.put(e.request, res.clone()) : undefined)).catch(() => {});
+    return cached || fresh.catch(() => cached || Response.error());
+  });
+  e.respondWith(answer);
+  // Noch im Handler anmelden: Ein späteres waitUntil (nach der Antwort aus dem Cache) wirft InvalidStateError
+  e.waitUntil(answer.then(() => update, () => {}));
 });
