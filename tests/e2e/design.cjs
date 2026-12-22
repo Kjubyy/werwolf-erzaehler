@@ -415,12 +415,26 @@ const checks = {
   // CRIT-A-07, SLOP-GATE-20: Nochmal unten erreichbar; gesperrte Schnellaktionen erklärt
   async A07_nochmal_unten(browser) {
     const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD } } });
+    // mitschreiben, welche Sounds (nicht Schleifen, nicht der stumme Weck-Puffer) wirklich starten
+    await p.addInitScript(() => {
+      window.__played = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...a) {
+        if (!this.loop && this.buffer?.duration > 0.1) window.__played.push(this.buffer.duration);
+        return start.apply(this, a);
+      };
+    });
+    await p.reload();
     await p.click('#btn-quick');
     ok(await p.isVisible('#btn-replay'), 'kein Nochmal-Knopf unten');
     const b = await box(p, '#btn-replay');
     ok(b.y > 844 * 0.75, `Nochmal nicht in Daumenreichweite (y=${Math.round(b.y)})`);
     const before = await label(p);
+    await p.waitForFunction(() => window.__played.length === 1);
     await p.click('#btn-replay');
+    await p.waitForFunction(() => window.__played.length === 2, null, { timeout: 5000 });
+    const [first, again] = await p.evaluate(() => window.__played);
+    ok(first === again, `Nochmal spielt etwas anderes (${first} s / ${again} s)`);
     ok((await label(p)) === before, 'Nochmal wechselt den Schritt');
     await toStep(p, 'Was ist heute passiert?');
     ok(await p.isDisabled('#btn-replay'), 'Nochmal auf dem Sonderfall-Schritt nicht gesperrt');
@@ -429,6 +443,67 @@ const checks = {
     await shot(p, 'a07-menu-sonderfall');
     await context.close();
     return { errors, info: `Nochmal bei y=${Math.round(b.y)}` };
+  },
+  // Neumond ohne Ereignis-Anzeige: Kapitel nie gekürzt, ☰ im Seitenrand, Spielart ganz oder gar nicht „·…“
+  async A08b_kopfzeile_ohne_anzeige(browser) {
+    const errors = [];
+    const bad = [];
+    for (const [w, h] of [[390, 844], [375, 667], [360, 640], [320, 568]]) {
+      const { context, page: p, errors: e } = await open(browser, { viewport: { width: w, height: h }, setup: { mode: 'neumond' } });
+      await p.click('#btn-quick');
+      for (const round of [2, 3, 11, 12]) {
+        await p.evaluate((r) => {
+          const g = JSON.parse(localStorage.getItem('werwolf-game'));
+          g.round = r; g.index = 0; delete g.stepId;
+          localStorage.setItem('werwolf-game', JSON.stringify(g));
+          sessionStorage.clear();
+        }, round);
+        await p.reload();
+        await p.click('#btn-resume');
+        for (const time of ['Nacht', 'Tag']) {
+          if (time === 'Tag') await toStep(p, 'Ereignis ziehen');
+          const r = await p.evaluate(() => {
+            const phase = document.querySelector('#phase');
+            const mode = document.querySelector('#mode-badge');
+            const shown = getComputedStyle(mode).display !== 'none';
+            return {
+              title: phase.textContent, cut: phase.scrollWidth - phase.clientWidth,
+              right: document.querySelector('#btn-menu').getBoundingClientRect().right,
+              gutter: parseFloat(getComputedStyle(document.querySelector('#play')).paddingRight),
+              stub: shown && mode.clientWidth < 36, // nur „·…“
+              badge: !document.querySelector('#events-badge').hidden,
+            };
+          });
+          const where = `${w}px „${r.title}“`;
+          ok(!r.badge, `${where}: unerwartete Ereignis-Anzeige`);
+          if (r.cut > 0) bad.push(`${where} um ${r.cut} px gekürzt`);
+          if (r.right > w - r.gutter + 0.5) bad.push(`${where}: ☰ endet bei ${Math.round(r.right)}`);
+          if (r.stub) bad.push(`${where}: Spielart nur „·…“`);
+          if (round === 2) await shot(p, `a08b-${time.toLowerCase()}-${w}`);
+        }
+      }
+      errors.push(...e);
+      await context.close();
+    }
+    ok(!bad.length, bad.join('; '));
+    return { errors, info: 'Runden 2/3/11/12, Tag und Nacht, 390/375/360/320' };
+  },
+  // Chips „Tote Rollen“ bleiben auch auf 320 px in ihrem Rahmen
+  async A07b_chips_im_menue(browser) {
+    const { context, page: p, errors } = await open(browser, { viewport: { width: 320, height: 568 }, setup: { mode: 'standard', chosen: { standard: STD } } });
+    await p.click('#btn-quick');
+    await p.click('#btn-menu');
+    const over = await p.$$eval('#dead-list label', (els) => els.filter((el) => {
+      const chip = el.getBoundingClientRect();
+      const cell = el.parentElement.getBoundingClientRect();
+      // Chip bleibt in seiner Spalte, Name bleibt im Chip
+      return chip.right > cell.right + 0.5 || el.querySelector('.name').getBoundingClientRect().right > chip.right - 2;
+    }).map((el) => el.textContent.trim()));
+    await p.locator('#dead-list').scrollIntoViewIfNeeded();
+    await shot(p, 'a07b-tote-rollen-320');
+    ok(!over.length, `über den Rahmen: ${over.join(', ')}`);
+    await context.close();
+    return { errors, info: 'alle Namen im Rahmen' };
   },
 };
 

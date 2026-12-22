@@ -691,7 +691,7 @@ function render(autoplay) {
   applyLiving(livingState(game), fx); // lebendiger Hintergrund: bei jedem Rendern, kostet nichts ohne Änderung
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
-  if (locked) { $('btn-repeat').disabled = false; $('btn-skip').disabled = true; $('dead-chips').hidden = true; $('quick-note').hidden = true; }
+  if (locked) { syncRepeat(); $('btn-skip').disabled = true; $('dead-chips').hidden = true; $('quick-note').hidden = true; }
   $('mode-badge').hidden = game.mode !== 'neumond';
   renderDots();
   renderEventsBadge();
@@ -742,7 +742,7 @@ function render(autoplay) {
 
   $('btn-prev').disabled = !canPrev(game);
   // Auf dem Sonderfall-Schritt spielen die Fall-Knöpfe den Ton; „Nochmal“ und „Ohne Ton“ entfallen.
-  $('btn-repeat').disabled = $('btn-replay').disabled = step.optional;
+  syncRepeat();
   $('quick-note').hidden = !step.optional;
   // Pflicht-Schritt (Ereigniskarte): Weiter erst nach der Bestätigung
   const blocked = !canNext(game);
@@ -908,6 +908,12 @@ function openMenu() {
   updateFxStatus();
 }
 
+// „Nochmal“ (unten und im Menü): ohne Ton wirkungslos, auf dem Sonderfall-Schritt spielen die Fall-Knöpfe
+function syncRepeat() {
+  if (!game) return;
+  $('btn-repeat').disabled = $('btn-replay').disabled = audio.silent || (!game.ended && !!currentStep(game).optional);
+}
+
 function setSilent(on) {
   audio.setSilent(on);
   $('silent-setup').checked = on;
@@ -917,6 +923,7 @@ function setSilent(on) {
   document.querySelectorAll('[data-preview]').forEach((b) => { b.disabled = on; });
   $('test-tone-note').textContent = on ? '„Ohne Ton spielen“ ist an, deshalb kein Testton.' : 'Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.';
   if (on) $('step-muted').hidden = true;
+  syncRepeat();
   saveSetup();
 }
 $('silent-setup').addEventListener('change', (e) => setSilent(e.target.checked));

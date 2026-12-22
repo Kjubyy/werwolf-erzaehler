@@ -356,8 +356,11 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 var(--fo
 #phase { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-2xl); color: var(--accent); white-space: nowrap; }
 #count { font-size: var(--text-s); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Kopfzeile bricht nie um (sonst springt die Karte): die Spielart kürzt sich notfalls */
-#mode-badge { flex-shrink: 100; font-size: var(--text-s); color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mode-badge { flex: 1 1 0; font-size: var(--text-s); color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mode-badge::before { content: '· '; }
+/* schmale Handys: Spielart weg (es bliebe nur ein Rest wie „·…“); ganz schmal zusätzlich kleineres Kapitel */
+@media (max-width: 374px) { .playbar-top #mode-badge { display: none; } }
+@media (max-width: 359px) { .playbar-top #phase { font-size: 1.6rem; } }
 /* Handy: mit aktivem Ereignis ist kein Platz für die Spielart; die Ereignis-Anzeige zeigt Neumond ohnehin an */
 @media (max-width: 699px) { .playbar-top:has(#events-badge:not([hidden])) #mode-badge { display: none; } }
 #dots { display: flex; align-items: center; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
@@ -391,7 +394,7 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 #end-recap { line-height: 1.5; text-wrap: pretty; }
 #end-recap small { font-size: 0.85em; }
 
-/* Steuerung: unten nur ein runder Zurück-Knopf und Weiter, Menü oben rechts */
+/* Steuerung unten: Zurück und „Nochmal“ als runde Knöpfe um Weiter, Menü oben rechts */
 #controls, #end-controls { display: flex; align-items: center; gap: var(--space-3); }
 #controls > .primary, #end-controls > .primary { flex: 1; }
 .round-btn {
@@ -691,6 +694,8 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / 0.75); }
 dialog > button { width: 100%; margin-top: var(--space-2); }
 dialog .checklist label { background: var(--bg); }
+/* 320 px: Kästchen, Symbol und „Seherin“ passen nur mit engeren Abständen in die halbe Breite */
+@media (max-width: 359px) { dialog#menu .checklist label { min-width: 0; gap: var(--space-1); padding-inline: var(--space-2); } }
 /* Tote Rollen im Menü: abgehakt = Karte gestrichen */
 dialog .checklist label:has(input:checked) { border-color: var(--danger); }
 dialog .checklist label:has(input:checked) .name { text-decoration: line-through; color: var(--muted); }
