@@ -157,10 +157,62 @@
    "vsco:pack"
   ]
  },
+ "jaeger": {
+  "note": "Gewehr 1 + Flügel + Krähe",
+  "refs": [
+   "sidekick:rifle-mid-1",
+   "animater:wing-362405-0",
+   "stendhal:bird-crow-02"
+  ]
+ },
+ "jaeger-3": {
+  "note": "Gewehr 2 + großer Flügelschlag + Rabe",
+  "refs": [
+   "sidekick:rifle-mid-2",
+   "stendhal:wings-flap-large-1",
+   "stendhal:bird-raven-01"
+  ]
+ },
+ "jaeger-4": {
+  "note": "Gewehr 3 (nah) + Flügel + Fledermäuse",
+  "refs": [
+   "sidekick:rifle-near-1",
+   "animater:wing-561364-0",
+   "stendhal:bat-1"
+  ]
+ },
  "liebende": {
   "note": "Überarbeitet: gekürzt (2.85 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:liebende"
+  ]
+ },
+ "morgen": {
+  "note": "Hahn nah (Ruf 1) + Dorfglocke",
+  "refs": [
+   "turbofat:rooster-0",
+   "robj:bell-01",
+   "farm:morning",
+   "vsco:pack"
+  ]
+ },
+ "morgen-2": {
+  "note": "Hahn (Ruf 2) + helle Glocke",
+  "refs": [
+   "turbofat:rooster-1",
+   "robj:bell-02",
+   "farm:morning",
+   "vsco:pack"
+  ]
+ },
+ "morgen-3": {
+  "note": "Hühnerhof: tieferer Hahn, Antwort fern, Hühner",
+  "refs": [
+   "farm:rooster",
+   "turbofat:rooster-0",
+   "farm:hen-1",
+   "farm:morning",
+   "vsco:pack"
   ]
  },
  "nacht": {

@@ -3,12 +3,13 @@
   "total_max_bytes": 20000000,
   "rules": [
     ["ev-", "umgebung"], ["atmo-", "atmo"], ["bett-", "bett"], ["mus-akzent", "akzent"], ["mus-", "musik"],
-    ["sieg-", "finale"], ["seherin", "stinger_leise"], ["jaeger", "knopf"], ["suendenbock", "knopf"],
+    ["sieg-", "finale"], ["morgen", "morgen"], ["seherin", "stinger_leise"], ["jaeger", "knopf"], ["suendenbock", "knopf"],
     ["dorfdepp", "knopf"], ["alter", "knopf"]
   ],
   "loops": ["atmo-", "bett-", "mus-nacht", "mus-tag", "mus-spannung", "mus-daemmerung"],
   "classes": {
     "stinger":       { "lufs": [-17.0, -15.0], "tp_max": -1.0, "lead_ms_max": 10, "tail_ms_max": 150, "mono_malus_max": 1.5, "hit_db_max": 7.0 },
+    "morgen":        { "lufs": [-17.0, -15.0], "tp_max": -1.0, "lead_ms_max": 10, "tail_ms_max": 150, "mono_malus_max": 1.5, "onset_ms_max": 300, "hit_db_max": 7.0 },
     "stinger_leise": { "lufs": [-20.5, -18.5], "tp_max": -1.0, "lead_ms_max": 10, "tail_ms_max": 150, "mono_malus_max": 1.5, "hit_db_max": 7.0 },
     "knopf":         { "lufs": [-17.0, -15.0], "tp_max": -1.0, "lead_ms_max": 10, "tail_ms_max": 150, "mono_malus_max": 1.5, "onset_ms_max": 20 },
     "finale":        { "lufs": [-17.0, -15.0], "tp_max": -1.0, "lead_ms_max": 10, "tail_ms_max": 150, "mono_malus_max": 1.5 },

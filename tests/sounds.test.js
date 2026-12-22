@@ -28,7 +28,7 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.mp3'));
 
 // Noch nicht überarbeitete Dateien (verletzen die Grenzwerte). Jeder Werkstatt-Task streicht seine Namen; am Ende leer.
 const PENDING = new Set([
-  'bett-dorf', 'jaeger', 'jaeger-2', 'morgen', 'morgen-2', 'morgen-3',
+  'bett-dorf', 'jaeger-2',
 ]);
 
 test('Alle Sounds zusammen höchstens 20 MB, jede Datei höchstens 1 MiB', () => {
@@ -74,10 +74,15 @@ test('Schleifen: Pegelloch dip_db gemessen, beim Bett höchstens 3 dB', () => {
 });
 
 test('Stinger: Hit-Lage hit_db gemessen (Hit vorn, nicht erst nach Sekunden)', () => {
-  for (const c of ['stinger', 'stinger_leise']) assert.equal(limits.classes[c].hit_db_max, 7);
+  for (const c of ['stinger', 'morgen', 'stinger_leise']) assert.equal(limits.classes[c].hit_db_max, 7);
   for (const [name, m] of Object.entries(metrics)) {
     if (!PENDING.has(name) && limits.classes[m.class].hit_db_max !== undefined) assert.equal(typeof m.hit_db, 'number', name);
   }
+});
+
+test('Morgen: Hahn am Hit (Einsatz höchstens 300 ms)', () => {
+  assert.equal(limits.classes.morgen.onset_ms_max, 300);
+  for (const n of ['morgen', 'morgen-2', 'morgen-3']) assert.equal(metrics[n].class, 'morgen', n);
 });
 
 test('PENDING nennt nur vorhandene Dateien', () => {
