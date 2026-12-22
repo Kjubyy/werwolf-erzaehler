@@ -66,5 +66,29 @@
   "refs": [
    "alt:bett-wolf"
   ]
+ },
+ "hexe": {
+  "note": "Hexenlachen 1 + Kessel",
+  "refs": [
+   "stendhal:witch-cackle-1",
+   "alt:hexe",
+   "vsco:pack"
+  ]
+ },
+ "hexe-2": {
+  "note": "Hexenlachen 2 + Kessel",
+  "refs": [
+   "stendhal:laugh-evil-01",
+   "alt:hexe",
+   "vsco:pack"
+  ]
+ },
+ "hexe-3": {
+  "note": "Hexenlachen 3 + Kessel",
+  "refs": [
+   "stendhal:laugh-evil-02",
+   "alt:hexe",
+   "vsco:pack"
+  ]
  }
 }
