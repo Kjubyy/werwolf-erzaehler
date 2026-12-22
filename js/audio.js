@@ -18,6 +18,17 @@ const DUCK = 0.35; // Hintergrund-Pegel während ein Rollen-Sound läuft
 const FX_FADE = 0.25; // Sekunden Ausblenden, wenn ein Rollen-Sound abgebrochen wird
 export const RETRY_MISSING = 60; // s, bis eine fehlende Datei erneut angefragt wird
 const KILL_PAD = 0.1; // s nach dem Ausblenden, dann wird die Quelle gestoppt
+export const BUFFER_BUDGET = 64 * 1024 * 1024; // Bytes dekodiertes PCM; darüber werden die ältesten Einmal-Sounds verworfen
+export const bufferBytes = (b) => b.length * b.numberOfChannels * 4;
+
+// decodeAudioData mit Callback-Fallback: ältere Safari (webkitAudioContext) liefern kein Promise.
+export function decode(ctx, data) {
+  return new Promise((resolve, reject) => {
+    const p = ctx.decodeAudioData(data, resolve, reject);
+    if (p && typeof p.then === 'function') p.then(resolve, reject);
+  });
+}
+
 export const EVENT_GAP = { night: [6, 18], day: [9, 26] }; // Sekunden zwischen zwei Umgebungs-Ereignissen (zufällig)
 export const EVENT_COOLDOWN = 60; // dasselbe Ereignis frühestens nach so vielen Sekunden wieder
 export const EVENT_AFTER_FX = 4; // so lange nach einem Rollen-Sound kein Ereignis
@@ -185,6 +196,9 @@ export class SoundBoard {
     this.levels = { ...DEFAULT_LEVELS };
     this.buffers = new Map();
     this.failedAt = new Map(); // Name → Zeitpunkt (s) des letzten Fehlschlags
+    this.budget = BUFFER_BUDGET;
+    this.bytes = 0; // belegte Bytes aller dekodierten Puffer
+    this.keep = new Set(); // vorgemerkte Namen (Vorladen), werden nicht verworfen
     this.fx = null;
     this.fxGen = 0;
     this.lastVariant = new Map();
@@ -272,23 +286,55 @@ export class SoundBoard {
   }
 
   load(name) {
-    if (!this.buffers.has(name)) {
-      const failed = this.failedAt.get(name);
-      if (failed !== undefined && this.clock() - failed < RETRY_MISSING) return Promise.resolve(null);
-      const p = fetch(`${this.base}${name}.mp3`)
-        .then((r) => {
-          if (!r.ok) throw new Error(String(r.status));
-          return r.arrayBuffer();
-        })
-        .then((b) => this.ctx.decodeAudioData(b))
-        .catch(() => {
-          this.buffers.delete(name);
-          this.failedAt.set(name, this.clock()); // erst nach RETRY_MISSING erneut versuchen
-          return null;
-        });
-      this.buffers.set(name, p);
+    const hit = this.buffers.get(name);
+    if (hit) { // zuletzt benutzt: ans Ende der Reihenfolge
+      this.buffers.delete(name);
+      this.buffers.set(name, hit);
+      return hit.promise;
     }
-    return this.buffers.get(name);
+    const failed = this.failedAt.get(name);
+    if (failed !== undefined && this.clock() - failed < RETRY_MISSING) return Promise.resolve(null);
+    const entry = { bytes: 0, promise: null };
+    entry.promise = fetch(`${this.base}${name}.mp3`)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.arrayBuffer();
+      })
+      .then((data) => decode(this.ctx, data))
+      .then((buf) => {
+        if (this.buffers.get(name) === entry) {
+          entry.bytes = bufferBytes(buf);
+          this.bytes += entry.bytes;
+          this.evict();
+        }
+        return buf;
+      })
+      .catch(() => {
+        if (this.buffers.get(name) === entry) this.buffers.delete(name);
+        this.failedAt.set(name, this.clock()); // erst nach RETRY_MISSING erneut versuchen
+        return null;
+      });
+    this.buffers.set(name, entry);
+    return entry.promise;
+  }
+
+  // Wirft die am längsten nicht benutzten Puffer weg, bis das Budget passt. Laufende und vorgemerkte bleiben.
+  evict() {
+    if (this.bytes <= this.budget) return;
+    const keep = this.pinned();
+    for (const [name, e] of this.buffers) {
+      if (this.bytes <= this.budget) break;
+      if (!e.bytes || keep.has(name)) continue;
+      this.buffers.delete(name);
+      this.bytes -= e.bytes;
+    }
+  }
+
+  pinned() {
+    const slots = [this.atmoSlot, ...this.layerSlots, this.bedSlot];
+    const names = slots.flatMap((s) => [s.name, s.fading?.name]);
+    if (this.fx) names.push(this.fx.name);
+    return new Set([...names, ...this.keep].filter(Boolean));
   }
 
   // Aus mehreren Varianten zufällig eine wählen, aber nicht zweimal hintereinander dieselbe.
@@ -328,7 +374,7 @@ export class SoundBoard {
     src.buffer = buf;
     const gain = this.ctx.createGain();
     src.connect(gain).connect(this.bus.fx);
-    const node = { src, gain };
+    const node = { src, gain, name };
     src.onended = () => {
       if (this.fx !== node) return;
       this.fx = null;

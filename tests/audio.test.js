@@ -1,7 +1,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE } from '../js/audio.js';
+import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode } from '../js/audio.js';
 import { SOUND_NAMES } from '../js/flow.js';
 import { installFakeAudio, FakeBuffer, flush } from './helpers/fake-audio.js';
 
@@ -286,4 +286,26 @@ test('Angehaltener Kontext: A wird erst gestoppt, wenn die Ausblendung auf der A
   pass(ctx, 7.1);
   assert.notEqual(a.stopAt, null);
   board.stopAtmo();
+});
+
+test('Puffer-Cache: älteste Einmal-Sounds fliegen über dem Budget raus, laufende Schleifen bleiben', async () => {
+  const one = { duration: 1 }; // 8000 Samples × 1 Kanal × 4 Bytes = 32000 Bytes
+  installFakeAudio({ a: one, b: one, c: one, d: one });
+  const board = new SoundBoard();
+  await board.unlock();
+  board.budget = 3 * 32000;
+  await board.atmo('a');
+  await board.load('b');
+  await board.load('c');
+  await board.load('d');
+  assert.deepEqual([...board.buffers.keys()].sort(), ['a', 'c', 'd']);
+  assert.equal(board.bytes, 3 * 32000);
+  assert.ok(BUFFER_BUDGET >= 32 * 1024 * 1024 && BUFFER_BUDGET <= 80 * 1024 * 1024);
+  assert.equal(bufferBytes(new FakeBuffer({ duration: 2, channels: 2 })), 2 * 8000 * 2 * 4);
+  board.stopAtmo();
+});
+
+test('decode: funktioniert auch mit Callback-Schnittstelle (altes Safari)', async () => {
+  const ctx = { decodeAudioData(data, ok) { setImmediate(() => ok(`dekodiert:${data}`)); } };
+  assert.equal(await decode(ctx, 'x'), 'dekodiert:x');
 });
