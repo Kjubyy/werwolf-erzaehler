@@ -163,6 +163,23 @@
   "tail_ms": 0,
   "tp": -9.7
  },
+ "atmo-regen": {
+  "bytes": 240579,
+  "channels": 1,
+  "class": "atmo",
+  "dip_db": 4.5,
+  "duration": 30.0,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -28.0,
+  "onset_ms": 3,
+  "sample_rate": 44100,
+  "seam_click": 0.2,
+  "seam_db": -0.2,
+  "sha256": "2327dc2ee6f918e8c0bf7bcd33bcbeac72ee4d487d2fde967bf55ac10cb8d0e0",
+  "tail_ms": 0,
+  "tp": -6.7
+ },
  "atmo-tag": {
   "bytes": 564916,
   "channels": 2,
@@ -214,6 +231,23 @@
   "sha256": "cd5eb7e49276d716e039d1a2ff991bb606f16bb7b89c6f99affa2a1e8b4e1099",
   "tail_ms": 0,
   "tp": -9.5
+ },
+ "bett-wolf-2": {
+  "bytes": 160540,
+  "channels": 1,
+  "class": "bett",
+  "dip_db": 2.3,
+  "duration": 20.0,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -25.0,
+  "onset_ms": 0,
+  "sample_rate": 44100,
+  "seam_click": 1.0,
+  "seam_db": 0.1,
+  "sha256": "139fad905ab6494b32c8ed0e19db195d7fba7e779e39253a6c99fadca7a2bd6c",
+  "tail_ms": 0,
+  "tp": -8.9
  },
  "dieb": {
   "bytes": 36720,
@@ -416,6 +450,34 @@
   "tail_ms": 553,
   "tp": -3.5
  },
+ "ev-fledermaus-2": {
+  "bytes": 13836,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 1.652,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 69,
+  "sample_rate": 44100,
+  "sha256": "841d095198a4ba8740cc4ac623804267a3d2675f757c7f4e1ec8554d31660b6a",
+  "tail_ms": 21,
+  "tp": -6.6
+ },
+ "ev-fledermaus-3": {
+  "bytes": 11328,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 1.339,
+  "kbps": 64,
+  "lead_ms": 2,
+  "lufs": -24.1,
+  "onset_ms": 17,
+  "sample_rate": 44100,
+  "sha256": "34df47e5f0735bccff821068873205cf442e4103aae97460ef052b29b0494807",
+  "tail_ms": 16,
+  "tp": -3.9
+ },
  "ev-frosch": {
   "bytes": 27211,
   "channels": 1,
@@ -442,6 +504,20 @@
   "sample_rate": 44100,
   "sha256": "ca1455b4cbce5f15d76612b62603fe95c334bffea09116f201409614ddc1a2e4",
   "tail_ms": 2116,
+  "tp": -12.6
+ },
+ "ev-hahn-2": {
+  "bytes": 25748,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 3.153,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 24,
+  "sample_rate": 44100,
+  "sha256": "1310c5512cc55192e32611b637cf34c7b2c8e84ad7e1e441eb783fa3fadc2e2c",
+  "tail_ms": 30,
   "tp": -12.6
  },
  "ev-hahn-fern": {
@@ -472,6 +548,20 @@
   "tail_ms": 824,
   "tp": -4.6
  },
+ "ev-huhn-2": {
+  "bytes": 4432,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 0.476,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 5,
+  "sample_rate": 44100,
+  "sha256": "7a48f04d1abbb889baf3bf085fe02e818ae809b16bf1ae4dde3e24ce6687c735",
+  "tail_ms": 21,
+  "tp": -6.1
+ },
  "ev-hund-fern": {
   "bytes": 27002,
   "channels": 1,
@@ -499,6 +589,20 @@
   "sha256": "8ea96035af5fe166c2a33a682e5908a838165cb78b0c02f5702812f55df733a2",
   "tail_ms": 409,
   "tp": -10.9
+ },
+ "ev-knarren": {
+  "bytes": 55005,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 6.805,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 242,
+  "sample_rate": 44100,
+  "sha256": "2b3d357c1be470d9abe834370f33f0ca7b92f5a7c1ca163e201baff405a69742",
+  "tail_ms": 2,
+  "tp": -7.8
  },
  "ev-kraehe": {
   "bytes": 27002,
@@ -528,6 +632,20 @@
   "tail_ms": 1009,
   "tp": -9.2
  },
+ "ev-lachen-fern": {
+  "bytes": 59185,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 7.319,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 155,
+  "sample_rate": 44100,
+  "sha256": "3a8fb115f85d1096a17278fbe5d0521654006680850661766336bfb2a0828153",
+  "tail_ms": 11,
+  "tp": -6.1
+ },
  "ev-pferd": {
   "bytes": 32644,
   "channels": 1,
@@ -541,6 +659,20 @@
   "sha256": "d4de1921916f3246f60d23fad0f03b86c1275c104b3c33faabb4e4f9138dc32f",
   "tail_ms": 1356,
   "tp": -8.6
+ },
+ "ev-rabe": {
+  "bytes": 39750,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 4.897,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 25,
+  "sample_rate": 44100,
+  "sha256": "a24d461f46cac6604bd51cacc77ed77f89aee98b69f216be6e37c9f562e0756c",
+  "tail_ms": 13,
+  "tp": -10.7
  },
  "ev-reh": {
   "bytes": 35988,
@@ -598,6 +730,20 @@
   "tail_ms": 829,
   "tp": -10.1
  },
+ "ev-schaf-2": {
+  "bytes": 18225,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 2.198,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 8,
+  "sample_rate": 44100,
+  "sha256": "155e21395c10a06a57dd73992a7801a23017eae84ec09293d64f0b4dc8e84752",
+  "tail_ms": 12,
+  "tp": -10.5
+ },
  "ev-taube": {
   "bytes": 21359,
   "channels": 1,
@@ -654,6 +800,20 @@
   "tail_ms": 623,
   "tp": -8.4
  },
+ "ev-werwolf-fern": {
+  "bytes": 40377,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 4.982,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 77,
+  "sample_rate": 44100,
+  "sha256": "d2932419d20b8a0d3d1280eb4dbab94c643871e1f8abbff383e981e8a1c166d2",
+  "tail_ms": 37,
+  "tp": -11.8
+ },
  "ev-wind": {
   "bytes": 48527,
   "channels": 1,
@@ -682,6 +842,20 @@
   "tail_ms": 956,
   "tp": -16.3
  },
+ "ev-wolf-nah": {
+  "bytes": 32644,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 4.015,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 43,
+  "sample_rate": 44100,
+  "sha256": "a64822f1e48df38afa39f9e2b3cc7aa97b69d6aeac1e2f868f2f80c256a40b03",
+  "tail_ms": 25,
+  "tp": -10.1
+ },
  "ev-ziege": {
   "bytes": 30973,
   "channels": 1,
@@ -695,6 +869,20 @@
   "sha256": "8ab5465409fa92d8afad25d04b9b19487e7ee3927ba0ad4d04cdbbdeb11c8af3",
   "tail_ms": 726,
   "tp": -8.7
+ },
+ "ev-ziege-2": {
+  "bytes": 17807,
+  "channels": 1,
+  "class": "umgebung",
+  "duration": 2.149,
+  "kbps": 64,
+  "lead_ms": 0,
+  "lufs": -24.0,
+  "onset_ms": 31,
+  "sample_rate": 44100,
+  "sha256": "7c7e5c3086dd0dbc1fee545cce0cf35057d3996f6e252f16257bce4470580660",
+  "tail_ms": 0,
+  "tp": -10.6
  },
  "floetenspieler": {
   "bytes": 48946,
@@ -996,6 +1184,22 @@
   "tail_ms": 31,
   "tp": -5.2
  },
+ "nacht-4": {
+  "bytes": 54588,
+  "channels": 2,
+  "class": "stinger",
+  "duration": 4.487,
+  "hit_db": -0.0,
+  "kbps": 96,
+  "lead_ms": 2,
+  "lufs": -16.1,
+  "mono_malus": 0.2,
+  "onset_ms": 127,
+  "sample_rate": 44100,
+  "sha256": "64b9a71e4c2880c3f729ce7ae5512b9c1a970da51f617ef1202f7bcae60285ab",
+  "tail_ms": 28,
+  "tp": -2.4
+ },
  "opfer": {
   "bytes": 45184,
   "channels": 2,
@@ -1214,5 +1418,37 @@
   "sha256": "7c332d44ddd349605d82e03b5de35c5bcd6e891c99702c55e581ea7be56a05c3",
   "tail_ms": 11,
   "tp": -4.4
+ },
+ "werwolf-4": {
+  "bytes": 48319,
+  "channels": 2,
+  "class": "stinger",
+  "duration": 3.948,
+  "hit_db": 0.6,
+  "kbps": 96,
+  "lead_ms": 0,
+  "lufs": -16.0,
+  "mono_malus": 0.3,
+  "onset_ms": 96,
+  "sample_rate": 44100,
+  "sha256": "d8d02a814851b05b32d76148e7e5ba0878bd2c8865c8dc8e7bddf4599a1f072d",
+  "tail_ms": 13,
+  "tp": -8.4
+ },
+ "werwolf-5": {
+  "bytes": 40169,
+  "channels": 2,
+  "class": "stinger",
+  "duration": 3.275,
+  "hit_db": 3.1,
+  "kbps": 96,
+  "lead_ms": 0,
+  "lufs": -16.0,
+  "mono_malus": 0.2,
+  "onset_ms": 0,
+  "sample_rate": 44100,
+  "sha256": "2f17dd0e0d68cf6566a9bd0ddd19cfdd97f822e76d648d194d6cd6d54fed6487",
+  "tail_ms": 30,
+  "tp": -3.5
  }
 }
