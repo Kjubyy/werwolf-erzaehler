@@ -39,6 +39,9 @@ let callDead = false; // Hausregel für neue Spiele: tote Rollen trotzdem aufruf
 let eventEvery = 1; // Ereigniskarte jeden (1), jeden 2. oder 3. Morgen
 let game = null;
 
+// feste Rollen (Werwölfe) gehören zu jeder Wahl, auch wenn ein alter oder leerer Stand sie nicht enthält
+const withFixed = (m, ids) => new Set([...rolesForMode(m).filter((r) => r.fixed).map((r) => r.id), ...ids]);
+
 // --- Speichern ---------------------------------------------------------
 // savedText: der Spielstand, den dieser Tab zuletzt gelesen oder geschrieben hat. Steht etwas anderes im Speicher,
 // hat ein anderer Tab weitergespielt: dann nichts zurückschreiben (siehe visibilitychange und storage).
@@ -75,10 +78,8 @@ function loadSetup() {
   try {
     const s = JSON.parse(localStorage.getItem(SETUP_KEY)) || {};
     const valid = (m) => new Set(rolesForMode(m).map((r) => r.id));
-    // feste Rollen (Werwölfe) immer dazu, auch wenn eine alte oder leere Wahl sie nicht enthält
-    const fixed = (m) => rolesForMode(m).filter((r) => r.fixed).map((r) => r.id);
     for (const m of ['standard', 'neumond']) {
-      if (Array.isArray(s.chosen?.[m])) chosenByMode[m] = new Set([...fixed(m), ...s.chosen[m].filter((id) => valid(m).has(id))]);
+      if (Array.isArray(s.chosen?.[m])) chosenByMode[m] = withFixed(m, s.chosen[m].filter((id) => valid(m).has(id)));
     }
     showCues = s.cues !== false;
     eventEvery = [1, 2, 3].includes(s.eventEvery) ? s.eventEvery : 1;
@@ -400,7 +401,7 @@ function setWizStep(n, { focus = true } = {}) {
   $('title').hidden = n !== 0;
   $('wizard').hidden = n === 0;
   document.body.classList.toggle('wiz', n !== 0);
-  if (n === 0) { startTitleScene(); return; }
+  if (n === 0) { renderStart(); startTitleScene(); return; } // Schnellstart-Info nach einem Wechsel der Spielart neu
   stopTitleScene();
   document.querySelectorAll('.wiz-step').forEach((el) => { el.hidden = Number(el.dataset.step) !== n; });
   document.querySelectorAll('.wiz-dots button').forEach((b) => {
@@ -709,7 +710,8 @@ function render(autoplay) {
   // Pflicht-Schritt (Ereigniskarte): Weiter erst nach der Bestätigung
   const blocked = !canNext(game);
   $('btn-skip').disabled = step.optional || blocked;
-  $('btn-next').disabled = blocked;
+  // gesperrt nur optisch (aria-disabled): ein Tipp muss ankommen, damit doNext die Bestätigung ins Bild holt
+  $('btn-next').setAttribute('aria-disabled', String(blocked));
   $('btn-next').classList.toggle('locked', blocked);
   $('btn-next').title = blocked ? 'Erst „Karte vorgelesen & erledigt“ antippen' : '';
 
@@ -745,8 +747,10 @@ async function enterPlay() {
   show('play');
   keepAwake();
 }
-// Nach dem Rendern den Fokus auf den Hauptknopf setzen (Tastatur, Screenreader)
-const focusMain = () => (game.ended ? $('btn-unend') : $('btn-next')).focus({ preventScroll: true });
+// Nach dem Rendern den Fokus auf den Hauptknopf setzen (Tastatur, Screenreader). Am Spielende auf die
+// Sieger-Überschrift: Ein Enter oder OK auf „Zurück ins Spiel“ nähme das Ende sonst sofort zurück.
+$('step-label').setAttribute('tabindex', '-1');
+const focusMain = () => (game.ended ? $('step-label') : $('btn-next')).focus({ preventScroll: true });
 
 // --- Chronik ---------------------------------------------------------------
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -972,7 +976,13 @@ $('btn-resume').addEventListener('click', async () => {
 });
 
 const doNext = () => {
-  if (!canNext(game)) { $('btn-event-done').focus(); return; }
+  if (!canNext(game)) {
+    // Weiter ist gesperrt: die Bestätigung der Ereigniskarte holen (im Querformat liegt sie oft außerhalb des Bildes)
+    const done = $('btn-event-done');
+    done.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    done.focus({ preventScroll: true });
+    return;
+  }
   audio.resume();
   go(next(game), true);
 };
@@ -1010,7 +1020,7 @@ document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListen
 $('btn-unend').addEventListener('click', () => { audio.resume(); go(resumeGame(game), false); focusMain(); });
 $('btn-again').addEventListener('click', () => {
   // Gleiche Spielart und Rollen für die nächste Partie vorauswählen
-  chosenByMode[game.mode] = new Set(game.roles);
+  chosenByMode[game.mode] = withFixed(game.mode, game.roles);
   const m = game.mode;
   goStart(true);
   setMode(m);
@@ -1021,9 +1031,10 @@ document.addEventListener('keydown', (e) => {
   if (!playActive() || !game || e.altKey || e.ctrlKey || e.metaKey) return;
   if (document.querySelector('dialog[open]')) return;
   const t = e.target;
-  if (t.closest?.('input')) return;
+  if (t.closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
-  if ((k === ' ' || k === 'Enter') && t.closest?.('button')) return; // fokussierter Knopf reagiert selbst
+  // fokussierter Knopf, Link oder Aufklapper (Spiritismus-Hilfe) reagiert selbst
+  if ((k === ' ' || k === 'Enter') && t.closest?.('button, summary, a[href]')) return;
 
   if (k === 'm' || k === 'M') { e.preventDefault(); openMenu(); return; }
   if (game.ended) return;

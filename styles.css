@@ -401,9 +401,9 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 #btn-next, #btn-again { min-height: 76px; min-width: 0; font-size: var(--text-2xl); line-height: 1.1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
 #btn-next svg.next { width: 26px; height: 26px; }
 /* Weiter: nachts gedimmt, aber mit klarem Rand; gesperrt eindeutig anders (gestrichelt, Schloss-Text) */
-body.night #btn-next:not(:disabled) { border: var(--border-w-strong) solid #b8913f; }
+body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f; }
 #btn-next .lock-label { display: none; font-family: var(--ui); font-size: var(--text-l); font-weight: 600; }
-#btn-next.locked:disabled { opacity: 1; background: transparent; color: var(--muted); border: var(--border-w-strong) dashed var(--line); }
+#btn-next.locked { opacity: 1; background: transparent; color: var(--muted); border: var(--border-w-strong) dashed var(--line); }
 #btn-next.locked .next-label, #btn-next.locked svg.next { display: none; }
 #btn-next.locked .lock-label { display: inline-flex; align-items: center; gap: var(--space-2); }
 #btn-next .lock-label svg.art { width: 20px; height: 20px; }
