@@ -845,3 +845,16 @@ test('Testton ist ein Rollen-Sound auf Referenzpegel, nicht die leise Seherin', 
 test('Gesamt-Lautstärke steht anfangs auf 0,9', () => {
   assert.equal(new SoundBoard().volume, 0.9);
 });
+
+test('Protokoll: Schleifen, Rollen-Sounds und Wiederbelebung werden mitgeschrieben', async () => {
+  const fake = installFakeAudio({ a: { duration: 30 }, b: { duration: 30 }, nacht: { duration: 3 } });
+  const board = new SoundBoard();
+  await board.unlock();
+  await board.atmo('a');
+  await board.atmo('b');
+  await board.atmo('a');
+  await board.play('nacht');
+  assert.deepEqual(board.log.map((e) => `${e.kind}:${e.name}`), ['loop:a', 'loop:b', 'revive:a', 'fx:nacht']);
+  assert.equal(fake.ctxs.length, 1);
+  board.stopAtmo();
+});

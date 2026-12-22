@@ -138,6 +138,7 @@ class LoopSlot {
     glide(gain.gain, this.level, b.ctx.currentTime, this.fade, 0); // ab 0 einblenden
     src.connect(wave).connect(gain).connect(this.bus());
     src.start(0, Math.random() * buf.duration); // zufälliger Einstieg: klingt nicht jedes Mal gleich
+    b.note('loop', name);
     this.node = { src, gain, wave, name };
     this.startSwell();
   }
@@ -147,6 +148,7 @@ class LoopSlot {
     glide(node.gain.gain, this.level, this.board.ctx.currentTime, this.fade);
     this.node = node;
     this.startSwell();
+    this.board.note('revive', node.name);
   }
 
   startSwell() {
@@ -247,6 +249,12 @@ export class SoundBoard {
     this.grace = BACKGROUND_GRACE;
     this.onState = null; // Rückmeldung: Zustand des AudioContext ('running', 'suspended', 'interrupted')
     this.lastFail = null; // 'blocked' (Browser sperrt Ton) oder 'missing' (Datei fehlt)
+    this.log = []; // die letzten 200 Klang-Ereignisse (Messung, Hörprobe)
+  }
+
+  note(kind, name) {
+    this.log.push({ t: this.ctx ? Number(this.ctx.currentTime.toFixed(3)) : 0, kind, name });
+    if (this.log.length > 200) this.log.shift();
   }
 
   // Uhr für Wartezeiten (s); in Tests ersetzbar.
@@ -531,6 +539,7 @@ export class SoundBoard {
       this.stopPreview();
       if (this.levels.fx > 0) this.duckFor(DUCK[profile] ?? DUCK.stinger, this.ctx.currentTime, tail);
       src.start();
+      this.note('fx', name);
       this.fx = node;
       this.lastFail = null;
       this.onPlaying?.(true);
@@ -627,6 +636,7 @@ export class SoundBoard {
     src.connect(gain).connect(this.bus[kind]);
     src.start(t, kind === 'fx' || kind === 'ev' ? 0 : Math.random() * Math.max(0, buf.duration - len));
     src.stop(t + len + 0.05);
+    this.note('preview', pickName);
     const node = { src, gain, name: pickName };
     src.onended = () => { if (this.previewNode === node) this.previewNode = null; }; // Ende der Probe gibt Ereignisse frei
     this.previewNode = node;
@@ -707,6 +717,7 @@ export class SoundBoard {
     }
     node.connect(this.bus.ev);
     src.start();
+    this.note('ev', name);
   }
 
   // Atmo, Bett und Ereignisse beenden.

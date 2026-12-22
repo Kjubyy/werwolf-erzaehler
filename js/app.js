@@ -21,6 +21,7 @@ const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
 const $ = (id) => document.getElementById(id);
 const audio = new SoundBoard('sounds/');
+if (new URLSearchParams(location.search).has('audiolog')) window.__audio = audio; // Messung im Browser (tests/e2e/audio.cjs)
 // Effekte: lesen nur abgeleitete Ereignisse, entscheiden nie über den Spielverlauf
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 // Ohne gespeicherte Wahl: bei „Bewegung reduzieren“ sparsam starten, sonst voll
