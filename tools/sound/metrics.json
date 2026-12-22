@@ -198,23 +198,6 @@
   "tail_ms": 0,
   "tp": -13.8
  },
- "bett-dorf": {
-  "bytes": 152599,
-  "channels": 1,
-  "class": "bett",
-  "dip_db": 3.9,
-  "duration": 19.0,
-  "kbps": 64,
-  "lead_ms": 0,
-  "lufs": -26.9,
-  "onset_ms": 0,
-  "sample_rate": 44100,
-  "seam_click": 2.6,
-  "seam_db": -2.2,
-  "sha256": "cf85a425be27ec49b1f206883eeef9d16c478ec778dc53d3a35b61a63d5f0915",
-  "tail_ms": 0,
-  "tp": -10.5
- },
  "bett-wolf": {
   "bytes": 176631,
   "channels": 1,
@@ -1026,21 +1009,6 @@
   "sha256": "6b4fee6ecc610d864f295ceb73fc852c5b7896f0cdaddbdb8a9ad605044272fb",
   "tail_ms": 4,
   "tp": -1.2
- },
- "jaeger-2": {
-  "bytes": 57095,
-  "channels": 2,
-  "class": "knopf",
-  "duration": 4.0,
-  "kbps": 112,
-  "lead_ms": 209,
-  "lufs": -16.5,
-  "mono_malus": 0.3,
-  "onset_ms": 419,
-  "sample_rate": 44100,
-  "sha256": "481c98c614f1758fa2daa31205b407de2caaa22baa34e4688135056685ea83cd",
-  "tail_ms": 688,
-  "tp": -1.4
  },
  "jaeger-3": {
   "bytes": 36720,

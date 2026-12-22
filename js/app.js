@@ -979,7 +979,7 @@ function previewSound(kind) {
   const phase = step?.phase ?? 'night';
   if (kind === 'fx') return step && !step.optional ? step.sound : TEST_TONE;
   if (kind === 'atmo') return AMBIENT_LAYERS[phase].atmo;
-  if (kind === 'bed') return step?.bed ?? (phase === 'night' ? 'bett-wolf' : 'bett-dorf');
+  if (kind === 'bed') return step?.bed ?? (phase === 'night' ? 'mus-nacht-0' : 'mus-tag-unruhig');
   return AMBIENT_EVENTS[phase];
 }
 function syncFxButtons() {

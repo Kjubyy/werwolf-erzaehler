@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rolesForMode } from '../js/roles.js';
-import { buildRound, winnersFor, SOUND_NAMES } from '../js/flow.js';
+import { buildRound, winnersFor, SOUND_NAMES, soundFor, bedFor } from '../js/flow.js';
 
 const ids = (steps) => steps.map((s) => s.id);
 const all = (mode) => rolesForMode(mode).map((r) => r.id);
@@ -182,4 +182,20 @@ test('Regelhinweise: Heiler und Mädchen, Sündenbock-Vorrecht, Tod bei der Abst
   assert.doesNotMatch(get(r(1, { dead: ['suendenbock'] }), 'abstimmung').cue, /Bestimmten/, 'alter Spielstand ohne Todesrunde');
   assert.match(get(r(2), 'abstimmung').cue, /Verliebter.*Bürgermeister/); // Basis S. 6, 8
   assert.match(get(r(2), 'sonderfaelle').cases.find((c) => c.id === 'dorfdepp').hint, /Bürgermeister, ist er es nicht mehr/); // S. 24
+});
+
+test('soundFor: harte Fassungen erst ab Stufe 2, ab Stufe 3 bevorzugt', () => {
+  assert.deepEqual(soundFor('werwolf'), ['werwolf', 'werwolf-2', 'werwolf-3']);
+  assert.deepEqual(soundFor('werwolf', 1), ['werwolf', 'werwolf-2', 'werwolf-3']);
+  assert.deepEqual(soundFor('werwolf', 2), ['werwolf', 'werwolf-2', 'werwolf-3', 'werwolf-4', 'werwolf-5']);
+  assert.deepEqual(soundFor('werwolf', 3), ['werwolf-4', 'werwolf-5', 'werwolf']);
+  assert.deepEqual(soundFor('hexe', 3), ['hexe', 'hexe-2', 'hexe-3']);
+  assert.equal(soundFor('dieb', 3), 'dieb');
+  assert.ok(!SOUND_NAMES.includes('jaeger-2') && !SOUND_NAMES.includes('bett-dorf'));
+});
+
+test('Werwolf-Schritt: Bett je Stufe, Abstimmung ohne Bett', () => {
+  assert.equal(bedFor('werwolf'), 'bett-wolf');
+  assert.equal(bedFor('werwolf', 2), 'bett-wolf-2');
+  assert.equal(bedFor('abstimmung', 3), null);
 });

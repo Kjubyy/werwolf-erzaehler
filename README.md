@@ -44,7 +44,7 @@ Klang-Ebenen:
 - **Rollen-Sounds** je Schritt, viele mit Varianten (`-2`, `-3`), zufällig gewählt
 - **Atmo-Schichten** je Phase (Nacht: Grillen, Bäume, Wind · Tag: Vögel, Bäume, Bach)
 - **Atmo-Ereignisse:** zufällig verstreute, leise Einzelklänge (Eule, ferner Wolf, Hund, Donner · Hahn, Kuh, Pferd, Krähe)
-- **Spannungs-Betten** unter einzelnen Schritten (Werwölfe: Bordun mit Herzschlag · Diskussion: Dorfgemurmel)
+- **Spannungs-Bett** unter dem Werwolf-Schritt (Bordun mit Herzschlag)
 - **Ducking:** Atmo wird leiser, solange ein Rollen-Sound läuft; eigener Regler „Atmosphäre“
 - Gemischt mit [`tools/mix-sounds.py`](tools/mix-sounds.py) (ffmpeg + numpy, teils eigene Synthese)
 
