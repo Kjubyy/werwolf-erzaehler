@@ -40,20 +40,22 @@ def regions(inst):
 
 @functools.lru_cache(maxsize=None)
 def sample(inst, name):
-    return load(os.path.join(ROOT, inst, 'samples', name), norm=False)
+    a = load(os.path.join(ROOT, inst, 'samples', name), norm=False)
+    a.flags.writeable = False  # liegt im Cache: In-place-Änderungen verfälschten alle späteren Noten
+    return a
 
 
 def region(inst, note, vel):
     v = max(1, min(127, int(vel * 127)))
     hits = [r for r in regions(inst) if r['lo'] <= note <= r['hi'] and r['lovel'] <= v <= r['hivel']]
-    if not hits:  # außerhalb des Umfangs: nächstliegende Region
-        hits = sorted(regions(inst), key=lambda r: abs(r['center'] - note))[:1]
+    if not hits:  # außerhalb des Umfangs: nächstliegende Taste, darunter die zu vel passende Schicht
+        hits = sorted(regions(inst), key=lambda r: (abs(r['center'] - note), max(r['lovel'] - v, v - r['hivel'], 0)))
     return hits[0]
 
 
 def repitch(a, ratio):
     if ratio == 1:
-        return a
+        return a.copy()
     n = int(len(a) / ratio)
     x = np.arange(n) * ratio
     return np.stack([np.interp(x, np.arange(len(a)), a[:, c]) for c in range(2)], axis=1).astype(np.float32)
@@ -67,9 +69,9 @@ def note(inst, pitch, dur, vel=0.6, release=0.6, attack=0.0):
     a = sample(inst, r['sample'])
     ratio = 2 ** ((m - r['center']) / 12)
     need = int((dur + release) * SR * ratio) + 1
-    if r['loop'] and len(a) < need:
+    if r['loop'] and need > r['loop'][1]:
         s, e = r['loop']
-        body = a[s:e]
+        body = a[s:e + 1]  # loop_end ist in SFZ inklusiv
         reps = int(np.ceil((need - s) / max(1, len(body))))
         a = np.concatenate([a[:s]] + [body] * reps)
     y = repitch(a, ratio)
@@ -86,14 +88,17 @@ def note(inst, pitch, dur, vel=0.6, release=0.6, attack=0.0):
 
 
 def drum(piece, layer=2, rr=1, rate=1.0):
-    """Schlagzeug-Sample direkt nach Name, z. B. drum('kick', 3) oder drum('lowtom', 2, rate=0.7) (tiefer = Pauken-Ersatz)."""
-    names = sorted(f for f in os.listdir(os.path.join(ROOT, 'acoustic-kit', 'samples'))
-                   if re.fullmatch(fr'{piece}_L\d+_rr\d+\.flac', f))
-    if not names:
+    """Schlagzeug-Sample direkt nach Name, z. B. drum('kick', 3) oder drum('lowtom', 2, rate=0.7) (tiefer = Pauken-Ersatz).
+    Fehlt die Schicht, gilt die nächstliegende; rr läuft innerhalb der Schicht im Kreis."""
+    layers = {}
+    for f in os.listdir(os.path.join(ROOT, 'acoustic-kit', 'samples')):
+        m = re.fullmatch(fr'{piece}_L(\d+)_rr(\d+)\.flac', f)
+        if m:
+            layers.setdefault(int(m.group(1)), {})[int(m.group(2))] = f
+    if not layers:
         raise FileNotFoundError(piece)
-    want = f'{piece}_L{layer}_rr{rr}.flac'
-    a = sample('acoustic-kit', want if want in names else names[-1])
-    return repitch(a, rate)
+    hits = layers[min(layers, key=lambda n: (abs(n - layer), n))]
+    return repitch(sample('acoustic-kit', hits[sorted(hits)[(rr - 1) % len(hits)]]), rate)
 
 
 def chord(inst, pitches, dur, vel=0.6, release=0.8, attack=0.0, spread=0.0):
