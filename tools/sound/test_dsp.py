@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
+from check import dip_db  # noqa: E402
 from dsp import (SR, Mix, corr, decode_file, encode, fade, loop_wrap, loopify, loudness, narrow, parse_ebur,  # noqa: E402
                  presence, reverb_ms, tail_silence, lead_silence, trim_lead, trim_tail)
 
@@ -46,6 +47,14 @@ def test_loopify_gleiche_leistung_haelt_den_pegel():
     assert len(loopify(a, 1.0, power=True)) == 3 * SR
     assert mid(loopify(a, 1.0)) < -2.5  # Standard bleibt linear
     assert abs(mid(loopify(a, 1.0, power=True))) < 0.5, mid(loopify(a, 1.0, power=True))
+
+
+def test_dip_db_findet_das_loch_auch_ueber_die_naht():
+    a = tone(220, 4.0)
+    assert dip_db(a) < 0.1
+    a[: SR // 4] = 0
+    a[-SR // 4:] = 0  # 0,5 s Loch, halb am Ende und halb am Anfang
+    assert dip_db(a) > 20, dip_db(a)
 
 
 def test_loop_wrap_faltet_den_ausklang():

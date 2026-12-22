@@ -48,6 +48,17 @@ def seam_db(a):
     return round(float(np.percentile(rms, 5) - seam.min()), 1)
 
 
+def dip_db(a):
+    """Pegelloch in einer Schleife: wie weit das leiseste 0,5-s-Fenster (alle 50 ms, auch über die Naht) unter dem
+    Median liegt. Findet auch Löcher mitten in der Datei (Überblendung), die seam_db nicht sieht."""
+    w, hop = SR // 2, SR // 20
+    m = a.mean(axis=1).astype(np.float64)
+    c = np.concatenate([[0.0], np.cumsum(np.concatenate([m, m[:w]]) ** 2)])
+    i = np.arange(0, len(m), hop)
+    rms = 10 * np.log10(np.maximum(c[i + w] - c[i], 0) / w + 1e-18)
+    return round(float(np.median(rms) - rms.min()), 1)
+
+
 def seam_click(a):
     """Knacken an der Naht: größte 2. Differenz über den Umlauf, geteilt durch den Median der 1024er-Fenster-Maxima."""
     m = a.mean(axis=1)
@@ -79,6 +90,7 @@ def measure(name):
             a = a[n:-n]
         m['seam_db'] = seam_db(a)
         m['seam_click'] = seam_click(a)
+        m['dip_db'] = dip_db(a)
     return m
 
 
@@ -90,7 +102,7 @@ def violations(m):
         v.append(f"LUFS {m['lufs']} nicht in {lo} … {hi}")
     if m['tp'] > c['tp_max']:
         v.append(f"True Peak {m['tp']} > {c['tp_max']}")
-    for key in ('lead_ms', 'tail_ms', 'mono_malus', 'seam_db', 'seam_click', 'onset_ms'):
+    for key in ('lead_ms', 'tail_ms', 'mono_malus', 'seam_db', 'seam_click', 'dip_db', 'onset_ms'):
         lim = c.get(key + '_max')
         if lim is not None and key in m and m[key] > lim:
             v.append(f'{key} {m[key]} > {lim}')
