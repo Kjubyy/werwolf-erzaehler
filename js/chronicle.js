@@ -78,6 +78,18 @@ export function deathPhase(step) {
   return step.id === 'morgen' || step.id === 'opfer' ? 'night' : step.phase;
 }
 
+// Zeile der Chronik zu einem Tod: id ist eine Rolle oder „p:<Spieler-ID>“
+export function deathText(id, players, roles) {
+  // „Werwölfe stirbt“ wäre falsch: die Gruppe bekommt einen eigenen Satz
+  if (id === 'werwolf') return 'Die Werwölfe sind alle tot';
+  const roleName = (r) => roles.find((x) => x.id === r)?.name;
+  if (!id.startsWith('p:')) return `${roleName(id) ?? id} stirbt`;
+  const p = (players ?? []).find((q) => `p:${q.id}` === id);
+  if (!p) return 'Spieler stirbt';
+  const role = p.role && p.role !== 'dorf' ? roleName(p.role) : null;
+  return `${p.name}${role ? ` (${role})` : ''} stirbt`;
+}
+
 // Tode und Ereigniskarten aus einem Zustandswechsel prev → next festhalten (prev darf null sein).
 // Stirbt ein Spieler und dadurch seine Rolle, gibt es nur den Eintrag des Spielers („Cem (Seherin) stirbt“),
 // auch wenn die Rolle erst später zugewiesen wird oder vorher schon von Hand als tot markiert war.
@@ -95,7 +107,14 @@ export function recordChanges(chron, prev, next, { round, phase }, now) {
         // die Werwölfe sind eine Gruppe: ihr Eintrag gehört keinem einzelnen Spieler
         if (p.role !== 'werwolf') c = unnoteDeath(c, p.role);
       }
-    } else if (old?.dead) c = unnoteDeath(c, `p:${p.id}`);
+    } else if (old?.dead) {
+      const gone = c.deaths.find((d) => d.roleId === `p:${p.id}`);
+      c = unnoteDeath(c, `p:${p.id}`);
+      // wiederbelebt, die Rolle bleibt aber tot (von Hand abgehakt) und kein anderer Toter trägt sie: ihr Eintrag kommt zurück
+      if (gone && next.dead?.includes(p.role) && !next.players.some((q) => q.dead && q.role === p.role)) {
+        c = noteDeath(c, { round: gone.round, phase: gone.phase, roleId: p.role }, gone.at);
+      }
+    }
   }
   const was = new Set(prev?.dead ?? []);
   const is = new Set(next.dead ?? []);

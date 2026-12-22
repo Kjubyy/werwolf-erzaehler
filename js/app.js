@@ -15,7 +15,7 @@ import { initDashboard } from './dashboard.js';
 import { parseGame, serializeGame } from './storage.js';
 import { TitleScene } from './title-scene.js';
 import { initControls } from './controls.js';
-import { createChronicle, enterStep, leaveApp, returnApp, recordChanges, deathPhase, finish, summarize, formatDuration } from './chronicle.js';
+import { createChronicle, enterStep, leaveApp, returnApp, recordChanges, deathPhase, deathText, finish, summarize, formatDuration } from './chronicle.js';
 
 const KEY = 'werwolf-game';
 const SETUP_KEY = 'werwolf-setup';
@@ -688,16 +688,6 @@ const focusMain = () => (game.ended ? $('btn-unend') : $('btn-next')).focus({ pr
 
 // --- Chronik ---------------------------------------------------------------
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-function chronName(id) {
-  const roleName = (r) => rolesForMode(game.mode).find((x) => x.id === r)?.name;
-  if (!id.startsWith('p:')) return roleName(id) ?? id;
-  const p = (game.players ?? []).find((q) => `p:${q.id}` === id);
-  if (!p) return 'Spieler';
-  const role = p.role && p.role !== 'dorf' ? roleName(p.role) : null;
-  return role ? `${p.name} (${role})` : p.name;
-}
-// „Werwölfe stirbt“ wäre falsch: die Gruppe bekommt einen eigenen Satz
-const deathText = (id) => (id === 'werwolf' ? 'Die Werwölfe sind alle tot' : `${chronName(id)} stirbt`);
 const when = (round, phase) => `${phase === 'day' ? 'Tag' : 'Nacht'} ${round}`;
 // Zeichnet die Chronik in box; false, wenn noch nichts erfasst ist
 function renderChronicle(box) {
@@ -726,8 +716,9 @@ function renderChronicle(box) {
   legend.append(el('i', 'n'), ' Nacht ', el('i', 'd'), ' Tag');
   nodes.push(legend);
   if (s.longestDiscussion) nodes.push(el('p', 'chron-line', `Längste Diskussion: Tag ${s.longestDiscussion.round} · ${formatDuration(s.longestDiscussion.ms)}`));
+  const roles = rolesForMode(game.mode);
   const items = [
-    ...s.deaths.map((x) => ({ round: x.round, at: x.at, text: `${when(x.round, x.phase)}: ${deathText(x.roleId)}` })),
+    ...s.deaths.map((x) => ({ round: x.round, at: x.at, text: `${when(x.round, x.phase)}: ${deathText(x.roleId, game.players, roles)}` })),
     ...s.events.map((x) => ({ round: x.round, at: x.at, text: `Tag ${x.round}: Ereignis ${x.title || 'gezogen'}` })),
   ].sort((a, b) => a.at - b.at);
   if (items.length) {

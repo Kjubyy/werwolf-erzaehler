@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PAUSE_LIMIT, MAX_ENTRIES, createChronicle, enterStep, leaveApp, returnApp, noteDeath, unnoteDeath,
-  noteEvent, finish, summarize, formatDuration, parseChronicle, recordChanges, deathPhase,
+  noteEvent, finish, summarize, formatDuration, parseChronicle, recordChanges, deathPhase, deathText,
 } from '../js/chronicle.js';
+import { createGame, setDead } from '../js/game.js';
+import { setPlayers, setRole, setPlayerDead, undo } from '../js/players.js';
 
 const S = 1000;
 const MIN = 60 * S;
@@ -305,4 +307,28 @@ test('Ereignis ohne Art und Titel erscheint in der Chronik (T16)', () => {
   const c = recordChanges(createChronicle(), { dead: [], events: {} }, next, { round: 2, phase: 'day' }, 5);
   assert.equal(c.events.length, 1);
   assert.equal(recordChanges(c, next, next, { round: 2, phase: 'day' }, 6), c, 'unverändert: kein zweiter Eintrag');
+});
+
+test('Rolle von Hand tot, Spieler tot, „Rückgängig“: der Rollen-Eintrag ist wieder da', () => {
+  let g = setRole(setPlayers(createGame('standard', ['seherin']), ['Anna', 'Ben']), 'p1', 'seherin');
+  let c = createChronicle();
+  const step = (next, at, phase) => { c = recordChanges(c, g, next, { round: 1, phase }, at); g = next; };
+  step(setDead(g, 'seherin', true), 5, 'night');
+  assert.deepEqual(c.deaths.map((d) => d.roleId), ['seherin']);
+  step(setPlayerDead(g, 'p1', true), 6, 'night');
+  assert.deepEqual(c.deaths.map((d) => d.roleId), ['p:p1']);
+  step(undo(g), 7, 'day');
+  assert.deepEqual(g.dead, ['seherin']);
+  assert.deepEqual(c.deaths, [{ round: 1, phase: 'night', roleId: 'seherin', at: 6 }], 'Runde, Phase, Zeit aus dem Spieler-Eintrag');
+});
+
+test('Anzeigetexte der Tode', () => {
+  const roles = [{ id: 'werwolf', name: 'Werwölfe' }, { id: 'seherin', name: 'Seherin' }];
+  const list = [{ id: 'p1', name: 'Cem', role: 'seherin' }, { id: 'p2', name: 'Anna', role: 'dorf' }, { id: 'p3', name: 'Ben', role: null }];
+  assert.equal(deathText('p:p1', list, roles), 'Cem (Seherin) stirbt');
+  assert.equal(deathText('p:p2', list, roles), 'Anna stirbt');
+  assert.equal(deathText('p:p3', list, roles), 'Ben stirbt');
+  assert.equal(deathText('p:p9', list, roles), 'Spieler stirbt');
+  assert.equal(deathText('seherin', undefined, roles), 'Seherin stirbt');
+  assert.equal(deathText('werwolf', list, roles), 'Die Werwölfe sind alle tot');
 });
