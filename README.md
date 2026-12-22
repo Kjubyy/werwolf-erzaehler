@@ -10,7 +10,7 @@ die App liefert Ablauf und Atmosphäre.
 - **Spielarten:** *Basisspiel* und *Mit Neumond* (Heiler, Flötenspieler, Alter, Sündenbock, Dorfdepp,
   Ereignis-Phase ab Tag 2). Spielart, Rollenwahl und Lautstärke werden gemerkt
 - **Einrichtung in 4 Schritten:** Spielart → Rollen → Spieler (optional) → Klang & Los. *Wie letztes Mal starten* übernimmt die letzte Runde
-- **Geführter Ablauf** in der offiziellen Reihenfolge: **Weiter** und **Zurück** unten, *Nochmal abspielen* und *Ohne Ton weiter*
+- **Geführter Ablauf** in der offiziellen Reihenfolge: **Weiter**, **Zurück** und *Nochmal* unten, *Ohne Ton weiter*
   im Menü, mit Fortschrittsbalken je Nacht/Tag und Anzeige, ob ein Sound gerade läuft
 - **Spieler-Dashboard und Chronik:** Namen und Rollen der Spieler, Verlauf mit *Letzten Eintrag rückgängig*, Chronik der Runde
 - **Erzähler-Tipps** unter jedem Schritt (im Menü abschaltbar)

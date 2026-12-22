@@ -691,7 +691,7 @@ function render(autoplay) {
   applyLiving(livingState(game), fx); // lebendiger Hintergrund: bei jedem Rendern, kostet nichts ohne Änderung
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
-  if (locked) { $('btn-repeat').disabled = false; $('btn-skip').disabled = true; $('dead-chips').hidden = true; }
+  if (locked) { $('btn-repeat').disabled = false; $('btn-skip').disabled = true; $('dead-chips').hidden = true; $('quick-note').hidden = true; }
   $('mode-badge').hidden = game.mode !== 'neumond';
   renderDots();
   renderEventsBadge();
@@ -742,7 +742,8 @@ function render(autoplay) {
 
   $('btn-prev').disabled = !canPrev(game);
   // Auf dem Sonderfall-Schritt spielen die Fall-Knöpfe den Ton; „Nochmal“ und „Ohne Ton“ entfallen.
-  $('btn-repeat').disabled = step.optional;
+  $('btn-repeat').disabled = $('btn-replay').disabled = step.optional;
+  $('quick-note').hidden = !step.optional;
   // Pflicht-Schritt (Ereigniskarte): Weiter erst nach der Bestätigung
   const blocked = !canNext(game);
   $('btn-skip').disabled = step.optional || blocked;
@@ -1053,6 +1054,7 @@ const doRepeat = () => {
 };
 $('btn-next').addEventListener('click', doNext);
 $('btn-prev').addEventListener('click', doPrev);
+$('btn-replay').addEventListener('click', doRepeat);
 $('calldead-toggle').addEventListener('change', (e) => { callDead = e.target.checked; saveSetup(); go(setCallDead(game, callDead), false); });
 // Schnellaktionen im Menü: erst schließen, dann ausführen
 $('btn-repeat').addEventListener('click', () => { $('menu').close(); doRepeat(); });

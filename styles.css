@@ -400,6 +400,8 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 }
 .round-btn svg.art { width: 26px; height: 26px; color: var(--text); opacity: 0.85; }
 .round-btn:disabled { opacity: 0.35; }
+/* Drei Knöpfe unten: Zurück · Weiter · Nochmal (Weiter bleibt der breite Hauptknopf) */
+#controls { gap: var(--space-2); }
 .menu-btn { margin-left: auto; align-self: center; width: 48px; height: 48px; min-height: 0; padding: 0; display: grid; place-items: center; }
 .menu-btn svg.art { width: 26px; height: 26px; }
 #btn-next, #btn-again { min-height: 76px; min-width: 0; font-size: var(--text-2xl); line-height: 1.1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); }

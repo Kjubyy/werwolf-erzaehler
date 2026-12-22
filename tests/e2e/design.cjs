@@ -412,6 +412,24 @@ const checks = {
     }
     return { errors, info: infos.join('; ') };
   },
+  // CRIT-A-07, SLOP-GATE-20: Nochmal unten erreichbar; gesperrte Schnellaktionen erklärt
+  async A07_nochmal_unten(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD } } });
+    await p.click('#btn-quick');
+    ok(await p.isVisible('#btn-replay'), 'kein Nochmal-Knopf unten');
+    const b = await box(p, '#btn-replay');
+    ok(b.y > 844 * 0.75, `Nochmal nicht in Daumenreichweite (y=${Math.round(b.y)})`);
+    const before = await label(p);
+    await p.click('#btn-replay');
+    ok((await label(p)) === before, 'Nochmal wechselt den Schritt');
+    await toStep(p, 'Was ist heute passiert?');
+    ok(await p.isDisabled('#btn-replay'), 'Nochmal auf dem Sonderfall-Schritt nicht gesperrt');
+    await p.click('#btn-menu');
+    ok(await p.isVisible('#quick-note'), 'gesperrte Schnellaktionen ohne Hinweis');
+    await shot(p, 'a07-menu-sonderfall');
+    await context.close();
+    return { errors, info: `Nochmal bei y=${Math.round(b.y)}` };
+  },
 };
 
 (async () => {
