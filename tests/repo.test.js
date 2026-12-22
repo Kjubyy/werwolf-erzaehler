@@ -44,7 +44,7 @@ test('docs/README.md verlinkt jede Datei in docs/', () => {
 
 test('npm run e2e startet jedes E2E-Skript', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  for (const f of readdirSync(join(root, 'tests/e2e')).filter((n) => n.endsWith('.cjs'))) {
+  for (const f of readdirSync(join(root, 'tests/e2e')).filter((n) => n.endsWith('.cjs') && n !== 'lib.cjs')) { // lib.cjs: nur Helfer
     assert.ok(pkg.scripts.e2e.includes(`tests/e2e/${f}`), `${f} fehlt in npm run e2e`);
   }
   assert.ok(pkg.engines?.node, 'engines.node fehlt');
