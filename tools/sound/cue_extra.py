@@ -2,7 +2,8 @@
 Stems werden vor dem Mischen auf Spitze 0 dBFS normalisiert (Schlagzeug-/Bass-Samples sind sehr leise, Hall hebt den Pegel)."""
 import numpy as np
 
-from dsp import SR, Mix, distant, fade, finish, load, loop_wrap, loopify, lp, peq, presence, quiet_seam, reverb_ms, trim_lead
+from dsp import (SR, Mix, distant, fade, finish, load, loop_wrap, loopify, loudness, lp, pan, peq, presence, quiet_seam, reverb_ms,
+                 trim_lead)
 from vsco import chord, drum
 
 HIT = 0.25
@@ -19,6 +20,11 @@ def heart(layer, rate):
     return norm(presence(norm(a), hz=220, gain=5.0, drive=8.0))
 
 
+def level(a, lufs):
+    """Stem nach Lautheit statt nach Spitze pegeln."""
+    return (a * 10 ** ((lufs - loudness(a)[0]) / 20)).astype(np.float32)
+
+
 def pre(ref, start, gain):
     """Anlauf vor dem Hit: eingeschwellt statt hart an- und abgeschnitten."""
     return fade(load(ref, start=start, dur=HIT), 0.2, 0.03) * 10 ** (gain / 20)
@@ -28,21 +34,32 @@ def nacht_4():
     """Sturm: Donner als Hit + Kirchturmglocke + nahes Werwolf-Heulen."""
     m = Mix(4.5)
     m.add(pre('alt:nacht', 3.0, -14), 0)
-    m.add(fade(load('robj:thunder-01', start=0.72), 0.008, 0.3), HIT, 0)  # der Schlag beginnt erst bei 0,72 s
+    # Donnerspitze liegt bei 0,99 s der Aufnahme: ab 0,74 s ab Sekunde 0 gemischt, trifft sie den Hit bei 0,25 s
+    m.add(fade(load('robj:thunder-01', start=0.74), 0.008, 0.3), 0, 0)
     # bell-01 ist ein Glöckchen (≈ 1,3/3,2 kHz); erst bei rate 0,3 klingt sie wie eine Turmglocke
-    m.add(norm(reverb_ms(trim_lead(load('robj:bell-01', rate=0.3)), 2.5, 0.4)), HIT + 0.1, -7)
+    m.add(norm(reverb_ms(trim_lead(load('robj:bell-01', rate=0.3)), 2.5, 0.4)), HIT + 0.1, -2)
     m.add(trim_lead(load('stendhal:werewolf_howl-01')), 1.3, -9, p=0.3)
     return {'a': finish(m.buf, 0.8), 'lufs': -16.0}
 
 
 def werwolf_4():
-    """Heulen ganz nah, das Rudel antwortet nah."""
+    """Heulen ganz nah, das Rudel antwortet nah, darunter Knurren und Herzschlag."""
     m = Mix(4.0)
+    main = trim_lead(load('stendhal:werewolf_howl-01'))
+    ref = loudness(main)[0]
     m.add(pre('alt:werwolf', 4.6, -12), 0)
-    m.add(trim_lead(load('stendhal:werewolf_howl-01')), HIT, 0)
-    m.add(norm(reverb_ms(trim_lead(load('stendhal:wolf-howl-02')), 1.5, 0.3)), 1.4, -5, p=-0.6)
-    m.add(norm(reverb_ms(trim_lead(load('stendhal:wolf-howl-02', rate=0.9)), 1.5, 0.3)), 1.9, -7, p=0.6)
-    return {'a': finish(m.buf, 0.6), 'lufs': -16.0}
+    m.add(main, HIT, 0)
+    for at, rate, below, p in ((1.4, 1.0, 3.0, -0.6), (1.9, 0.9, 4.0, 0.6)):
+        a = reverb_ms(trim_lead(load('stendhal:wolf-howl-02', rate=rate)), 1.5, 0.3)
+        m.add(level(pan(a, p), ref - below), at)  # nah: nur 3 bzw. 4 LU unter dem Hauptheulen
+    growl = lp(load('stendhal:werewolf_growl-02', rate=0.75), 900)  # tiefes Knurren unter dem ganzen Rudel
+    m.add(level(fade(presence(growl, hz=250, gain=-6.0), 0.05, 0.4), ref - 3), HIT)
+    kick = norm(fade(trim_lead(drum('kick', 3, rate=0.6), -40)[: int(0.5 * SR)], 0.002, 0.25))
+    for i in range(4):  # Herzschlag: tiefer Schlag plus Obertöne fürs Handy
+        for off, gain in ((0.0, -2), (0.3, -7)):
+            m.add(kick, HIT + i * BEAT + off, gain)
+            m.add(heart(3, 0.6), HIT + i * BEAT + off, gain - 4)
+    return {'a': finish(m.buf, 0.6, -15.3), 'lufs': -15.3}  # obere Hälfte der Klasse: lauter als die normalen Fassungen
 
 
 def werwolf_5():
@@ -76,18 +93,17 @@ def bett_wolf_2():
         # D1/A1 (37/55 Hz) wären auf dem Handy unhörbar: eine Oktave höher, doppelt, mit Obertönen
         notes = ['D2', 'D3'] if i % 2 == 0 else ['A1', 'A2']
         bass = chord('double-bass-plucked', notes, 1.2, vel=0.6, release=0.6)
-        m.add(norm(presence(norm(bass), hz=200, gain=-4.0)), i * 4 * BEAT, peak - 5)
+        m.add(norm(presence(norm(bass), hz=200, gain=-4.0)), i * 4 * BEAT, peak)
     return {'a': quiet_seam(loop_wrap(m.buf, length)), 'lufs': -25.0, 'tp': -6.5, 'mono': True, 'br': '64k'}
 
 
-def event(ref, far=False, rate=1.0, hz=2500, start=0.0, dur=None):
+def event(ref, far=False, rate=1.0, hz=2500, lufs=-24.0):
     def fn():
-        a = trim_lead(load(ref, rate=rate, start=start, dur=dur))
-        if start or dur:
-            a = fade(a, 0.03, 0.3)
+        a = trim_lead(load(ref, rate=rate))
         if far:
             a = distant(a, hz, 0.6)
-        return {'a': finish(a, 0.4, -24.0), 'lufs': -24.0, 'tp': -3.5, 'mono': True, 'br': '64k'}
+        fout = min(0.4, 0.1 * len(a) / SR)  # kurze Rufe (Huhn) nicht in der Ausblendung verschlucken
+        return {'a': finish(a, fout, lufs), 'lufs': lufs, 'tp': -3.5, 'mono': True, 'br': '64k'}
     return fn
 
 
@@ -112,9 +128,9 @@ RECIPES = {
     'ev-fledermaus-3': {'fn': event('stendhal:bat-3', rate=0.9), 'note': 'Fledermäuse', 'refs': ['stendhal:bat-3']},
     'ev-knarren': {'fn': event('stendhal:creak-tree-2', far=True, hz=3000), 'note': 'Baum knarrt', 'refs': ['stendhal:creak-tree-2']},
     'ev-wolf-nah': {'fn': event('stendhal:wolf-howl-02'), 'note': 'Wolf nah', 'refs': ['stendhal:wolf-howl-02']},
-    'ev-werwolf-fern': {'fn': event('stendhal:werewolf_howl-01', far=True, hz=1200), 'note': 'Werwolf fern',
+    'ev-werwolf-fern': {'fn': event('stendhal:werewolf_howl-01', far=True, hz=1200, lufs=-28.0), 'note': 'Werwolf fern',
                         'refs': ['stendhal:werewolf_howl-01']},
-    'ev-lachen-fern': {'fn': event('stendhal:laugh-evil-04', far=True, hz=1500), 'note': 'Lachen im Wald, sehr fern',
+    'ev-lachen-fern': {'fn': event('stendhal:laugh-evil-04', far=True, hz=1500, lufs=-28.0), 'note': 'Lachen im Wald, sehr fern',
                        'refs': ['stendhal:laugh-evil-04']},
     'ev-hahn-2': {'fn': event('farm:rooster', far=True, hz=3500), 'note': 'Hahn fern', 'refs': ['farm:rooster']},
     'ev-huhn-2': {'fn': event('farm:hen-3'), 'note': 'Huhn', 'refs': ['farm:hen-3']},
