@@ -765,19 +765,19 @@
   "tp": -3.2
  },
  "jaeger": {
-  "bytes": 84890,
+  "bytes": 36720,
   "channels": 2,
   "class": "knopf",
-  "duration": 6.0,
-  "kbps": 112,
-  "lead_ms": 155,
-  "lufs": -16.7,
-  "mono_malus": 1.0,
-  "onset_ms": 161,
+  "duration": 3.0,
+  "kbps": 96,
+  "lead_ms": 0,
+  "lufs": -16.0,
+  "mono_malus": 0.7,
+  "onset_ms": 1,
   "sample_rate": 44100,
-  "sha256": "fb0c2af78f8bd6ae43b76b9d3ff99f92986b652d91aa45a6980c0199bf39476a",
-  "tail_ms": 1745,
-  "tp": -1.5
+  "sha256": "26e46a224bdc17e9736367803c5fb0536a560e98b3b3f8e81281049c2574592c",
+  "tail_ms": 4,
+  "tp": -1.7
  },
  "jaeger-2": {
   "bytes": 57095,
@@ -793,6 +793,36 @@
   "sha256": "481c98c614f1758fa2daa31205b407de2caaa22baa34e4688135056685ea83cd",
   "tail_ms": 688,
   "tp": -1.4
+ },
+ "jaeger-3": {
+  "bytes": 36720,
+  "channels": 2,
+  "class": "knopf",
+  "duration": 2.982,
+  "kbps": 96,
+  "lead_ms": 0,
+  "lufs": -16.0,
+  "mono_malus": 0.7,
+  "onset_ms": 0,
+  "sample_rate": 44100,
+  "sha256": "ea6d0b149edea4be13831339b564811a8a51cd4005fb066ae378a58b320868b6",
+  "tail_ms": 31,
+  "tp": -1.5
+ },
+ "jaeger-4": {
+  "bytes": 31391,
+  "channels": 2,
+  "class": "knopf",
+  "duration": 2.545,
+  "kbps": 96,
+  "lead_ms": 0,
+  "lufs": -16.2,
+  "mono_malus": 0.7,
+  "onset_ms": 1,
+  "sample_rate": 44100,
+  "sha256": "4668dcbfb005a2f35f5affc31aee5f24a007e203d5aa50d0506f7416e123f70f",
+  "tail_ms": 22,
+  "tp": -1.5
  },
  "liebende": {
   "bytes": 34920,

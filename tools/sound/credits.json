@@ -34,5 +34,29 @@
   "refs": [
    "alt:bett-wolf"
   ]
+ },
+ "jaeger": {
+  "note": "Gewehr 1 + Flügel + Krähe",
+  "refs": [
+   "sidekick:rifle-mid-1",
+   "animater:wing-362405-0",
+   "stendhal:bird-crow-02"
+  ]
+ },
+ "jaeger-3": {
+  "note": "Gewehr 2 + großer Flügelschlag + Rabe",
+  "refs": [
+   "sidekick:rifle-mid-2",
+   "stendhal:wings-flap-large-1",
+   "stendhal:bird-raven-01"
+  ]
+ },
+ "jaeger-4": {
+  "note": "Gewehr 3 (nah) + Flügel + Fledermäuse",
+  "refs": [
+   "sidekick:rifle-near-1",
+   "animater:wing-561364-0",
+   "stendhal:bat-1"
+  ]
  }
 }
