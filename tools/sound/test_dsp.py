@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
+import cue_stinger  # noqa: E402
 from check import dip_db  # noqa: E402
 from dsp import (SR, Mix, corr, decode_file, encode, fade, loop_wrap, loopify, loudness, narrow, parse_ebur,  # noqa: E402
                  presence, reverb_ms, tail_silence, lead_silence, trim_lead, trim_tail)
@@ -95,6 +96,14 @@ def test_encode_trifft_die_lautheit(tmp='/tmp'):
     assert abs(lufs + 16.0) < 0.5, lufs
     assert tp <= -1.0, tp
     os.remove(path)
+
+
+def test_loudest_gleich_der_faltung():
+    a = (np.random.default_rng(3).standard_normal((SR, 2)) * 0.05).astype(np.float32)
+    a[30000:36000] *= 6
+    w = int(0.4 * SR)
+    c = np.convolve((a ** 2).mean(axis=1), np.ones(w) / w, 'valid')
+    assert abs(cue_stinger.loudest(a) - np.argmax(c) / SR) < 0.001
 
 
 if __name__ == '__main__':

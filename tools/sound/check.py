@@ -59,6 +59,20 @@ def dip_db(a):
     return round(float(np.median(rms) - rms.min()), 1)
 
 
+def hit_db(a):
+    """Hit-Lage eines Stingers: wie weit das lauteste 0,5-s-Fenster zwischen 0,2 und 1,25 s unter dem lautesten
+    der ganzen Datei liegt. Groß heißt: der Hauptschlag kommt erst später (Kartendrehung verpasst)."""
+    w = SR // 2
+    m = (a ** 2).mean(axis=1).astype(np.float64)
+
+    def top(x):
+        x = np.pad(x, (0, max(0, w - len(x))))
+        c = np.concatenate([[0.0], np.cumsum(x)])
+        return (c[w:] - c[:-w]).max() / w
+
+    return round(float(10 * np.log10((top(m) + 1e-18) / (top(m[SR // 5: SR * 5 // 4]) + 1e-18))), 1)
+
+
 def seam_click(a):
     """Knacken an der Naht: größte 2. Differenz über den Umlauf, geteilt durch den Median der 1024er-Fenster-Maxima."""
     m = a.mean(axis=1)
@@ -84,6 +98,8 @@ def measure(name):
     if ch == 2:
         mono, _ = loudness(a.mean(axis=1, keepdims=True))
         m['mono_malus'] = round(lufs - mono - 3.0, 1)
+    if 'hit_db_max' in LIMITS['classes'][m['class']]:
+        m['hit_db'] = hit_db(a)
     if name.startswith(tuple(LIMITS['loops'])):
         if m['class'] == 'musik':  # Musik spielt nur zwischen den Polstern (pad_loop)
             n = int(round(LOOP_PAD * SR))
@@ -102,7 +118,7 @@ def violations(m):
         v.append(f"LUFS {m['lufs']} nicht in {lo} … {hi}")
     if m['tp'] > c['tp_max']:
         v.append(f"True Peak {m['tp']} > {c['tp_max']}")
-    for key in ('lead_ms', 'tail_ms', 'mono_malus', 'seam_db', 'seam_click', 'dip_db', 'onset_ms'):
+    for key in ('lead_ms', 'tail_ms', 'mono_malus', 'seam_db', 'seam_click', 'dip_db', 'onset_ms', 'hit_db'):
         lim = c.get(key + '_max')
         if lim is not None and key in m and m[key] > lim:
             v.append(f'{key} {m[key]} > {lim}')
