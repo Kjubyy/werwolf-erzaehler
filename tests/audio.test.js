@@ -32,7 +32,7 @@ test('Jeder Sound liegt als Datei vor und ist nicht leer', () => {
   for (const n of SOUND_NAMES) {
     const f = new URL(`../sounds/${n}.mp3`, import.meta.url);
     assert.ok(existsSync(f), n);
-    assert.ok(statSync(f).size > 5000, `${n} zu klein`);
+    assert.ok(statSync(f).size > 3000, `${n} zu klein`); // kurze Ereignisse (ev-huhn-2: 0,5 s) haben rund 4 KB
   }
 });
 
@@ -51,7 +51,7 @@ test('Natur-Schichten: Nacht mit Grillen und Bäumen, Eulen am häufigsten', asy
   assert.deepEqual(n, ['atmo-grillen', 'atmo-baeume']);
   assert.ok(AMBIENT_LAYERS.night.layers.find((l) => l.name === 'atmo-baeume').swell);
   const owls = AMBIENT_EVENTS.night.filter((e) => e.includes('eule')).length;
-  assert.ok(owls / AMBIENT_EVENTS.night.length > 0.4);
+  assert.ok(owls / AMBIENT_EVENTS.night.length > 0.35); // 9 von 23; keine andere Art hat so viel Gewicht
   assert.ok(AMBIENT_EVENTS.night.some((e) => e.includes('unterholz')));
 });
 
@@ -300,7 +300,7 @@ test('Puffer-Cache: älteste Einmal-Sounds fliegen über dem Budget raus, laufen
   await board.load('d');
   assert.deepEqual([...board.buffers.keys()].sort(), ['a', 'c', 'd']);
   assert.equal(board.bytes, 3 * 32000);
-  assert.ok(BUFFER_BUDGET >= 32 * 1024 * 1024 && BUFFER_BUDGET <= 128 * 1024 * 1024); // inkl. Musik-Stems (Phase 7.25)
+  assert.ok(BUFFER_BUDGET >= 32 * 1024 * 1024 && BUFFER_BUDGET <= 96 * 1024 * 1024);
   assert.equal(bufferBytes(new FakeBuffer({ duration: 2, channels: 2 })), 2 * 8000 * 2 * 4);
   board.stopAtmo();
 });
@@ -348,9 +348,32 @@ test('preload lädt nacheinander, ohne Doppel, und merkt die Namen vor', async (
   const fake = installFakeAudio({ a: { duration: 1 }, b: { duration: 1 }, c: { duration: 1 } });
   const board = new SoundBoard();
   await board.unlock();
-  await board.preload([['a', 'b'], 'c', null, 'a']);
+  await board.preload(['a', 'b', 'c', null, 'a']);
   assert.deepEqual(fake.fetched, ['a', 'b', 'c']);
   assert.deepEqual([...board.keep], ['a', 'b', 'c']);
+});
+
+test('preload lädt von gestuften Fassungen nur die gewählte, und play spielt genau diese', async () => {
+  const one = { duration: 1 };
+  const fake = installFakeAudio({ a: one, b: one, c: one });
+  const board = new SoundBoard();
+  await board.unlock();
+  const pool = ['a', 'b', 'c'];
+  await board.play(pool);
+  for (let i = 0; i < 6; i++) {
+    const last = board.fx.name;
+    await board.preload([pool]);
+    await board.preload([pool]); // erneutes Zeichnen wählt nicht neu
+    const [planned] = board.keep;
+    assert.equal(board.keep.size, 1);
+    assert.notEqual(planned, last, 'nie zweimal hintereinander dieselbe');
+    await board.play(pool, { again: true });
+    assert.equal(board.fx.name, last, 'Nochmal bleibt bei der Fassung des Schritts');
+    const before = fake.fetched.length;
+    await board.play(pool);
+    assert.equal(board.fx.name, planned);
+    assert.equal(fake.fetched.length, before, 'beim Tippen nichts mehr laden');
+  }
 });
 
 test('Rollen-Sound zuerst, auch wenn die Schleifen im selben Zug vor play() gesetzt werden (wie in render)', async () => {

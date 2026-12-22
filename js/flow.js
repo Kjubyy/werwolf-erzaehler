@@ -77,26 +77,36 @@ const WINNERS = [
   { id: 'floete', label: 'Flötenspieler gewinnt', art: 'floete', sound: 'sieg-floete', neumond: true, needs: 'floetenspieler' },
 ];
 
-// Schritte mit mehreren Sound-Varianten (eine wird zufällig gewählt).
-// Wiederkehrende Schritte haben 2–3 Fassungen, damit Runde 4 nicht klingt wie Runde 1 (nie zweimal dieselbe hintereinander).
+// Schritte mit mehreren Sound-Fassungen (eine wird zufällig gewählt, nie zweimal dieselbe hintereinander).
+// Liste: immer dieselben Fassungen. { base, hard }: ab Stufe 2 (soundscape.tierFor) kommen harte Fassungen dazu,
+// ab Stufe 3 werden sie bevorzugt.
 export const VARIANTS = {
-  jaeger: ['jaeger', 'jaeger-2'], // Gewehrschuss oder Bogen
-  nacht: ['nacht', 'nacht-2', 'nacht-3'], // Wind und Wolf · Gewitter und Fledermäuse · Grillen und Rudel
-  morgen: ['morgen', 'morgen-2', 'morgen-3'], // Hahn · Rotkehlchen und Dorfglocken · Hühnerhof
-  werwolf: ['werwolf', 'werwolf-2', 'werwolf-3'], // Heulen · Herzschlag und Rudel · Knurren im Kreis
+  jaeger: ['jaeger', 'jaeger-3', 'jaeger-4'], // drei Gewehrschüsse, Vögel flattern auf
+  nacht: { base: ['nacht', 'nacht-2', 'nacht-3'], hard: ['nacht-4'] }, // … Stufe ≥ 2: Sturm
+  morgen: ['morgen', 'morgen-2', 'morgen-3'], // drei Hahnenschreie
+  werwolf: { base: ['werwolf', 'werwolf-2', 'werwolf-3'], hard: ['werwolf-4', 'werwolf-5'] },
   seherin: ['seherin', 'seherin-2'],
-  hexe: ['hexe', 'hexe-2'],
+  hexe: ['hexe', 'hexe-2', 'hexe-3'], // drei verschiedene Lacher
   heiler: ['heiler', 'heiler-2'],
   opfer: ['opfer', 'opfer-2'],
-  abstimmung: ['abstimmung', 'abstimmung-2'],
+  abstimmung: { base: ['abstimmung', 'abstimmung-2', 'abstimmung-3'], hard: ['abstimmung-4'] }, // Trommel + Spannungsakkord
   floetenspieler: ['floetenspieler', 'floetenspieler-2'],
   verzauberte: ['verzauberte', 'verzauberte-2'],
 };
 
-// Spannungs-Betten: leise Schleifen, die während eines Schritts über der Atmo liegen.
+// Spannungs-Betten: leise Schleifen während eines Schritts (Stufe ≥ 2: dringlichere Fassung).
+// Die Abstimmung hat kein Bett mehr: Gemurmel unter echter Diskussion verdeckt die Spieler (FOLEY-19), dort läuft Musik.
 export const BEDS = {
-  werwolf: 'bett-wolf',
-  abstimmung: 'bett-dorf',
+  werwolf: { base: 'bett-wolf', hard: 'bett-wolf-2' },
+};
+
+// Musik-Sets: Stems je Zustand (Länge in Takten gleich, phasengleich gestartet), Takt in s, Akzente.
+export const MUSIC = {
+  nacht: { bar: 4, stems: ['mus-nacht-0', 'mus-nacht-1', 'mus-nacht-2', 'mus-nacht-3'],
+    accents: ['mus-akzent-horn', 'mus-akzent-glocke', 'mus-akzent-celli'] },
+  'tag-hell': { bar: 8 / 3, stems: ['mus-tag-hell'], accents: ['mus-akzent-harfe'] },
+  'tag-unruhig': { bar: 8 / 3, stems: ['mus-tag-unruhig'], accents: ['mus-akzent-celli'] },
+  spannung: { bar: 2.5, stems: ['mus-spannung-0', 'mus-spannung-1', 'mus-spannung-2'], accents: [] },
 };
 
 // Zufällige Einzel-Ereignisse je Phase, damit die Atmo nicht nach Schleife klingt.
@@ -105,29 +115,57 @@ export const AMBIENT_EVENTS = {
   night: ['ev-eule-1', 'ev-eule-2', 'ev-eule-nah-1', 'ev-eule-nah-2', 'ev-eule-fern-1', 'ev-eule-fern-2',
     'ev-eule-nah-1', 'ev-eule-nah-2', 'ev-eule-fern-1',
     'ev-unterholz-1', 'ev-unterholz-2', 'ev-unterholz-3', 'ev-fuchs', 'ev-wolf-fern', 'ev-rudel-fern', 'ev-hund-fern',
-    'ev-wind', 'ev-donner', 'ev-donner-2', 'ev-fledermaus', 'ev-reh', 'ev-frosch'],
+    'ev-wind', 'ev-donner', 'ev-donner-2', 'ev-fledermaus', 'ev-reh', 'ev-frosch', 'ev-rabe'],
   day: ['ev-kraehe', 'ev-huhn', 'ev-kuh', 'ev-pferd', 'ev-hahn-fern', 'ev-hund-fern',
-    'ev-rotkehlchen', 'ev-amsel-warn', 'ev-taube', 'ev-ziege', 'ev-schaf', 'ev-katze', 'ev-bussard'],
+    'ev-rotkehlchen', 'ev-amsel-warn', 'ev-taube', 'ev-ziege', 'ev-schaf', 'ev-katze', 'ev-bussard',
+    'ev-hahn-2', 'ev-huhn-2', 'ev-ziege-2', 'ev-schaf-2'],
 };
 
+// Zusätzliche Nacht-Ereignisse je Stufe (kumulativ): ab 1 Fledermäuse, ab 2 Knarren und Wolf nah, ab 3 Werwolf und Lachen fern.
+export const NIGHT_EXTRA = [
+  [],
+  ['ev-fledermaus-2', 'ev-fledermaus-3'],
+  ['ev-knarren', 'ev-wolf-nah'],
+  ['ev-werwolf-fern', 'ev-lachen-fern', 'ev-donner', 'ev-donner-2'],
+];
+
 // Dauer-Schichten je Phase: Haupt-Atmo plus Natur-Schichten (level relativ, swell = träge Wind-Wellen).
-// Die Schicht-Dateien sind mono und werden auf beide Kanäle kopiert (+3 dB): Pegel deshalb × 0,707.
+// Die Schicht-Dateien sind mono und werden auf beide Kanäle kopiert (+3 dB): Pegel deshalb × 0,707 (Task 7.16).
 export const AMBIENT_LAYERS = {
   night: { atmo: 'atmo-nacht', layers: [{ name: 'atmo-grillen', level: 0.99 }, { name: 'atmo-baeume', level: 0.71, swell: true }] },
   day: { atmo: 'atmo-tag', layers: [{ name: 'atmo-baeume', level: 0.32, swell: true }, { name: 'atmo-bach', level: 0.64 }] },
 };
+export const RAIN = 'atmo-regen'; // Schicht bei Wetter „regen“
 
-export const soundFor = (id) => VARIANTS[id] ?? id;
+// Sound eines Schritts je Stufe: Stufe 0–1 Grundfassungen, 2 alle, 3 harte zuerst plus eine Grundfassung.
+export function soundFor(id, tier = 0) {
+  const v = VARIANTS[id];
+  if (!v) return id;
+  if (Array.isArray(v)) return v;
+  if (tier < 2) return v.base;
+  if (tier < 3) return [...v.base, ...v.hard];
+  return [...v.hard, v.base[0]];
+}
+
+export const bedFor = (id, tier = 0) => {
+  const b = BEDS[id];
+  return b ? (tier >= 2 ? b.hard : b.base) : null;
+};
+
+const variantNames = (v) => (Array.isArray(v) ? v : [...v.base, ...v.hard]);
 
 export const SOUND_NAMES = [...new Set([
   ...NIGHT.map((d) => d.id),
   ...DAY.filter((d) => !d.optional).map((d) => d.id),
   ...CASES.map((d) => d.id),
-  ...Object.values(VARIANTS).flat(),
-  ...Object.values(BEDS),
+  ...Object.values(VARIANTS).flatMap(variantNames),
+  ...Object.values(BEDS).flatMap((b) => [b.base, b.hard]),
   ...Object.values(AMBIENT_EVENTS).flat(),
+  ...NIGHT_EXTRA.flat(),
+  ...Object.values(MUSIC).flatMap((m) => [...m.stems, ...m.accents]),
   ...WINNERS.map((w) => w.sound),
   ...Object.values(AMBIENT_LAYERS).flatMap((p) => [p.atmo, ...p.layers.map((l) => l.name)]),
+  RAIN,
 ])];
 
 // callDead (Hausregel): Karten bleiben verdeckt, tote Rollen werden zum Schein weiter aufgerufen.
@@ -154,7 +192,7 @@ function pick(defs, phase, c) {
       id, label, art, phase, optional: !!optional, gate: !!gate,
       cue: (typeof cue === 'function' ? cue(c) : cue) ?? '',
       sound: optional ? null : soundFor(id),
-      bed: BEDS[id] ?? null,
+      bed: bedFor(id),
       // nur mit Hausregel sichtbar: Rolle wird zum Schein aufgerufen. Werwölfe nie (die Gruppe wacht immer auf),
       // Verzauberte, sobald der Flötenspieler tot ist.
       dead: phase === 'night' && id !== 'werwolf' && (c.isDead(id) || (id === 'verzauberte' && c.isDead('floetenspieler'))),

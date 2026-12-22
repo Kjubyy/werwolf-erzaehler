@@ -24,10 +24,10 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 | Ducking | Je Ebene, solange ein Rollen-Sound läuft: Schritt-Stinger Spannung −8 dB, Atmosphäre −5 dB, Umgebung −10 dB; Knopf-Stinger −6 / −4 / −10 dB. Kein Ducking bei Rollen-Regler 0 |
 | Überblendungen | Atmo 3,5 s in die Nacht und 5 s in den Tag, Bett 4 s; Rollen-Sound wird bei Weiter/Zurück in 0,25 s ausgeblendet statt abgeschnitten; Regler mit kurzer Rampe (kein Knacken) |
 | Zufällige Ereignisse mit Abklingzeit | `pickEvent`: dasselbe Ereignis frühestens nach 60 s; keins in den ersten 4 s nach einem Rollen-Sound; nie über einem Rollen-Sound oder einer Probe |
-| Musik-Stems (`MusicPlayer`) | Alle Stems eines Sets laufen phasengleich; höhere Stufen steigen an derselben Taktstelle ein, ein Set-Wechsel beginnt auf der nächsten Taktgrenze. Fehlt der Grund-Stem, bleiben die Aufbau-Stems weg. Pegel `MUSIC_LEVEL` 0,63, Stereo-Stems zusätzlich × √2. Gerechnet liegen Musik + Atmo damit 12–16 LU unter den Stingern |
+| Musik-Stems (`MusicPlayer`) | Alle Stems eines Sets laufen phasengleich; höhere Stufen steigen an derselben Taktstelle ein, ein Set-Wechsel beginnt auf der nächsten Taktgrenze, das alte Set blendet bis dorthin aus. Fehlt der Grund-Stem, bleiben die Aufbau-Stems weg. Pegel `MUSIC_LEVEL` 0,63, Stereo-Stems zusätzlich × √2. Gerechnet liegen Musik + Atmo damit 12–16 LU unter den Stingern |
 | Hintergrund-EQ und Nebel | Musik, Atmo und Umgebung: Hochpass 60 Hz, −4 dB bei 2,5 kHz (Sprache), bei Nebel Tiefpass in 6 s |
 | `scene()` | Ein Aufruf je Schritt setzt Atmo, Schichten, Bett, Ereignisse, Musik, Akzente (alle 25–60 s) und Nebel; die App ruft es ab Task 7.28 auf |
-| Puffer-Cache | 128 MiB dekodiertes PCM: Laufendes und Vorgemerktes braucht mit Musik-Stems bis rund 123 MiB |
+| Puffer-Cache | 96 MiB dekodiertes PCM; Laufendes und Vorgemerktes wird nie verworfen und darf das Budget mit Musik-Stems kurz überschreiten. Von gestuften Fassungen wird nur die vorab gewählte geladen |
 | Phasen-Atmosphäre | Nacht: Grillen/Wind + Eule, Wolf, Donner …; Tag: Vögel + Hahn, Kuh, Pferd … |
 | Keine konkurrierenden Sounds | immer nur ein Rollen-Sound; eine Probe stoppt beim nächsten Rollen-Sound |
 | Mobil entsperren | stiller Puffer in der ersten Geste (iOS), `resume()` bei jeder Berührung und beim Zurückkehren in die App |
