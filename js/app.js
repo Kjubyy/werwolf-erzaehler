@@ -785,7 +785,7 @@ function renderMenu() {
 }
 
 function renderEndDialog() {
-  $('winners').replaceChildren(...winnersFor(game.mode).map((w) =>
+  $('winners').replaceChildren(...winnersFor(game.mode, game.roles).map((w) =>
     button(w.art, w.label, async () => {
       if (!(await ask(`${w.label}? Das Spiel wird beendet. Du kannst es danach mit „Zurück ins Spiel“ zurücknehmen.`, 'Spiel beenden'))) return;
       audio.resume();

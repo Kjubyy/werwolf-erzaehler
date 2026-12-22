@@ -80,6 +80,14 @@ test('Sieger: Flötenspieler nur im Neumond-Modus', () => {
   assert.deepEqual(winnersFor('neumond').map((w) => w.id), ['dorf', 'werwoelfe', 'verliebte', 'floete']);
 });
 
+test('Sieger passend zu den Rollen (T18)', () => {
+  assert.deepEqual(winnersFor('standard', ['werwolf', 'seherin']).map((w) => w.id), ['dorf', 'werwoelfe']);
+  assert.deepEqual(winnersFor('neumond', ['werwolf', 'heiler']).map((w) => w.id), ['dorf', 'werwoelfe']);
+  assert.deepEqual(winnersFor('neumond', ['werwolf', 'amor', 'floetenspieler']).map((w) => w.id), ['dorf', 'werwoelfe', 'verliebte', 'floete']);
+  assert.deepEqual(winnersFor('standard', ['werwolf', 'floetenspieler']).map((w) => w.id), ['dorf', 'werwoelfe'], 'Flöte nur bei Neumond');
+  assert.ok(!('needs' in winnersFor('neumond')[3]), 'interne Felder bleiben verborgen');
+});
+
 test('SOUND_NAMES enthält alle Schritt-, Sieg- und Atmo-Sounds, ohne Duplikate', () => {
   const steps = buildRound({ mode: 'neumond', roles: all('neumond'), round: 1, dead: [] });
   for (const s of steps) for (const n of (s.optional ? s.cases.map((c) => c.sound) : [s.sound]).flat()) assert.ok(SOUND_NAMES.includes(n), n);

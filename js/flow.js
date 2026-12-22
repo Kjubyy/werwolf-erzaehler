@@ -65,8 +65,8 @@ export const DAY = [
 const WINNERS = [
   { id: 'dorf', label: 'Dorf gewinnt', art: 'dorf', sound: 'sieg-dorf' },
   { id: 'werwoelfe', label: 'Werwölfe gewinnen', art: 'werwolf-sieg', sound: 'sieg-werwoelfe' },
-  { id: 'verliebte', label: 'Verliebte gewinnen', art: 'liebende', sound: 'sieg-verliebte' },
-  { id: 'floete', label: 'Flötenspieler gewinnt', art: 'floete', sound: 'sieg-floete', neumond: true },
+  { id: 'verliebte', label: 'Verliebte gewinnen', art: 'liebende', sound: 'sieg-verliebte', needs: 'amor' },
+  { id: 'floete', label: 'Flötenspieler gewinnt', art: 'floete', sound: 'sieg-floete', neumond: true, needs: 'floetenspieler' },
 ];
 
 // Schritte mit mehreren Sound-Varianten (eine wird zufällig gewählt).
@@ -160,6 +160,10 @@ export function buildRound(cfg) {
   return [...pick(NIGHT, 'night', c), ...pick(DAY, 'day', c)];
 }
 
-export function winnersFor(mode) {
-  return WINNERS.filter((w) => !w.neumond || mode === 'neumond').map(({ neumond, ...w }) => w);
+// roles: nur Sieger anbieten, die mit diesen Rollen möglich sind (ohne Amor keine Verliebten).
+// Ohne roles alle der Spielart, damit gespeicherte Spiele mit jedem Sieger gültig bleiben (storage.js).
+export function winnersFor(mode, roles = null) {
+  return WINNERS
+    .filter((w) => (!w.neumond || mode === 'neumond') && (!roles || !w.needs || roles.includes(w.needs)))
+    .map(({ neumond, needs, ...w }) => w);
 }
