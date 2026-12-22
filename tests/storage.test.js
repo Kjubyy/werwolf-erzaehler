@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseGame, serializeGame, MAX_LOG, SCHEMA } from '../js/storage.js';
+import { parseGame, serializeGame, isNewerGame, writeStored, BACKUP_KEY, MAX_LOG, SCHEMA } from '../js/storage.js';
 import { createGame, setDead, next, prev, currentStep, progress, peekNext, canNext, canPrev, eventList, roundSteps, confirmEvent } from '../js/game.js';
 import { setPlayers, setRole, usePotion, setPlayerDead, toggleLover, protect, undo, history, grievingLover, mayorDead, toggleCharmed, addPlayer } from '../js/players.js';
 import { summarize, finish } from '../js/chronicle.js';
@@ -120,4 +120,51 @@ test('Fuzz: beschädigte Spielstände stürzen nie ab (T10)', () => {
     assert.ok(parseGame(serializeGame(back)), `Rundlauf verwirft ${p.join('.')}`);
   }
   assert.ok(rejected < paths.length * junk.length / 4, `zu viel verworfen: ${rejected}`);
+});
+
+// Speicher wie localStorage, optional mit vollem Zweitschlüssel
+const memory = (init = {}, full = null) => {
+  const m = new Map(Object.entries(init));
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => { if (k === full) throw new Error('voll'); m.set(k, String(v)); },
+    removeItem: (k) => { m.delete(k); },
+  };
+};
+const readable = () => serializeGame(createGame('standard', ['werwolf']));
+
+test('isNewerGame: nur eine höhere Schema-Version als Zahl', () => {
+  assert.equal(isNewerGame(JSON.stringify({ v: SCHEMA + 1 })), true);
+  for (const t of [readable(), '{"mode":"standard"}', '{"v":"2"}', '{kaputt', 'null', null]) assert.equal(isNewerGame(t), false, String(t));
+});
+
+test('writeStored: Unlesbares wird vor dem Löschen und Überschreiben gesichert', () => {
+  for (const text of [null, readable()]) {
+    const store = memory({ g: '{kaputt', [BACKUP_KEY]: 'älter' });
+    assert.equal(writeStored(store, 'g', text), true);
+    assert.equal(store.getItem(BACKUP_KEY), '{kaputt');
+    assert.equal(store.getItem('g'), text);
+  }
+});
+
+test('writeStored: ohne gelungene Sicherung bleibt der Stand liegen', () => {
+  const store = memory({ g: '{kaputt' }, BACKUP_KEY);
+  assert.throws(() => writeStored(store, 'g', null));
+  assert.equal(store.getItem('g'), '{kaputt');
+});
+
+test('writeStored: lesbarer Stand braucht keine Sicherung', () => {
+  const store = memory({ g: readable() });
+  writeStored(store, 'g', null);
+  assert.equal(store.getItem('g'), null);
+  assert.equal(store.getItem(BACKUP_KEY), null);
+});
+
+test('writeStored: neuerer Stand wird weder gelöscht noch überschrieben', () => {
+  const newer = JSON.stringify({ v: SCHEMA + 1 });
+  for (const text of [null, readable()]) {
+    const store = memory({ g: newer });
+    assert.equal(writeStored(store, 'g', text), false);
+    assert.equal(store.getItem('g'), newer);
+  }
 });

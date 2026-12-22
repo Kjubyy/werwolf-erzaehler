@@ -7,6 +7,7 @@ import { parseChronicle } from './chronicle.js';
 
 export const SCHEMA = 1; // Version des gespeicherten Spielstands
 export const MAX_LOG = 200; // so viele Verlaufs-Einträge bleiben zum Rückgängigmachen erhalten
+export const BACKUP_KEY = 'werwolf-game-verworfen'; // Rohtext des zuletzt verworfenen Spielstands
 
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const round = (x) => (Number.isInteger(x) && x >= 1 ? x : null);
@@ -117,6 +118,25 @@ export function parseGame(text) {
   }
   if (!currentStep(out)) return null;
   return out;
+}
+
+// Stammt der Text von einer neueren App-Version? Dann ist er nicht beschädigt, nur für diese App unlesbar.
+export function isNewerGame(text) {
+  try {
+    const g = JSON.parse(text);
+    return isObj(g) && typeof g.v === 'number' && g.v > SCHEMA;
+  } catch { return false; }
+}
+
+// Spielstand-Text unter key schreiben (null: löschen), ohne etwas Unlesbares zu verlieren. store: wie localStorage.
+// false: dort liegt ein neuerer Stand, er bleibt unangetastet. Scheitert die Sicherung, wirft es und nichts ändert sich.
+export function writeStored(store, key, text) {
+  const old = store.getItem(key);
+  if (isNewerGame(old)) return false;
+  if (old !== null && parseGame(old) === null) store.setItem(BACKUP_KEY, old);
+  if (text === null) store.removeItem(key);
+  else store.setItem(key, text);
+  return true;
 }
 
 // Spielstand → JSON-Text (mit Version, Verlauf gekürzt)

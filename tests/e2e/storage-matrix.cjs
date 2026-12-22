@@ -97,6 +97,7 @@ run({
     ok(await p.isVisible('#storage-note'), 'kein Hinweis auf den verworfenen Spielstand');
     ok((await p.textContent('#storage-note')).includes('beschädigt'), 'Hinweistext fehlt');
     ok(!(await p.isVisible('#resume-box')), 'Fortsetzen trotz beschädigtem Stand');
+    ok((await p.evaluate(() => localStorage.getItem('werwolf-game-verworfen'))) === '{"mode":"standard","kaputt":true}', 'Rohtext nicht gesichert');
     await p.reload();
     ok(!(await p.isVisible('#storage-note')), 'Hinweis erscheint bei jedem Laden');
     return { errors, info: 'einmaliger Hinweis, Stand entfernt' };
@@ -105,7 +106,8 @@ run({
   async I_verborgener_tab_ist_keine_pause(browser) {
     const { a, b, errors } = await twoTabs(browser);
     await advance(b);
-    await a.waitForTimeout(200); // Tab A hat den Stand von B übernommen
+    const want = await label(b);
+    await a.waitForFunction((l) => document.getElementById('step-label').textContent.trim() === l, want, { timeout: 3000 }); // Tab A hat übernommen
     await hide(a);
     await b.waitForTimeout(500);
     const c = (await state(b)).chronicle;
@@ -140,5 +142,50 @@ run({
     ok(!(await a.isVisible('#resume-box')), 'verworfenes Spiel lässt sich noch fortsetzen');
     ok((await state(a)) === null, 'verworfenes Spiel wieder angelegt');
     return { errors, info: 'Spielende und Abbruch kommen im anderen Tab an' };
+  },
+
+  async L_neuere_version_bleibt(browser) {
+    const newer = '{"v":2,"mode":"standard","neu":true}';
+    const raw = (p) => p.evaluate(() => localStorage.getItem('werwolf-game'));
+    const { page: p, errors } = await open(browser, { setup: { mode: 'standard' }, game: newer });
+    const note = async () => ((await p.isVisible('#storage-note')) ? p.textContent('#storage-note') : '');
+    ok((await note()).includes('neu laden'), `Hinweis: „${await note()}“`);
+    ok(!(await note()).includes('beschädigt'), 'als beschädigt gemeldet');
+    await p.click('#btn-quick');
+    ok(await p.isVisible('#title'), 'neues Spiel über dem neueren Stand gestartet');
+    await p.click('#btn-setup');
+    await p.click('.wiz-dots button[data-goto="4"]');
+    await p.click('#btn-start');
+    ok(await p.isVisible('#storage-note'), 'nach „Spiel starten“ kein Hinweis');
+    await p.reload();
+    ok((await raw(p)) === newer, `Stand verändert: ${await raw(p)}`);
+    return { errors, info: 'Hinweis „neu laden“, Stand unangetastet' };
+  },
+
+  async M_neuere_version_aus_anderem_tab(browser) {
+    const newer = '{"v":2,"mode":"standard","neu":true}';
+    const { a, b, errors } = await twoTabs(browser);
+    await b.evaluate((t) => localStorage.setItem('werwolf-game', t), newer);
+    await a.waitForSelector('#storage-note', { state: 'visible', timeout: 3000 });
+    await hide(a);
+    await a.reload();
+    ok((await a.evaluate(() => localStorage.getItem('werwolf-game'))) === newer, 'neuerer Stand zerstört');
+    return { errors, info: 'älterer Tab lässt den neueren Stand stehen' };
+  },
+
+  async N_verpasstes_ereignis(browser) {
+    const { page: p, errors } = await open(browser, { setup: { mode: 'standard' } });
+    await p.click('#btn-quick');
+    // ohne storage-Ereignis weitergespielt (eingefrorener Tab, Zurück-Cache)
+    const jump = (index) => p.evaluate((i) => localStorage.setItem('werwolf-game', JSON.stringify({ ...JSON.parse(localStorage.getItem('werwolf-game')), index: i, stepId: undefined })), index);
+    for (const [index, event] of [[3, 'visibilitychange'], [1, 'pageshow']]) {
+      const before = await label(p);
+      await jump(index);
+      await p.evaluate((e) => (e === 'pageshow' ? window.dispatchEvent(new PageTransitionEvent(e, { persisted: true })) : document.dispatchEvent(new Event(e))), event);
+      ok((await label(p)) !== before, `${event}: veralteter Stand ${before}`);
+      await advance(p);
+      ok((await state(p)).index === index + 1, `${event}: Weiter führt zu Index ${(await state(p)).index}`);
+    }
+    return { errors, info: 'sichtbar oder aus dem Zurück-Cache: fremder Stand wird übernommen' };
   },
 });
