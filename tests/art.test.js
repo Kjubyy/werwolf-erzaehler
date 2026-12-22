@@ -34,3 +34,11 @@ test('Kein Emoji in der Oberfläche', () => {
     lines.forEach((l, i) => assert.ok(!EMOJI.test(l), `${f}:${i + 1}: ${l.trim().slice(0, 60)}`));
   }
 });
+
+test('Ein Symbol, eine Bedeutung: Wiederholen nur für Nochmal, Abspielen für Proben', () => {
+  const html = readFileSync(new URL('index.html', root), 'utf8').split('\n');
+  for (const l of html.filter((x) => x.includes('#i-repeat'))) assert.match(l, /id="btn-(repeat|replay)"/, `i-repeat zweckentfremdet: ${l.trim().slice(0, 70)}`);
+  for (const l of html.filter((x) => x.includes('data-preview'))) assert.match(l, /#i-play"/, `Probe ohne Abspiel-Symbol: ${l.trim().slice(0, 70)}`);
+  assert.ok(symbols.has('i-play') && symbols.has('i-book'));
+  assert.ok(!html.some((l) => l.includes('Der Pfeil spielt')), 'Erklärsatz als Krücke');
+});

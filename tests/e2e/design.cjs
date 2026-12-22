@@ -741,6 +741,23 @@ const checks = {
     }
     return { errors, info: 'ohne und mit Spielerliste verdeckt' };
   },
+  // SLOP-GATE-09, SLOP-AUDIT-08, CRIT-A-23: Symbol und Text mit Abstand; SLOP-GATE-11, CRIT-A-18: Aufklapp-Zeichen
+  async A23_icon_abstand(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'neumond' } });
+    await p.click('#btn-quick');
+    await p.click('#btn-menu');
+    await p.click('#btn-end-open');
+    const gap = await p.$eval('#winners button', (b) => { const s = getComputedStyle(b); return `${s.display}|${s.columnGap}`; });
+    ok(gap === 'flex|8px', `Sieger-Knopf ohne Abstand zwischen Symbol und Text (${gap})`);
+    await p.click('#end-dialog [data-close]:not(.icon)');
+    await p.click('#btn-close');
+    await toStep(p, 'Ereignis ziehen');
+    const mark = await p.$eval('#event-help summary', (s) => getComputedStyle(s, '::before').borderRightStyle);
+    await shot(p, 'a23-ereignis');
+    await context.close();
+    ok(mark === 'solid', 'Ereignis-Hilfe ohne Aufklapp-Zeichen');
+    return { errors, info: 'Abstand 8px, Aufklapp-Zeichen da' };
+  },
 };
 
 (async () => {

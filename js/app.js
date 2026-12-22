@@ -918,7 +918,7 @@ function syncSilentControls() {
   const on = audio.silent;
   document.querySelectorAll('[data-preview], #menu-sounds button').forEach((b) => { b.disabled = on; });
   $('test-tone-note').textContent = on ? '„Ohne Ton spielen“ ist an, deshalb kein Testton.' : 'Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.';
-  $('mix-note').textContent = `Jede Ebene einzeln einstellen. Der Pfeil spielt eine kurze Probe.${on ? ' Ohne Ton ist keine Probe möglich.' : ''}`;
+  $('mix-note').textContent = `Jede Ebene einzeln einstellen.${on ? ' Ohne Ton ist keine Probe möglich.' : ''}`;
 }
 
 // „Nochmal“ (unten und im Menü): ohne Ton wirkungslos, auf dem Sonderfall-Schritt spielen die Fall-Knöpfe
