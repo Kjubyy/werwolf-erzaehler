@@ -64,3 +64,11 @@ Effekte: Ausschnitt aus [three.js](https://github.com/mrdoob/three.js) r187, Liz
 
 ## Hosting
 GitHub Pages: *Settings → Pages → Deploy from a branch → `main` / `(root)`*
+
+## Lizenz
+Code: alle Rechte vorbehalten (keine offene Lizenz, Entscheidung E1). Fremdmaterial mit eigenen Lizenzen:
+- Sounds: CC0, Nachweis je Datei in [`sounds/LICENSES.md`](sounds/LICENSES.md)
+- Figuren von game-icons.net: CC BY 3.0, [`icons/LICENSES.md`](icons/LICENSES.md)
+- Schrift Grenze Gotisch: SIL OFL 1.1, [`fonts/OFL.txt`](fonts/OFL.txt)
+- three.js (Ausschnitt): MIT, [`vendor/LICENSE-three.txt`](vendor/LICENSE-three.txt)
+- Impeccable-Skill: Apache 2.0, [`.claude/skills/impeccable/LICENSE`](.claude/skills/impeccable/LICENSE)

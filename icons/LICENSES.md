@@ -30,3 +30,8 @@ Die Figuren stammen von [game-icons.net](https://game-icons.net) und stehen unte
 | werwolf-sieg | werewolf | Lorc |
 
 Die Bedien-Icons (Menü, Zurück, Nochmal …), der Dorf-Horizont und die Ornamente sind eigene Zeichnungen.
+
+## App-Icon und Ladebilder
+
+`icon.svg`, `icon-180.png`, `icon-512.png`, `icon-maskable-512.png`, `splash-1170x2532.png`, `splash-2048x2732.png`:
+eigene Zeichnung „Wolf vor Mond“ im Scherenschnitt-Stil (siehe Kommentar in `icon.svg`). Alle Rechte vorbehalten, wie beim Code.
