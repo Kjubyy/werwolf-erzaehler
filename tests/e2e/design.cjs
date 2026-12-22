@@ -516,6 +516,14 @@ const checks = {
       await toStep(p, 'Ereignis ziehen');
       await p.click('#event-kind button[data-kind="dauerhaft"]');
       await p.click('#btn-event-done');
+      // drei aktive Ereignisse: die breiteste übliche Anzeige
+      await p.evaluate(() => {
+        const g = JSON.parse(localStorage.getItem('werwolf-game'));
+        const [e] = Object.values(g.events);
+        g.events = { 2: e, 3: e, 4: e };
+        localStorage.setItem('werwolf-game', JSON.stringify(g));
+        sessionStorage.clear();
+      });
       for (let round = 1; round <= 13; round++) {
         await p.evaluate((r) => {
           const g = JSON.parse(localStorage.getItem('werwolf-game'));
@@ -539,6 +547,7 @@ const checks = {
           });
           const where = `${w}px „${r.title}“`;
           ok(r.badge, `${where}: Ereignis-Anzeige fehlt`);
+          ok((await p.getAttribute('#events-badge', 'aria-label')) === '3 Ereignisse', `${where}: nicht drei Ereignisse`);
           ok(r.night === (time === 'Nacht'), `${where}: ${time} nicht erreicht`);
           if (r.cut > 0) bad.push(`${where} um ${r.cut} px gekürzt`);
           if (r.right > w - r.gutter + 0.5) bad.push(`${where}: ☰ endet bei ${Math.round(r.right)}`);
@@ -550,6 +559,60 @@ const checks = {
     }
     ok(!bad.length, bad.join('; '));
     return { errors, info: 'Runden 1–13, Tag und Nacht, 360/340/320' };
+  },
+  // CRIT-A-13/14/22, SLOP-GATE-06/08/15/16/18, SLOP-AUDIT-06/10: Spielende verständlich, eine Hauptaktion
+  async A13_spielende(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD } } });
+    await p.click('#btn-quick');
+    await p.click('#btn-menu');
+    const closeFont = await p.$eval('#btn-close', (b) => getComputedStyle(b).fontFamily);
+    ok(!/Grenze/.test(closeFont), `Gotisch auf Dialogknopf „Zurück zum Spiel“: ${closeFont}`);
+    await p.click('#btn-end-open');
+    const keep = await p.$eval('#end-dialog [data-close]:not(.icon)', (b) => getComputedStyle(b).borderTopWidth);
+    ok(keep !== '2px', '„Weiterspielen“ stärker betont als die Sieger-Wahl');
+    await p.click('#winners button:has-text("Dorf gewinnt")');
+    ok(!(await p.isVisible('#confirm')), 'Rückfrage beim Sieger, obwohl das Ende umkehrbar ist');
+    await p.waitForFunction(() => document.getElementById('phase').textContent === 'Spielende');
+    const unend = (await p.textContent('#btn-unend')).trim();
+    ok(unend === 'Zurück ins Spiel', `Zurück-ins-Spiel-Knopf ohne sichtbaren Text („${unend}“)`);
+    ok((await p.locator('#end-recap small').count()) === 0, 'Hinweis auf „Zurück ins Spiel“ doppelt');
+    const again = await box(p, '#btn-again');
+    ok(again.height <= 80, `„Neu einrichten“ bricht um (${again.height} px)`);
+    await shot(p, 'a13-ende');
+    for (const [width, height] of [[360, 640], [320, 568], [667, 375], [844, 390], [390, 844]]) {
+      await p.setViewportSize({ width, height });
+      await shot(p, `a13-ende-${width}`);
+      const bad = await p.$$eval('#end-controls button', (els) => els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return el.scrollWidth > el.clientWidth || r.right > innerWidth || r.height > 84 ? `${el.textContent.trim()} ${Math.round(r.width)}×${Math.round(r.height)}` : '';
+      }).filter(Boolean));
+      ok(!bad.length, `${width}px: Knöpfe unten passen nicht: ${bad.join(', ')}`);
+      // Der Siegername ist ohne Scrollen lesbar: alle vier Ecken des Textes im Bild und unverdeckt
+      const seen = await p.evaluate(() => {
+        for (const id of ['step-label', 'end-recap']) {
+          const walk = document.createTreeWalker(document.getElementById(id), NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const i = n.textContent.indexOf('Dorf gewinnt');
+            if (i < 0) continue;
+            const range = document.createRange();
+            range.setStart(n, i);
+            range.setEnd(n, i + 'Dorf gewinnt'.length);
+            const r = range.getBoundingClientRect();
+            const hit = [[r.left + 1, r.top + 2], [r.right - 1, r.top + 2], [r.left + 1, r.bottom - 2], [r.right - 1, r.bottom - 2]]
+              .every(([x, y]) => n.parentElement.contains(document.elementFromPoint(x, y)));
+            if (hit) return id;
+          }
+        }
+        return '';
+      });
+      ok(seen, `${width}×${height}: Siegername nicht sichtbar`);
+    }
+    await p.click('#btn-again');
+    await p.click('#btn-wiz-back');
+    const resumePrimary = await p.$eval('#btn-resume', (b) => b.classList.contains('primary'));
+    ok(!resumePrimary, '„Letztes Spiel ansehen“ ist der goldene Hauptknopf');
+    await context.close();
+    return { errors, info: `Neu einrichten ${again.height} px hoch` };
   },
 };
 

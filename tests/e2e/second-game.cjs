@@ -16,7 +16,7 @@ run({
     const first = await look(p);
     await p.click('#btn-menu');
     await p.click('#btn-end-open');
-    await p.click('#btn-new'); // „Ohne Sieger abbrechen und neu beginnen“
+    await p.click('#btn-new'); // „Ohne Sieger abbrechen“
     await p.click('#confirm-yes');
     await p.click('.wiz-dots button[data-goto="4"]');
     await p.click('#btn-start');

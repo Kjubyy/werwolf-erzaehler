@@ -223,10 +223,11 @@ function button(icon, text, onClick, sub) {
 }
 
 // Bestätigungs-Dialog. Liefert true, wenn der Nutzer bestätigt.
-function ask(text, yesLabel) {
+function ask(text, yesLabel, noLabel = 'Weiterspielen') {
   const dlg = $('confirm');
   $('confirm-text').textContent = text;
   $('confirm-yes').textContent = yesLabel;
+  $('confirm-no').textContent = noLabel;
   dlg.returnValue = '';
   dlg.showModal();
   $('confirm-no').focus();
@@ -374,10 +375,13 @@ function renderStart() {
     const players = dash.enabled ? dash.namesForNewGame().length : 0;
     $('quick-info').textContent = [modeName(mode), `${n} Rollen`, players ? `${players} Spieler` : ''].filter(Boolean).join(' · ');
   }
-  // Ein Hauptknopf: Fortsetzen, sonst Schnellstart, sonst Neues Spiel
-  $('btn-quick').classList.toggle('primary', !has && started);
-  $('btn-setup').classList.toggle('primary', !has && !started);
-  $('btn-setup').classList.toggle('secondary', has || started);
+  // Ein Hauptknopf: laufendes Spiel fortsetzen, sonst Schnellstart, sonst Neues Spiel (ein beendetes Spiel ist nur Rückblick)
+  const live = has && !game.ended;
+  $('btn-resume').classList.toggle('primary', live);
+  $('btn-resume').classList.toggle('secondary', !live);
+  $('btn-quick').classList.toggle('primary', !live && started);
+  $('btn-setup').classList.toggle('primary', !live && !started);
+  $('btn-setup').classList.toggle('secondary', live || started);
   setThemeColor();
 }
 
@@ -623,8 +627,8 @@ function renderEventsMenu() {
     if (e.active) {
       const b = document.createElement('button');
       b.className = 'quiet';
-      b.textContent = 'beendet';
-      b.setAttribute('aria-label', `Ereignis von Tag ${e.round} als beendet markieren`);
+      b.textContent = 'Ist vorbei';
+      b.setAttribute('aria-label', `Ist vorbei: Ereignis von Tag ${e.round}`);
       b.addEventListener('click', () => { go(endEvent(game, e.round), false); renderEventsMenu(); });
       li.append(b);
     } else if (e.kind && e.kind !== 'sofort') {
@@ -710,12 +714,10 @@ function render(autoplay) {
     $('cases').hidden = true;
     $('event-panel').hidden = true;
     $('up-next').textContent = '';
-    const recap = [`Nach ${nights(game.round)}.`];
+    const recap = [`${w.label}. Nach ${nights(game.round)}.`]; // Sieger auch hier: die Karte ist auf kleinen Handys angeschnitten
     if (dead.length) recap.push(` Gefallen: ${dead.map((r) => r.name).join(', ')}.`);
-    const undo = document.createElement('small');
-    undo.textContent = 'Fehltipp? „Zurück ins Spiel“ nimmt das Ende zurück.';
     $('end-recap').hidden = false;
-    $('end-recap').replaceChildren(recap.join(''), document.createElement('br'), undo);
+    $('end-recap').replaceChildren(recap.join('')); // „Zurück ins Spiel“ steht als Knopf direkt darunter
     $('end-chronicle').hidden = !renderChronicle($('end-chronicle'));
     if (changed) $('announce').textContent = `Spielende: ${w.label}`;
     return;
@@ -889,9 +891,9 @@ function renderMenu() {
 }
 
 function renderEndDialog() {
+  // Sieger antippen beendet sofort: ein Fehltipp lässt sich mit „Zurück ins Spiel“ zurücknehmen, eine Rückfrage wäre doppelt
   $('winners').replaceChildren(...winnersFor(game.mode, game.roles).map((w) =>
-    button(w.art, w.label, async () => {
-      if (!(await ask(`${w.label}? Das Spiel wird beendet. Du kannst es danach mit „Zurück ins Spiel“ zurücknehmen.`, 'Spiel beenden'))) return;
+    button(w.art, w.label, () => {
       audio.resume();
       for (const d of document.querySelectorAll('dialog[open]')) d.close();
       audio.stopAtmo();
@@ -1029,7 +1031,7 @@ async function startGame() {
   // Über einen neueren Stand wird nicht gespeichert: statt ungesichert zu spielen, erst neu laden
   syncIfChanged();
   if (newer) { goStart(); return; }
-  if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
+  if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten', 'Spiel behalten'))) return;
   stopTitleScene();
   discardedNote = false;
   $('storage-note')?.remove();
@@ -1093,7 +1095,7 @@ $('btn-close-x').addEventListener('click', () => $('menu').close());
 $('btn-chronicle').addEventListener('click', () => { renderChronicle($('chronicle-body')); $('chronicle-dialog').showModal(); });
 $('btn-end-open').addEventListener('click', () => { renderEndDialog(); $('end-dialog').showModal(); });
 $('btn-new').addEventListener('click', async () => {
-  if (!(await ask('Laufendes Spiel ohne Sieger abbrechen? Der Spielstand wird gelöscht.', 'Abbrechen und neu'))) return;
+  if (!(await ask('Laufendes Spiel ohne Sieger abbrechen? Der Spielstand wird gelöscht.', 'Spiel löschen'))) return;
   game = null;
   saveGame();
   goStart(true);
@@ -1101,7 +1103,7 @@ $('btn-new').addEventListener('click', async () => {
 document.querySelectorAll('[data-help]').forEach((b) => b.addEventListener('click', () => $('help').showModal()));
 document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 
-// Spielende zurücknehmen; „Neues Spiel einrichten“ behält das beendete Spiel, bis wirklich neu gestartet wird
+// Spielende zurücknehmen; „Neu einrichten“ behält das beendete Spiel, bis wirklich neu gestartet wird
 $('btn-unend').addEventListener('click', () => { audio.resume(); go(resumeGame(game), false); focusMain(); });
 $('btn-again').addEventListener('click', () => {
   // Gleiche Spielart und Rollen für die nächste Partie vorauswählen

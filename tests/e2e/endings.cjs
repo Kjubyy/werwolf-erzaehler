@@ -6,7 +6,7 @@ const winnerLabels = async (p) => {
   await p.click('#btn-menu');
   await p.click('#btn-end-open');
   const list = await p.$$eval('#winners button .txt', (xs) => xs.map((x) => x.textContent.replace(/\u00ad/g, '').trim()));
-  await p.click('#end-dialog .secondary[data-close]');
+  await p.click('#end-dialog [data-close]:not(.icon)');
   return list;
 };
 
@@ -45,5 +45,25 @@ run({
     await p.click('#btn-unend');
     ok((await label(p)) === 'Was ist heute passiert?', `Zurück ins Spiel landet bei ${await label(p)}`);
     return { errors, info: 'später Tod verschiebt das beendete Spiel nicht' };
+  },
+
+  // Neustart über ein laufendes Spiel: Ablehnen behält es („Spiel behalten“), sonst heißt Ablehnen „Weiterspielen“
+  async D_rueckfrage_beim_neustart(browser) {
+    const { page: p, errors } = await open(browser, { setup: { mode: 'standard' } });
+    await p.click('#btn-quick');
+    await p.click('#btn-next');
+    const before = await label(p);
+    await p.reload();
+    await p.click('#btn-quick');
+    const no = (await p.textContent('#confirm-no')).trim();
+    ok(no === 'Spiel behalten', `Ablehnen heißt „${no}“`);
+    await p.click('#confirm-no');
+    await p.click('#btn-resume');
+    ok((await label(p)) === before, `Spiel nicht behalten: ${await label(p)}`);
+    await p.click('#btn-menu');
+    await p.click('#btn-end-open');
+    await p.click('#btn-new');
+    ok((await p.textContent('#confirm-no')).trim() === 'Weiterspielen', 'Standard-Ablehnen nicht zurück');
+    return { errors, info: 'Spiel behalten' };
   },
 });
