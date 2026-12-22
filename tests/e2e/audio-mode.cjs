@@ -100,8 +100,11 @@ run({
     const off = async () => [await p.isDisabled('#btn-replay'), await p.$eval('#btn-repeat', (b) => b.disabled)];
     await p.click('#btn-quick');
     ok((await off()).every(Boolean), `ohne Ton nicht gesperrt: ${await off()}`);
+    const note = () => p.$eval('#quick-note', (el) => (el.hidden ? '' : el.textContent));
+    ok((await note()) === 'Ohne Ton gibt es nichts abzuspielen.', `Hinweis ohne Ton: „${await note()}“`);
     await p.keyboard.press('t');
     ok((await off()).every((v) => !v), `mit Ton noch gesperrt: ${await off()}`);
+    ok((await note()) === '', `Hinweis mit Ton: „${await note()}“`);
     await toggle(p, '#btn-mute');
     ok((await off()).every(Boolean), `nach „Ton aus“ nicht gesperrt: ${await off()}`);
     return { errors, info: 'gesperrt ohne Ton, frei mit Ton' };

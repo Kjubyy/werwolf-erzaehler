@@ -691,7 +691,7 @@ function render(autoplay) {
   applyLiving(livingState(game), fx); // lebendiger Hintergrund: bei jedem Rendern, kostet nichts ohne Änderung
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
-  if (locked) { syncRepeat(); $('btn-skip').disabled = true; $('dead-chips').hidden = true; $('quick-note').hidden = true; }
+  if (locked) { syncRepeat(); $('btn-skip').disabled = true; $('dead-chips').hidden = true; }
   $('mode-badge').hidden = game.mode !== 'neumond';
   renderDots();
   renderEventsBadge();
@@ -743,7 +743,6 @@ function render(autoplay) {
   $('btn-prev').disabled = !canPrev(game);
   // Auf dem Sonderfall-Schritt spielen die Fall-Knöpfe den Ton; „Nochmal“ und „Ohne Ton“ entfallen.
   syncRepeat();
-  $('quick-note').hidden = !step.optional;
   // Pflicht-Schritt (Ereigniskarte): Weiter erst nach der Bestätigung
   const blocked = !canNext(game);
   $('btn-skip').disabled = step.optional || blocked;
@@ -911,7 +910,10 @@ function openMenu() {
 // „Nochmal“ (unten und im Menü): ohne Ton wirkungslos, auf dem Sonderfall-Schritt spielen die Fall-Knöpfe
 function syncRepeat() {
   if (!game) return;
-  $('btn-repeat').disabled = $('btn-replay').disabled = audio.silent || (!game.ended && !!currentStep(game).optional);
+  const cases = !game.ended && !!currentStep(game).optional;
+  $('btn-repeat').disabled = $('btn-replay').disabled = audio.silent || cases;
+  $('quick-note').hidden = !(audio.silent || cases);
+  $('quick-note').textContent = audio.silent ? 'Ohne Ton gibt es nichts abzuspielen.' : 'Hier spielen die Fall-Knöpfe den Ton.';
 }
 
 function setSilent(on) {
