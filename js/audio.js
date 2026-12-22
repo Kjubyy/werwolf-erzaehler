@@ -6,6 +6,7 @@
 //   Atmo-Schleife → atmo → duckAtmo ┐                 │
 //   Bett/Musik → bed → duckBed ─────┼────────────────┴→ master → Ausgang
 //   Umgebungs-Ereignis → ev → duckEv ┘
+//   duckAtmo, duckBed, duckEv → bgEQ (Hochpass 60 Hz · −4 dB bei 2,5 kHz · Nebel-Tiefpass) → master
 // Die duck-Knoten senken Musik, Atmo und Umgebung je Ebene ab, solange ein Rollen-Sound läuft.
 const FADE = 5; // Sekunden Überblendung der Atmo-Schichten, wenn der Aufrufer nichts vorgibt
 export const PHASE_FADE = { night: 3.5, day: 5 }; // passend zum Bild: Nacht wird in 2,6 s dunkel, der Morgen dauert 4,4 s
@@ -46,7 +47,9 @@ export function storedVolume({ volume, curve } = {}) {
 }
 export const RETRY_MISSING = 60; // s, bis eine fehlende Datei erneut angefragt wird
 const KILL_PAD = 0.1; // s nach dem Ausblenden, dann wird die Quelle gestoppt
-export const BUFFER_BUDGET = 64 * 1024 * 1024; // Bytes dekodiertes PCM; darüber werden die ältesten Einmal-Sounds verworfen
+// Bytes dekodiertes PCM; darüber werden die ältesten Einmal-Sounds verworfen. Geschützt (laufend, auslaufend, vorgemerkt)
+// sind mit Musik-Stems bis rund 123 MiB (Wechsel Tag → Nacht ab Runde 4, mit Regen).
+export const BUFFER_BUDGET = 128 * 1024 * 1024;
 export const bufferBytes = (b) => b.length * b.numberOfChannels * 4;
 
 // decodeAudioData mit Callback-Fallback: ältere Safari (webkitAudioContext) liefern kein Promise.
@@ -249,6 +252,12 @@ export class SoundBoard {
     this.fxEnd = -Infinity;
     this.previewNode = null;
     this.previewGen = 0; // jede neue Probe und jeder Rollen-Sound macht ältere, noch ladende Proben ungültig
+    this.music = new MusicPlayer(this); // Musik-Stems im Bus „bed“ (Regler „Musik“)
+    this.accentList = [];
+    this.accentTimer = null;
+    this.lastScene = null;
+    this.fogNode = null;
+    this.fogHz = OPEN_HZ;
     this.onPlaying = null; // Rückmeldung: Effekt läuft (true) / ist zu Ende (false)
     this.silent = false; // „Ohne Ton spielen“: nichts laden, nichts abspielen
     this.ownMusic = false; // „Eigene Musik weiterlaufen lassen“: andere Apps nicht pausieren
@@ -288,13 +297,14 @@ export class SoundBoard {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.masterGain();
       this.master.connect(this.ctx.destination);
+      const bg = this.makeBgEq();
       for (const k of LEVELS) {
         const g = this.ctx.createGain();
         g.gain.value = gainFor(this.levels[k]);
         if (k === 'fx') g.connect(this.master);
         else {
           const d = this.ctx.createGain();
-          d.connect(this.master);
+          d.connect(bg); // Musik, Atmo und Umgebung laufen durch den Hintergrund-EQ
           g.connect(d);
           this.duckNodes[k] = d;
         }
@@ -363,6 +373,7 @@ export class SoundBoard {
         s.fadeOut();
         if (s.fading) s.kill(s.fading, 0.2); // kurz: gleich wird angehalten
       }
+      this.music.play(null, { fade: 0.3 });
       this.muteTimer = setTimeout(() => { if (this.silent) this.ctx.suspend().catch(() => {}); }, 300); // erst ausblenden
       return;
     }
@@ -373,6 +384,8 @@ export class SoundBoard {
       s.name = null;
       s.set(name, { level: s.level, swell: s.swell });
     }
+    const music = this.lastScene?.music;
+    if (music) this.music.play({ ...music, delay: 0 }); // sofort: die Pause des Morgens ist längst vorbei
   }
 
   setAtmoVolume(v) {
@@ -402,6 +415,8 @@ export class SoundBoard {
     if (hidden) {
       clearTimeout(this.eventTimer);
       this.eventTimer = null;
+      clearTimeout(this.accentTimer);
+      this.accentTimer = null;
       this.graceTimer = setTimeout(() => this.sleep(), this.grace * 1000);
       return;
     }
@@ -412,6 +427,7 @@ export class SoundBoard {
       for (const s of this.slots()) s.startSwell();
     }
     if (this.events.length && !this.eventTimer) this.scheduleEvent();
+    if (this.accentList.length && !this.accentTimer) this.scheduleAccent();
   }
 
   sleep() {
@@ -470,7 +486,7 @@ export class SoundBoard {
   pinned() {
     const slots = [this.atmoSlot, ...this.layerSlots, this.bedSlot];
     const names = slots.flatMap((s) => [s.name, s.fading?.name]);
-    names.push(this.fx?.name, this.previewNode?.name);
+    names.push(this.fx?.name, this.previewNode?.name, ...this.music.voices.keys());
     return new Set([...names, ...this.keep].filter(Boolean));
   }
 
@@ -687,7 +703,7 @@ export class SoundBoard {
 
   // Zufällige, leise Einzel-Ereignisse (Eule, ferner Hund …) streuen, damit die Atmo lebt.
   ambience(names = [], gap = EVENT_GAP.day) {
-    if (names.join('|') === this.events.join('|')) return;
+    if (names.join('|') === this.events.join('|') && gap.join() === this.eventGap.join()) return;
     this.events = names;
     this.eventGap = gap;
     clearTimeout(this.eventTimer);
@@ -728,11 +744,198 @@ export class SoundBoard {
     this.note('ev', name);
   }
 
-  // Atmo, Bett und Ereignisse beenden.
+  // Hintergrund-EQ für Musik, Atmo und Umgebung: Hochpass 60 Hz, Sprachlücke −4 dB bei 2,5 kHz, Nebel-Tiefpass.
+  makeBgEq() {
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 60;
+    const peak = this.ctx.createBiquadFilter();
+    peak.type = 'peaking';
+    peak.frequency.value = 2500;
+    peak.Q.value = 0.7;
+    peak.gain.value = -4;
+    const fog = this.ctx.createBiquadFilter();
+    fog.type = 'lowpass';
+    fog.frequency.value = OPEN_HZ;
+    hp.connect(peak).connect(fog).connect(this.master);
+    this.fogNode = fog;
+    return hp;
+  }
+
+  // Nebel: Musik, Atmo und Umgebung dumpfer (hz) oder wieder offen (null), in 6 s wie das Bild.
+  fog(hz) {
+    const to = hz ?? OPEN_HZ;
+    if (!this.fogNode || to === this.fogHz) return; // gleiches Ziel: die laufende Rampe nicht neu beginnen
+    this.fogHz = to;
+    const f = this.fogNode.frequency;
+    const t = this.ctx.currentTime;
+    const from = f.value;
+    f.cancelScheduledValues(t);
+    f.setValueAtTime(from, t);
+    f.linearRampToValueAtTime(to, t + FOG_SECS);
+  }
+
+  accents(list = []) {
+    if (list.join('|') === this.accentList.join('|')) return;
+    this.accentList = list;
+    clearTimeout(this.accentTimer);
+    this.accentTimer = null;
+    if (list.length) this.scheduleAccent();
+  }
+
+  scheduleAccent() {
+    const [lo, hi] = ACCENT_GAP;
+    this.accentTimer = setTimeout(() => {
+      this.playAccent();
+      this.scheduleAccent();
+    }, (lo + Math.random() * (hi - lo)) * 1000);
+  }
+
+  // Darf gerade ein Akzent erklingen? Nur in laufender Musik, nie im Hintergrund, ohne Ton, über Rollen-Sound oder Probe.
+  accentAllowed() {
+    return !!this.ctx && !this.hidden && !this.silent && !this.fx && !this.previewNode && !!this.music.set
+      && this.ctx.state === 'running';
+  }
+
+  async playAccent() {
+    if (!this.accentAllowed() || !this.accentList.length) return;
+    const list = this.accentList;
+    const name = this.pick(list);
+    const buf = await this.load(name);
+    if (!buf || this.accentList !== list || !this.accentAllowed()) return; // während des Ladens überholt
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.8 * MUSIC_LEVEL;
+    src.connect(g).connect(this.bus.bed);
+    src.start();
+    this.note('accent', name);
+  }
+
+  // Wendet das Klangbild eines Schritts (js/soundscape.js) in einem Aufruf an.
+  scene(s) {
+    this.lastScene = s; // für „Ton an“ nach dem Ohne-Ton-Modus
+    if (!this.ctx) return;
+    const fade = s.fade ?? FADE;
+    this.atmo(s.atmo, { fade, level: ATMO_LEVEL * (s.atmoLevel ?? 1) });
+    this.layers(s.layers ?? [], { fade });
+    this.bed(s.bed);
+    this.ambience(s.events?.list ?? [], s.events?.gap);
+    this.music.play(s.music, { fade: s.scene === 'end' ? 1.5 : 4 });
+    this.accents(s.accents ?? []);
+    this.fog(s.lowpass);
+  }
+
+  // Atmo, Bett, Ereignisse, Musik und Nebel beenden.
   stopAtmo() {
     this.atmoSlot.stop();
     this.layerSlots.forEach((s) => s.stop());
     this.bedSlot.stop();
     this.ambience([]);
+    this.music.play(null, { fade: 1.5 });
+    this.accents([]);
+    this.fog(null);
+    this.lastScene = null;
+  }
+}
+
+// --- Musik (Phase 7.25) ---------------------------------------------------------------------------------------------
+export const MUSIC_PAD = 0.1; // s Polster an beiden Enden jeder Musik-Datei (tools/sound/dsp.py LOOP_PAD)
+export const ACCENT_GAP = [25, 60]; // s zwischen zwei Musik-Akzenten
+// Pegel der Musik innerhalb ihrer Ebene (−4 dB): Musik und Atmo liegen damit bei Standardreglern rund 12–15 LU unter
+// den Stingern. Stereo-Stems zusätzlich × √2: Mono-Dateien klingen auf beiden Kanälen, also 3 dB lauter.
+export const MUSIC_LEVEL = 0.63;
+const FOG_SECS = 6; // wie LIVING_SECS.mist in js/fx.js
+const OPEN_HZ = 20000;
+
+// Nächste Taktgrenze eines Sets, das bei start begann (für Set-Wechsel auf den Takt).
+export function nextBar(start, now, bar) {
+  return start + Math.ceil((now - start) / bar - 1e-9) * bar;
+}
+
+// Musik-Set: alle Stems eines Sets laufen phasengleich (gemeinsamer Start und Versatz auf der AudioContext-Uhr).
+// Neue Stems (höhere Stufe) steigen an der passenden Stelle ein; ein Set-Wechsel beginnt auf der nächsten Taktgrenze.
+export class MusicPlayer {
+  constructor(board) {
+    this.board = board;
+    this.set = null; // { name, bar, start, offset }
+    this.voices = new Map(); // Stem-Name → { src, gain, when, trim, target }
+    this.req = 0;
+  }
+
+  async play(spec, { fade = 4 } = {}) {
+    const b = this.board;
+    if (!b.ctx) return;
+    const req = ++this.req;
+    if (!spec || b.silent) {
+      this.stopAll(fade);
+      this.set = null;
+      return;
+    }
+    const now = b.ctx.currentTime;
+    if (this.set?.name !== spec.set) {
+      const old = this.set;
+      const at = Math.max(old ? nextBar(old.start, now + 0.05, old.bar) : now + 0.05, now + (spec.delay ?? 0));
+      this.stopAll(Math.min(fade, 2));
+      this.set = { name: spec.set, bar: spec.bar, start: at, offset: Math.floor(Math.random() * 12) * spec.bar };
+    }
+    for (const [name, v] of this.voices) if (!(name in spec.stems)) this.stopVoice(name, v, fade);
+    let first = true;
+    for (const [name, gain] of Object.entries(spec.stems)) {
+      const ok = await this.stem(name, gain, fade, req);
+      // fehlt der erste Stem (Grundlage), bleiben auch die Aufbau-Stems weg; überholte Aufrufe hören auf
+      if (req !== this.req || (first && !ok)) return;
+      first = false;
+    }
+  }
+
+  // Startet einen Stem oder führt seinen Pegel nach. false: nichts klingt (fehlt oder überholt).
+  async stem(name, gain, fade, req) {
+    const b = this.board;
+    const v = this.voices.get(name);
+    if (v) { this.level(v, gain, fade); return true; }
+    const set = this.set;
+    await b.fxSettled(); // der Rollen-Sound wird zuerst dekodiert
+    if (req !== this.req) return false;
+    const buf = await b.load(name);
+    if (!buf || req !== this.req || b.silent) return false; // neuere Szene: deren Aufruf kümmert sich
+    const len = buf.duration - 2 * MUSIC_PAD;
+    const when = Math.max(b.ctx.currentTime + 0.05, set.start);
+    const pos = (((set.offset + when - set.start) % len) + len) % len;
+    const src = b.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.loopStart = MUSIC_PAD;
+    src.loopEnd = buf.duration - MUSIC_PAD;
+    const g = b.ctx.createGain();
+    g.gain.setValueAtTime(0, b.ctx.currentTime);
+    const trim = MUSIC_LEVEL * (buf.numberOfChannels > 1 ? Math.SQRT2 : 1);
+    glide(g.gain, gain * trim, when, fade, 0);
+    src.connect(g).connect(b.bus.bed);
+    src.start(when, MUSIC_PAD + pos);
+    this.voices.set(name, { src, gain: g, when, trim, target: gain });
+    b.note('music', name);
+    return true;
+  }
+
+  // Pegel nur bei Änderung nachführen (dieselbe Szene kommt bei jedem Neuzeichnen wieder).
+  // Hat der Stem noch nicht begonnen, blendet er auch mit neuem Pegel ab 0 ein.
+  level(v, gain, fade) {
+    if (v.target === gain) return;
+    v.target = gain;
+    const now = this.board.ctx.currentTime;
+    if (v.when > now) glide(v.gain.gain, gain * v.trim, v.when, fade, 0);
+    else glide(v.gain.gain, gain * v.trim, now, fade);
+  }
+
+  stopVoice(name, v, fade) {
+    const t = this.board.ctx.currentTime;
+    glide(v.gain.gain, 0, t, fade);
+    try { v.src.stop(t + fade + 0.1); } catch { /* schon beendet */ }
+    this.voices.delete(name);
+  }
+
+  stopAll(fade) {
+    for (const [name, v] of [...this.voices]) this.stopVoice(name, v, fade);
   }
 }

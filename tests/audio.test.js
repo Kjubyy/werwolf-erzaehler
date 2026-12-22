@@ -300,7 +300,7 @@ test('Puffer-Cache: älteste Einmal-Sounds fliegen über dem Budget raus, laufen
   await board.load('d');
   assert.deepEqual([...board.buffers.keys()].sort(), ['a', 'c', 'd']);
   assert.equal(board.bytes, 3 * 32000);
-  assert.ok(BUFFER_BUDGET >= 32 * 1024 * 1024 && BUFFER_BUDGET <= 80 * 1024 * 1024);
+  assert.ok(BUFFER_BUDGET >= 32 * 1024 * 1024 && BUFFER_BUDGET <= 128 * 1024 * 1024); // inkl. Musik-Stems (Phase 7.25)
   assert.equal(bufferBytes(new FakeBuffer({ duration: 2, channels: 2 })), 2 * 8000 * 2 * 4);
   board.stopAtmo();
 });
