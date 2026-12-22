@@ -103,9 +103,10 @@ export const AMBIENT_EVENTS = {
 };
 
 // Dauer-Schichten je Phase: Haupt-Atmo plus Natur-Schichten (level relativ, swell = träge Wind-Wellen).
+// Die Schicht-Dateien sind mono und werden auf beide Kanäle kopiert (+3 dB): Pegel deshalb × 0,707.
 export const AMBIENT_LAYERS = {
-  night: { atmo: 'atmo-nacht', layers: [{ name: 'atmo-grillen', level: 1.4 }, { name: 'atmo-baeume', level: 1, swell: true }] },
-  day: { atmo: 'atmo-tag', layers: [{ name: 'atmo-baeume', level: 0.45, swell: true }, { name: 'atmo-bach', level: 0.9 }] },
+  night: { atmo: 'atmo-nacht', layers: [{ name: 'atmo-grillen', level: 0.99 }, { name: 'atmo-baeume', level: 0.71, swell: true }] },
+  day: { atmo: 'atmo-tag', layers: [{ name: 'atmo-baeume', level: 0.32, swell: true }, { name: 'atmo-bach', level: 0.64 }] },
 };
 
 export const soundFor = (id) => VARIANTS[id] ?? id;

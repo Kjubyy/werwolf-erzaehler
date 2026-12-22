@@ -28,7 +28,7 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.mp3'));
 
 // Noch nicht überarbeitete Dateien (verletzen die Grenzwerte). Jeder Werkstatt-Task streicht seine Namen; am Ende leer.
 const PENDING = new Set([
-  'abstimmung', 'abstimmung-2', 'alter', 'amor', 'atmo-nacht', 'bett-dorf', 'bett-wolf', 'dieb', 'dorfdepp', 'ereignis',
+  'abstimmung', 'abstimmung-2', 'alter', 'amor', 'bett-dorf', 'dieb', 'dorfdepp', 'ereignis',
   'ev-fledermaus', 'floetenspieler', 'floetenspieler-2', 'hauptmann', 'heiler', 'heiler-2', 'hexe', 'hexe-2', 'jaeger',
   'jaeger-2', 'liebende', 'morgen', 'morgen-2', 'morgen-3', 'nacht', 'nacht-2', 'nacht-3', 'opfer', 'opfer-2', 'seherin',
   'seherin-2', 'sieg-dorf', 'sieg-floete', 'sieg-verliebte', 'sieg-werwoelfe', 'suendenbock', 'verzauberte',
@@ -61,13 +61,20 @@ test('Grenzwerte je Klasse: Lautheit, True Peak, Stille, Mono, Naht, 44,1 kHz', 
     const v = [];
     if (m.lufs < c.lufs[0] || m.lufs > c.lufs[1]) v.push(`LUFS ${m.lufs}`);
     if (m.tp > c.tp_max) v.push(`True Peak ${m.tp}`);
-    for (const k of ['lead_ms', 'tail_ms', 'mono_malus', 'seam_db', 'seam_click', 'onset_ms']) {
+    for (const k of ['lead_ms', 'tail_ms', 'mono_malus', 'seam_db', 'seam_click', 'dip_db', 'onset_ms']) {
       if (c[`${k}_max`] !== undefined && m[k] !== undefined && m[k] > c[`${k}_max`]) v.push(`${k} ${m[k]}`);
     }
     if (m.sample_rate !== 44100) v.push(`${m.sample_rate} Hz`);
     if (v.length) bad.push(`${name}: ${v.join(', ')}`);
   }
   assert.deepEqual(bad, []);
+});
+
+test('Schleifen: Pegelloch dip_db gemessen, beim Bett höchstens 3 dB', () => {
+  assert.equal(limits.classes.bett.dip_db_max, 3);
+  for (const [name, m] of Object.entries(metrics)) {
+    if (limits.loops.some((p) => name.startsWith(p))) assert.equal(typeof m.dip_db, 'number', name);
+  }
 });
 
 test('PENDING nennt nur vorhandene Dateien', () => {

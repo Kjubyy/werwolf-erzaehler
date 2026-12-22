@@ -15,7 +15,7 @@
     "musik":         { "lufs": [-25.0, -23.0], "tp_max": -3.0, "mono_malus_max": 1.5, "seam_click_max": 10 },
     "akzent":        { "lufs": [-25.0, -21.0], "tp_max": -3.0, "mono_malus_max": 1.5 },
     "atmo":          { "lufs": [-31.5, -24.0], "tp_max": -5.0, "mono_malus_max": 1.5, "seam_db_max": 3.0, "seam_click_max": 10 },
-    "bett":          { "lufs": [-26.0, -24.0], "tp_max": -6.0, "seam_db_max": 3.0, "seam_click_max": 10 },
+    "bett":          { "lufs": [-26.0, -24.0], "tp_max": -6.0, "seam_db_max": 3.0, "seam_click_max": 10, "dip_db_max": 3.0 },
     "umgebung":      { "lufs": [-29.0, -19.5], "tp_max": -3.0 }
   }
 }

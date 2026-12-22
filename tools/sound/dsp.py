@@ -177,12 +177,14 @@ def presence(a, hz=300, gain=-6.0, drive=8.0):
     return (a + hp(sat.astype(np.float32), hz) * db(gain) * peak).astype(np.float32)
 
 
-def loopify(a, xf=2.0):
-    """Ende in den Anfang überblenden → nahtlose Schleife (Länge − xf)."""
+def loopify(a, xf=2.0, power=False):
+    """Ende in den Anfang überblenden → nahtlose Schleife (Länge − xf).
+    power: Überblendung mit gleicher Leistung (cos/sin) statt linear, für unkorreliertes Material ohne Pegeldelle."""
     x = int(xf * SR)
     head, body, tail = a[:x], a[x:-x], a[-x:]
     w = np.linspace(0, 1, x, dtype=np.float32)[:, None]
-    return np.concatenate([body, tail * (1 - w) + head * w]).astype(np.float32)
+    down, up = (np.cos(w * np.pi / 2), np.sin(w * np.pi / 2)) if power else (1 - w, w)
+    return np.concatenate([body, tail * down + head * up]).astype(np.float32)
 
 
 def quiet_seam(a):
