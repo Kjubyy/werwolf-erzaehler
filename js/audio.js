@@ -223,6 +223,7 @@ export class SoundBoard {
     this.fx = null;
     this.fxGen = 0;
     this.lastVariant = new Map();
+    this.lastPreview = new Map(); // eigene Merkliste: Probehören lässt die Fassungen des Spiels unberührt
     this.atmoSlot = new LoopSlot(this, ATMO_LEVEL, 'atmo');
     this.layerSlots = [new LoopSlot(this, ATMO_LEVEL, 'atmo'), new LoopSlot(this, ATMO_LEVEL, 'atmo')]; // Natur-Schichten
     this.bedSlot = new LoopSlot(this, BED_LEVEL, 'bed', BED_FADE);
@@ -364,14 +365,14 @@ export class SoundBoard {
   }
 
   // Aus mehreren Varianten zufällig eine wählen, aber nicht zweimal hintereinander dieselbe.
-  // remember: false beim Probehören, damit „Nochmal“ weiter die Fassung des Schritts kennt.
-  pick(name, { remember = true } = {}) {
+  // memory: Merkliste des Aufrufers (Spiel oder Probehören), damit „Nochmal“ die Fassung des Schritts behält.
+  pick(name, memory = this.lastVariant) {
     if (!Array.isArray(name)) return name;
     if (name.length < 2) return name[0];
     const key = name.join('|');
-    const options = name.filter((n) => n !== this.lastVariant.get(key));
+    const options = name.filter((n) => n !== memory.get(key));
     const chosen = options[Math.floor(Math.random() * options.length)];
-    if (remember) this.lastVariant.set(key, chosen);
+    memory.set(key, chosen);
     return chosen;
   }
 
@@ -504,7 +505,7 @@ export class SoundBoard {
     const gen = ++this.previewGen;
     await this.resume();
     this.stopPreview(false);
-    const pickName = this.pick(name, { remember: false });
+    const pickName = this.pick(name, this.lastPreview);
     const buf = await this.load(pickName);
     if (gen !== this.previewGen || this.fx || !buf || this.ctx.state !== 'running') return false; // überholt
     const src = this.ctx.createBufferSource();

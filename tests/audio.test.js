@@ -570,3 +570,21 @@ test('„Sound läuft“ endet am Ausklang, nicht erst am Dateiende', async () =
   mock.timers.tick(2000);
   assert.deepEqual(seen, [true, false]);
 });
+
+test('Probehören spielt nicht zweimal hintereinander dieselbe Fassung und lässt die Spiel-Merkliste in Ruhe', async () => {
+  const one = { duration: 1 };
+  installFakeAudio({ a: one, b: one });
+  const board = new SoundBoard();
+  await board.unlock();
+  const pool = ['a', 'b'];
+  await board.play(pool);
+  const played = new Map(board.lastVariant);
+  board.stopFx();
+  let last = null;
+  for (let i = 0; i < 12; i++) {
+    await board.preview('fx', pool);
+    assert.notEqual(board.previewNode.name, last);
+    last = board.previewNode.name;
+  }
+  assert.deepEqual(board.lastVariant, played);
+});
