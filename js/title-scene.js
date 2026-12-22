@@ -87,7 +87,7 @@ uniform vec4 uZoom, uPar;
 uniform float uTime, uFog, uFade, uHalf;
 #ifdef GAME
 uniform vec3 uTint;
-uniform float uScale, uNight, uDawn, uSunX, uMoonA, uMoonSet, uDisc, uPhase, uMist, uRain, uRainLines, uGloom, uShift, uDark, uTintAmt;
+uniform float uScale, uNight, uDawn, uSunX, uSunDisc, uMoonA, uMoonSet, uDisc, uPhase, uMist, uRain, uRainLines, uGloom, uShift, uDark, uTintAmt;
 // Farbe je Tageszeit: nachts n, am Morgen d (Scherenschnitt im Morgenrot)
 vec3 dn(vec3 n, vec3 d) { return mix(d, n, uNight); }
 // Fenster erlöschen mit der Düsternis, jedes bei seinem eigenen Schwellwert: eins nach dem anderen, weich
@@ -316,11 +316,11 @@ void main() {
     vec2 sunC = vec2(uSunX, -0.1 + (0.3 * uScale + 0.16) * uDawn);
     float sl = length(s - sunC);
     float sang = atan(s.y - sunC.y, s.x - sunC.x);
-    float sunRays = smoothstep(0.5, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-sl * 3.2); // Strahlen bleiben unter dem Text
-    float sunHalo = exp(-sl * 9.0) * 0.55 + exp(-sl * 2.6) * 0.22;
+    float sunRays = smoothstep(0.5, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-sl * 3.2) * uSunDisc; // Strahlen nur mit freier Scheibe
+    float sunHalo = (exp(-sl * 9.0) * 0.55 + exp(-sl * 2.6) * 0.22) * uSunDisc;
     float glow = exp(-max(s.y, 0.0) / 0.3) * (0.55 + 0.45 * exp(-abs(s.x - sunC.x) * 1.4));
     col += vec3(0.62, 0.3, 0.16) * (glow * 0.45 + sunRays * 0.22 + sunHalo) * uDawn;
-    col = mix(col, vec3(0.98, 0.78, 0.52), fill(sl - 0.055, px * 1.5) * uDawn * 0.9);
+    col = mix(col, vec3(0.98, 0.78, 0.52), fill(sl - 0.055, px * 1.5) * uDawn * 0.9 * uSunDisc);
   }
 #endif
 

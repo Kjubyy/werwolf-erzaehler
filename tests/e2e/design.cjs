@@ -188,6 +188,36 @@ const checks = {
     await context.close();
     return { errors, info: 'eine Liste, Kartenfrage, Seherin nicht mehr aufgerufen' };
   },
+  // CRIT-A-06, SLOP-GATE-01, SLOP-AUDIT-02, IMP-AUDIT-01: Sonnenscheibe samt Hof berührt keinen Inhalt
+  async A06_sonne_frei(browser) {
+    const infos = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 1920, height: 1080 }]) {
+      const { context, page: p, errors } = await open(browser, { viewport, setup: { fx: 'voll', mode: 'standard', chosen: { standard: STD } } });
+      await p.click('#btn-quick');
+      await toStep(p, 'Opfer verkünden');
+      await p.waitForTimeout(5000); // Tag-Übergang (TIMING.day 4,4 s)
+      const r = await p.evaluate(() => {
+        const fx = window.__fx;
+        const u = fx.skyMat.uniforms;
+        const w = innerWidth, h = innerHeight;
+        const x = w / 2 + u.uSunX.value * h;
+        const y = h * (1 - (0.06 + 0.3 * u.uScale.value));
+        const rad = 0.055 * h * 1.8;
+        const disc = u.uSunDisc ? u.uSunDisc.value : 1;
+        const hits = fx.obstacles().filter((b) => {
+          const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
+          return dx * dx + dy * dy <= rad * rad;
+        }).length;
+        return { disc, hits, x: Math.round(x), y: Math.round(y) };
+      });
+      await shot(p, `a06-sonne-${viewport.width}`);
+      await context.close();
+      if (errors.length) return { errors, info: '' };
+      ok(r.disc === 0 || r.hits === 0, `${viewport.width}px: Sonnenscheibe bei ${r.x},${r.y} berührt ${r.hits} Inhalte`);
+      infos.push(`${viewport.width}px ${r.disc ? `frei bei ${r.x},${r.y}` : 'nur Morgenrot'}`);
+    }
+    return { errors: [], info: infos.join(', ') };
+  },
 };
 
 (async () => {
