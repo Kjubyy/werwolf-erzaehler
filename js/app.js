@@ -620,6 +620,13 @@ function showPhaseBanner(step) {
   banner.classList.add('show');
 }
 
+// Sounds, die als Nächstes gebraucht werden: alle Fassungen des nächsten Schritts, sein Bett und die Schleifen seiner Phase.
+function upcomingSounds(g) {
+  const n = peekNext(g);
+  const amb = AMBIENT_LAYERS[n.phase];
+  return [n.sound, n.bed, amb.atmo, ...amb.layers.map((l) => l.name)];
+}
+
 let lastKey = null;
 function render(autoplay) {
   const locked = !!game.ended;
@@ -723,6 +730,7 @@ function render(autoplay) {
   audio.bed(step.bed);
   audio.ambience(AMBIENT_EVENTS[step.phase], EVENT_GAP[step.phase]);
   if (autoplay && !step.optional) playSound(step.sound);
+  audio.preload(upcomingSounds(game)); // beim nächsten Tippen nichts mehr dekodieren (kein Ruckler im Funken-Effekt)
 }
 
 // Chronik: läuft unsichtbar mit (Schritte mit Zeit, Tode, Ereigniskarten); ein neues Spiel beginnt leer
@@ -943,7 +951,9 @@ document.querySelectorAll('[data-preview]').forEach((b) =>
   }));
 
 async function startGame() {
-  audio.unlock().catch(() => {}); // sofort in der Geste entsperren (iOS), auch wenn danach noch eine Rückfrage kommt
+  // sofort in der Geste entsperren (iOS), dann die erste Nacht im Leerlauf vorladen
+  const night = AMBIENT_LAYERS.night;
+  audio.unlock().then(() => audio.preload([soundFor('nacht'), night.atmo, ...night.layers.map((l) => l.name)])).catch(() => {});
   // Über einen neueren Stand wird nicht gespeichert: statt ungesichert zu spielen, erst neu laden
   syncIfChanged();
   if (newer) { goStart(); return; }

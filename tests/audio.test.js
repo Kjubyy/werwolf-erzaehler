@@ -327,3 +327,44 @@ test('layers: Schichten blenden in der übergebenen Zeit, auch beim Freigeben ei
   assert.ok(brook.at(12) < 1e-6, 'nach 2 s aus');
   b.stopAtmo();
 });
+
+test('Rollen-Sound wird vor den Schleifen geladen', async () => {
+  const fake = installFakeAudio({ nacht: { duration: 4 }, 'atmo-nacht': { duration: 30 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('nacht');
+  const playing = b.play('nacht');
+  const atmo = b.atmo('atmo-nacht');
+  await flush();
+  assert.deepEqual(fake.fetched, ['nacht']);
+  release();
+  await playing;
+  await atmo;
+  assert.deepEqual(fake.fetched, ['nacht', 'atmo-nacht']);
+  b.stopAtmo();
+});
+
+test('preload lädt nacheinander, ohne Doppel, und merkt die Namen vor', async () => {
+  const fake = installFakeAudio({ a: { duration: 1 }, b: { duration: 1 }, c: { duration: 1 } });
+  const board = new SoundBoard();
+  await board.unlock();
+  await board.preload([['a', 'b'], 'c', null, 'a']);
+  assert.deepEqual(fake.fetched, ['a', 'b', 'c']);
+  assert.deepEqual([...board.keep], ['a', 'b', 'c']);
+});
+
+test('Rollen-Sound zuerst, auch wenn die Schleifen im selben Zug vor play() gesetzt werden (wie in render)', async () => {
+  const fake = installFakeAudio({ nacht: { duration: 4 }, 'atmo-nacht': { duration: 30 }, 'bett-wolf': { duration: 8 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('nacht');
+  const atmo = b.atmo('atmo-nacht');
+  const bed = b.bed('bett-wolf');
+  const playing = b.play('nacht');
+  await flush();
+  assert.deepEqual(fake.fetched, ['nacht']);
+  release();
+  await Promise.all([playing, atmo, bed]);
+  assert.deepEqual(fake.fetched.slice(1).sort(), ['atmo-nacht', 'bett-wolf']);
+  b.stopAtmo();
+});

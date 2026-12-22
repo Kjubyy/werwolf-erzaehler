@@ -102,6 +102,14 @@ class LoopSlot {
     if (!name) return;
     if (back) { this.revive(back); return; }
     this.loading = name;
+    // Der Rollen-Sound wird zuerst dekodiert. render() setzt die Schleifen vor dem play() desselben Schritts:
+    // erst nach dem ersten Warten zeigt fxLoading dessen Stand, deshalb warten, bis er sich nicht mehr ändert.
+    let waited;
+    do {
+      waited = b.fxLoading;
+      await waited;
+      if (req !== this.req) return;
+    } while (waited !== b.fxLoading);
     const buf = await b.load(name);
     if (req !== this.req) return;
     this.loading = null;
@@ -199,6 +207,8 @@ export class SoundBoard {
     this.budget = BUFFER_BUDGET;
     this.bytes = 0; // belegte Bytes aller dekodierten Puffer
     this.keep = new Set(); // vorgemerkte Namen (Vorladen), werden nicht verworfen
+    this.fxLoading = Promise.resolve(); // erfüllt, sobald der laufende Rollen-Sound geladen ist
+    this.preloadJob = 0;
     this.fx = null;
     this.fxGen = 0;
     this.lastVariant = new Map();
@@ -357,38 +367,60 @@ export class SoundBoard {
     g.linearRampToValueAtTime(on ? DUCK : 1, t + (on ? 0.8 : 3)); // sanft weg, träge zurück
   }
 
-  async play(sound) {
+  async play(sound, opts = {}) {
     if (!this.ctx || !sound) return false;
     this.previewGen++;
     this.stopFx();
     const gen = this.fxGen;
     const name = this.pick(sound);
-    await this.resume();
-    if (this.ctx.state !== 'running') { this.lastFail = 'blocked'; return false; } // Browser sperrt den Ton weiterhin
-    if (gen !== this.fxGen) return false;
-    this.failedAt.delete(name); // ausdrücklicher Tap: auch innerhalb der Wartezeit genau einmal neu anfragen
-    const buf = await this.load(name);
-    if (!buf && gen === this.fxGen) this.lastFail = 'missing';
-    if (!buf || gen !== this.fxGen) return false; // fehlt oder inzwischen überholt
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    const gain = this.ctx.createGain();
-    src.connect(gain).connect(this.bus.fx);
-    const node = { src, gain, name };
-    src.onended = () => {
-      if (this.fx !== node) return;
-      this.fx = null;
-      this.fxEnd = this.ctx.currentTime;
-      this.setDuck(false);
-      this.onPlaying?.(false);
+    let ready;
+    this.fxLoading = new Promise((r) => { ready = r; }); // Schleifen und Vorladen warten, bis der Rollen-Sound dekodiert ist
+    try {
+      await this.resume();
+      if (this.ctx.state !== 'running') { this.lastFail = 'blocked'; return false; } // Browser sperrt den Ton weiterhin
+      if (gen !== this.fxGen) return false;
+      this.failedAt.delete(name); // ausdrücklicher Tap: auch innerhalb der Wartezeit genau einmal neu anfragen
+      const buf = await this.load(name);
+      if (!buf && gen === this.fxGen) this.lastFail = 'missing';
+      if (!buf || gen !== this.fxGen) return false; // fehlt oder inzwischen überholt
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = this.ctx.createGain();
+      src.connect(gain).connect(this.bus.fx);
+      const node = { src, gain, name };
+      src.onended = () => {
+        if (this.fx !== node) return;
+        this.fx = null;
+        this.fxEnd = this.ctx.currentTime;
+        this.setDuck(false);
+        this.onPlaying?.(false);
+      };
+      this.stopPreview();
+      this.setDuck(true);
+      src.start();
+      this.fx = node;
+      this.lastFail = null;
+      this.onPlaying?.(true);
+      return true;
+    } finally {
+      ready();
+    }
+  }
+
+  // Lädt und dekodiert Sounds im Voraus: nacheinander (nie mehrere Dekodierungen gleichzeitig)
+  // und erst, wenn der laufende Rollen-Sound geladen ist. names: Namen oder Varianten-Listen.
+  preload(names = []) {
+    const list = [...new Set(names.flat().filter(Boolean))];
+    this.keep = new Set(list);
+    const job = ++this.preloadJob;
+    const run = async () => {
+      for (const n of list) {
+        if (job !== this.preloadJob || !this.ctx) return;
+        await this.fxLoading;
+        await this.load(n);
+      }
     };
-    this.stopPreview();
-    this.setDuck(true);
-    src.start();
-    this.fx = node;
-    this.lastFail = null;
-    this.onPlaying?.(true);
-    return true;
+    return run();
   }
 
   // Beendet den laufenden Effekt und verwirft noch ladende Effekt-Anfragen.
