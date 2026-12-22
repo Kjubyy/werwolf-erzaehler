@@ -40,15 +40,37 @@ let eventEvery = 1; // Ereigniskarte jeden (1), jeden 2. oder 3. Morgen
 let game = null;
 
 // --- Speichern ---------------------------------------------------------
+// savedText: der Spielstand, den dieser Tab zuletzt gelesen oder geschrieben hat. Steht etwas anderes im Speicher,
+// hat ein anderer Tab weitergespielt: dann nichts zurückschreiben (siehe visibilitychange und storage).
+let savedText = null;
+let discarded = false; // ein gespeicherter Spielstand war beschädigt und wurde verworfen
 function loadGame() {
-  try { return parseGame(localStorage.getItem(KEY)); } catch { return null; }
+  try {
+    const text = localStorage.getItem(KEY);
+    const g = parseGame(text);
+    savedText = text;
+    discarded = text !== null && g === null;
+    return g;
+  } catch { return null; }
 }
 // Speichern darf das Spiel nie blockieren (privater Modus, voller Speicher): Fehler nur merken
 function saveGame() {
   try {
-    if (game) localStorage.setItem(KEY, serializeGame(game));
-    else localStorage.removeItem(KEY);
+    if (game) {
+      const text = serializeGame(game);
+      localStorage.setItem(KEY, text);
+      savedText = text; // erst nach dem Schreiben: bei vollem Speicher liegt dort noch der alte eigene Stand
+    } else {
+      localStorage.removeItem(KEY);
+      savedText = null;
+    }
   } catch { /* Spiel läuft ohne Speichern weiter */ }
+}
+// Die App ist (wieder) im Vordergrund: eine offene Hintergrund-Lücke schließen
+function returnToApp() {
+  if (!game || game.ended || game.chronicle?.hidden == null) return;
+  game = { ...game, chronicle: returnApp(game.chronicle, Date.now()) };
+  saveGame();
 }
 
 function loadSetup() {
@@ -110,16 +132,31 @@ function releaseAwake() {
 document.addEventListener('pointerdown', () => audio.resume(), { passive: true });
 document.addEventListener('visibilitychange', () => {
   // Pausen (App im Hintergrund) zählen nicht zur Spielzeit
-  // (nur, solange der Spielstand noch gespeichert ist: ein woanders verworfenes Spiel nicht wieder anlegen)
-  let stored = false;
-  try { stored = !!localStorage.getItem(KEY); } catch { /* gesperrt */ }
-  if (game && !game.ended && game.chronicle && stored) {
+  // (nur, solange im Speicher noch genau unser Stand liegt: ein woanders verworfenes oder weitergespieltes Spiel
+  // nicht mit einem veralteten Stand überschreiben)
+  let stored = null;
+  try { stored = localStorage.getItem(KEY); } catch { /* gesperrt */ }
+  if (game && !game.ended && game.chronicle && stored !== null && stored === savedText) {
     game = { ...game, chronicle: (document.hidden ? leaveApp : returnApp)(game.chronicle, Date.now()) };
     saveGame();
   }
   if (document.visibilityState !== 'visible') return;
   audio.resume();
   if (game && playActive()) keepAwake();
+});
+
+// Ein anderer Tab hat gespeichert: dessen Stand übernehmen statt ihn später zu überschreiben
+window.addEventListener('storage', (e) => {
+  if (e.storageArea !== localStorage || (e.key !== KEY && e.key !== null)) return;
+  game = loadGame();
+  // hat ein verborgener Tab „im Hintergrund“ gemeldet, während dieser sichtbar ist: die Spielzeit läuft weiter
+  if (!document.hidden) returnToApp();
+  if (!playActive()) { renderStart(); return; }
+  if (!game) { goStart(); return; }
+  if (game.ended) { $('end-dialog').close(); audio.stopAtmo(); }
+  render(false);
+  if ($('menu').open) renderMenu();
+  dash.refresh();
 });
 
 // --- Hilfen ------------------------------------------------------------
@@ -878,6 +915,7 @@ async function startGame() {
   audio.unlock().catch(() => {}); // sofort in der Geste entsperren (iOS), auch wenn danach noch eine Rückfrage kommt
   if (game && !game.ended && !(await ask('Das gespeicherte Spiel wird verworfen. Neues Spiel starten?', 'Neu starten'))) return;
   stopTitleScene();
+  $('storage-note')?.remove();
   started = true;
   wizStep = 0;
   try { sessionStorage.setItem(WIZ_KEY, '0'); } catch { /* gesperrt */ }
@@ -985,6 +1023,18 @@ setVolume(setup.volume);
 for (const k of LEVELS) setLevel(k, setup.levels[k]);
 syncFxButtons();
 game = loadGame();
+// Neuladen zählt als Rückkehr in die App: Chromium meldet beim Neuladen „hidden“, sonst ginge die Spielzeit danach als Pause verloren
+returnToApp();
+if (discarded) {
+  // einmal sagen, statt still zu verlieren; danach ist der beschädigte Stand weg
+  const note = document.createElement('p');
+  note.id = 'storage-note';
+  note.className = 'note';
+  note.setAttribute('role', 'status');
+  note.textContent = 'Das gespeicherte Spiel war beschädigt und wurde verworfen.';
+  document.querySelector('#title .title-actions').prepend(note);
+  saveGame();
+}
 renderStart();
 let savedStep = 0;
 // Neuladen mitten in der Einrichtung bleibt im Schritt; mit gespeichertem Spiel zuerst das Titelbild (Fortsetzen)
