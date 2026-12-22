@@ -148,10 +148,10 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Papierweiß** (#efe6d2), nachts (#c4b9a2); **Nebel** (#b2a994), nachts (#a0977f) für Nebentexte: warmes Grau, kein Lila-Grau. **Bernstein-Rand** (#b8913f) umrandet nachts den Weiter-Knopf.
 - **Morgenrot** (#2a1518 / #3c2022 / #976a5e / #d9bcad), Akzent #f0ad6e, Schrift #f1e2d0: die Tag-Variante.
 - **Scherenschnitt** (#05070f): Silhouette des Dorfes. **Tinte** (#1d1505): Schrift auf goldenen Knöpfen.
-- **Glutrot** (#e58a72): zerstörerische Aktionen, Stumm-Hinweis.
+- **Glutrot** (#e58a72): zerstörerische Aktionen, Stumm-Hinweis, Rand bei „tot“.
 - **Siegfarben** nur als Hintergrund am Spielende.
 
-**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins. Gewählt heißt deshalb überall: getönte Fläche (18 % Akzent; Spielart-Karte 12 %), 2 px Akzentrand, Text in `--text`, nie eine volle Goldfläche und kein Schein. Verbraucht (Hexentrank) ist gestrichelt, gedimmt und durchgestrichen. Der Mond ist nachts auf 78 % gedämpft.
+**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins. Gewählt heißt deshalb überall: getönte Fläche (18 % Akzent; Spielart-Karte 12 %), 2 px Akzentrand, Text in `--text`, nie eine volle Goldfläche und kein Schein. Verbraucht (Hexentrank) ist gestrichelt, gedimmt und durchgestrichen. Tot sieht überall gleich aus: 1 px Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche (mit Hausregel streicht die Ablaufliste nichts). Der Mond ist nachts auf 78 % gedämpft.
 
 ## Typography
 - **Grenze Gotisch** (lokal, OFL): Schrittname (Display), App-Titel mit goldener Initiale (Headline), Kapitel und Dialog-Titel (Title), Hauptknöpfe.
@@ -189,7 +189,7 @@ Alle Werte stehen als CSS-Variablen in `:root` (styles.css). Neue Regeln verwend
 - **Kästchen** (Tote Rollen, Dashboard „tot“): eigener Rahmen (24px, 2px Linie), abgehakt mit goldenem Haken.
 - **Regler:** goldene Spur bis zum Griff, Rest in gedämpfter Linie; runder Griff 26px in Kerzengold. Die Spur liest `--fill`, das `js/controls.js` aus dem Wert setzt (Firefox: `::-moz-range-progress`).
 - **Menü in Gruppen:** Schnellaktionen · Spieler (nur mit Dashboard) · Tote Rollen · Sonder-Sounds · Ereignisse (Neumond) · Einstellungen · Spiel. Jede Gruppe hat dieselbe Überschrift: Buch-Serif kursiv, kleines Symbol in Kerzengold aus dem Sprite, feine Linie bis zum Rand. Gruppen ohne Inhalt verschwinden ganz.
-- **Spiel beenden** ist ein ruhiger Textknopf; die Rückfrage kommt im eigenen Dialog. Rot (Glutrot) bleibt nur für das endgültige „Ohne Sieger abbrechen“.
+- **Spiel beenden** ist ein ruhiger Textknopf; der Sieger wird im eigenen Dialog gewählt. Rot (Glutrot) bleibt nur für das endgültige „Ohne Sieger abbrechen“.
 
 ## Layout
 Eine Spalte (max. 640px, ab 700px 760px), Abstände aus dem 8er-Raster (siehe Tokens).

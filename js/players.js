@@ -241,3 +241,18 @@ export function undo(g) {
 }
 
 export const history = (g) => [...withPlayerFields(g).log].reverse();
+
+// Verlaufs-Text fürs Menü: Eine Rolle steht dort nur bei Spielern, die gerade tot sind (Karte aufgedeckt).
+// Erst beim Anzeigen, damit auch gespeicherte Einträge nichts verraten.
+export function publicLogText(g, text) {
+  const dead = new Set(withPlayerFields(g).players.filter((p) => p.dead).map((p) => p.name));
+  for (const { name: role } of assignableRoles(g)) {
+    if (text.endsWith(` ist ${role}`)) {
+      const who = text.slice(0, -` ist ${role}`.length);
+      return dead.has(who) ? text : `${who}: Karte vergeben`;
+    }
+    const at = text.indexOf(` (${role}) `);
+    if (at > 0 && !dead.has(text.slice(0, at))) return text.slice(0, at) + text.slice(at + role.length + 3);
+  }
+  return text;
+}

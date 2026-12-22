@@ -614,6 +614,107 @@ const checks = {
     await context.close();
     return { errors, info: `Neu einrichten ${again.height} px hoch` };
   },
+  // Niedrige Bildschirme: Das Namensband der Sieger-Karte ist ganz zu sehen oder gar nicht, nie halb
+  async A13b_siegerkarte(browser) {
+    const errors = [];
+    const bad = [];
+    const infos = [];
+    for (const [w, h] of [[320, 568], [360, 640], [667, 375], [390, 844]]) {
+      const { context, page: p, errors: e } = await open(browser, { viewport: { width: w, height: h }, setup: { mode: 'neumond', chosen: { neumond: ['werwolf', 'amor', 'floetenspieler'] } } });
+      await p.click('#btn-quick');
+      await p.click('#btn-menu');
+      await p.click('#btn-end-open');
+      const count = await p.locator('#winners button').count();
+      await p.click('#end-dialog [data-close].icon');
+      await p.click('#btn-close');
+      for (let i = 0; i < count; i++) {
+        await p.click('#btn-menu');
+        await p.click('#btn-end-open');
+        await p.locator('#winners button').nth(i).click();
+        await shot(p, `a13b-${w}-${i}`);
+        const r = await p.evaluate(() => {
+          const label = document.getElementById('step-label');
+          const l = label.getBoundingClientRect();
+          const c = document.querySelector('#step-card .card-front').getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const t = range.getBoundingClientRect();
+          return {
+            name: label.textContent.replace(/\u00ad/g, ''), hidden: l.width <= 1,
+            inside: t.top >= c.top + 4 && t.bottom <= c.bottom - 4 && t.left >= c.left + 4 && t.right <= c.right - 4 && label.scrollWidth <= label.clientWidth + 1,
+          };
+        });
+        if (!r.hidden && !r.inside) bad.push(`${w}×${h} „${r.name}“ angeschnitten`);
+        if (i === 0) infos.push(`${w}×${h} ${r.hidden ? 'ohne Band' : 'mit Band'}`);
+        await p.click('#btn-unend');
+      }
+      errors.push(...e);
+      await context.close();
+    }
+    ok(!bad.length, bad.join('; '));
+    return { errors, info: infos.join(', ') };
+  },
+  // CRIT-A-12: ein Tot-Stil; CRIT-A-09, PLAYTEST-08: Hausregel streicht nichts öffentlich, Erzähler bekommt „zum Schein“
+  async A12_tot_einheitlich(browser) {
+    const style = (p, sel) => p.$eval(sel, (el) => { const s = getComputedStyle(el); return `${s.borderTopColor}|${s.textDecorationLine.includes('line-through')}`; });
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD } } });
+    await p.click('#btn-quick');
+    await toStep(p, 'Opfer verkünden');
+    await p.click('#dead-chips button[data-role="seherin"]');
+    const chip = await style(p, '#dead-chips button[data-role="seherin"]');
+    await p.click('#btn-menu');
+    const menu = await style(p, '#dead-list label:has(input:checked)');
+    await p.click('#btn-close');
+    await context.close();
+    ok(chip === menu, `Tot-Stil verschieden: Chip ${chip}, Menü ${menu}`);
+    // TV mit Hausregel: Ablaufliste streicht nicht; Handy: Erzähler-Hinweis
+    const infos = [];
+    for (const viewport of [{ width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
+      const t = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD } } });
+      await t.page.click('#btn-quick');
+      await t.page.click('#btn-menu');
+      await t.page.click('#calldead-row'); // Hausregel „Tote trotzdem aufrufen“
+      await t.page.click('#btn-close');
+      await toStep(t.page, 'Opfer verkünden');
+      await t.page.click('#dead-chips button[data-role="seherin"]');
+      await t.page.click('#btn-next');
+      await toStep(t.page, 'Seherin');
+      await shot(t.page, `a12-hausregel-${viewport.width}`);
+      if (viewport.width > 900) {
+        const struck = await t.page.locator('#round-list li.dead').count();
+        ok(struck === 0, `Hausregel: ${struck} gestrichene Rolle(n) in der Ablaufliste`);
+        ok(!(await t.page.isVisible('#step-sham')), 'Erzähler-Hinweis auf dem TV sichtbar');
+      } else {
+        ok(await t.page.isVisible('#step-sham'), 'kein „zum Schein“-Hinweis für den Erzähler');
+      }
+      await t.context.close();
+      infos.push(`${viewport.width}px ok`);
+    }
+    return { errors, info: infos.join(', ') };
+  },
+  // 5.1-Review: Der Verlauf im Menü nennt keine Rolle lebender Spieler (Tote dürfen genannt werden)
+  async A12b_verlauf_ohne_lebende_rollen(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+    await p.click('#btn-quick');
+    await p.click('#btn-menu');
+    await p.click('#players-summary button');
+    await p.locator('#players-list select').nth(0).selectOption('seherin');
+    await p.locator('#players-list select').nth(1).selectOption('hexe');
+    await p.locator('#players-list input[type="checkbox"]').nth(1).click(); // Ben stirbt
+    await shot(p, 'a12b-spieler');
+    await p.click('#players-dialog [data-close]');
+    const log = async () => (await p.textContent('#log-list')) + ' | ' + (await p.textContent('#btn-undo'));
+    let text = await log();
+    ok(!/Anna[^|]*Seherin/.test(text), `Verlauf verrät die Rolle der lebenden Anna: ${text}`);
+    ok(/Ben \(Hexe\) ist tot/.test(text) && /Ben ist Hexe/.test(text), `Rolle des Toten fehlt: ${text}`);
+    await p.locator('#log-list').scrollIntoViewIfNeeded();
+    await shot(p, 'a12b-verlauf');
+    await p.click('#btn-undo'); // Ben lebt wieder
+    text = await log();
+    ok(!/Seherin|Hexe(?!:)/.test(text), `nach „Rückgängig“ stehen Rollen offen: ${text}`);
+    await context.close();
+    return { errors, info: 'nur Tote mit Rolle' };
+  },
 };
 
 (async () => {

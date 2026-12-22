@@ -2,7 +2,7 @@
 // Alle Änderungen laufen über players.js; die App übergibt nur Zugriff auf den Spielstand.
 import {
   assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, protect, lastProtected,
-  setCard, revive, setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER,
+  setCard, revive, setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
 } from './players.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,11 +20,11 @@ function el(tag, props = {}, ...kids) {
 }
 
 // Auswahl-Chips für Spieler (aria-pressed zeigt die Auswahl)
-function chips(list, { pressed = () => false, disabled = () => false, note = () => null, onPick }) {
+function chips(list, { pressed = () => false, disabled = () => false, note = () => null, onPick, cls = '' }) {
   return el('div', { class: 'chips' }, ...list.map((p) => {
     const n = note(p);
     return el('button', {
-      class: 'chip', 'aria-pressed': String(pressed(p)), disabled: disabled(p),
+      class: `chip ${cls}`.trim(), 'aria-pressed': String(pressed(p)), disabled: disabled(p),
       onclick: () => onPick(p),
     }, p.name, n ? el('small', {}, n) : null);
   }));
@@ -190,6 +190,7 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
       if (has() && (step.id === 'opfer' || step.id === 'abstimmung')) {
         const victims = victimChoices(g, step.id);
         parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(victims, {
+          cls: 'death',
           pressed: (p) => p.dead,
           note: (p) => stageNote(g, p),
           onPick: (p) => go(p.dead ? revive(getGame(), p.id) : setPlayerDead(getGame(), p.id, true)),
@@ -241,8 +242,8 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
     );
     const log = history(w);
     $('log-title').hidden = $('log-list').hidden = $('btn-undo').hidden = log.length === 0;
-    $('log-list').replaceChildren(...log.slice(0, 30).map((e) => el('li', {}, el('span', { class: 'log-when' }, e.phase), ' ', e.text)));
-    if (log[0]) $('btn-undo').textContent = `Rückgängig: ${log[0].text}`;
+    $('log-list').replaceChildren(...log.slice(0, 30).map((e) => el('li', {}, el('span', { class: 'log-when' }, e.phase), ' ', publicLogText(g, e.text))));
+    if (log[0]) $('btn-undo').textContent = `Rückgängig: ${publicLogText(g, log[0].text)}`;
   }
   $('btn-undo').addEventListener('click', () => go(undo(getGame())));
 
