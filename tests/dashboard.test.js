@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, next, currentStep } from '../js/game.js';
 import { parseGame, serializeGame } from '../js/storage.js';
 import { setPlayers, setRole, setPlayerDead } from '../js/players.js';
-import { stageNote, victimChoices, cardChoices } from '../js/dashboard.js';
+import { stageNote, victimChoices, cardChoices, openCards } from '../js/dashboard.js';
 
 const game = () => setRole(setRole(setPlayers(createGame('standard', ['werwolf', 'seherin', 'hexe']), ['Anna', 'Ben', 'Cem']), 'p2', 'seherin'), 'p3', 'dorf');
 
@@ -76,4 +76,16 @@ test('Abstimmung: Ein Fehltipp beim Opfer, wieder zurückgenommen, blendet niema
   let g = toStep(setPlayers(createGame('standard', ['werwolf', 'seherin']), ['Anna', 'Ben']), 'opfer');
   g = setPlayerDead(setPlayerDead(g, 'p1', true), 'p1', false);
   assert.deepEqual(names(victimChoices(toStep(g, 'abstimmung'), 'abstimmung')), ['Anna', 'Ben']);
+});
+
+test('Kartenfrage: offene Karten, der zuletzt Gestorbene zuerst', () => {
+  let g = setPlayers(createGame('standard', ['werwolf', 'seherin']), ['Anna', 'Ben', 'Cem', 'Dora']);
+  for (const id of ['p3', 'p1', 'p2']) g = setPlayerDead(g, id, true);
+  assert.deepEqual(names(openCards(g)), ['Ben', 'Anna', 'Cem']);
+  g = setRole(g, 'p2', 'dorf'); // beantwortet: die nächste rückt nach
+  assert.deepEqual(names(openCards(g)), ['Anna', 'Cem']);
+  g = setPlayerDead(setPlayerDead(g, 'p3', false), 'p3', true); // erneut gestorben: wieder vorn
+  assert.deepEqual(names(openCards(g)), ['Cem', 'Anna']);
+  // ohne Verlaufs-Eintrag (gekürzter Verlauf): hinten, nichts geht verloren
+  assert.deepEqual(names(openCards({ ...g, log: [] })), ['Anna', 'Cem']);
 });

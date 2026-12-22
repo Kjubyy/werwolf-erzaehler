@@ -52,19 +52,33 @@ export function victimChoices(g, stepId) {
   return w.players.filter((p) => !p.dead || (fresh.has(p.id) && !early.has(p.id)));
 }
 
+// Jeder Tod laut Verlauf in zeitlicher Folge: Vorher lebend, danach (nächster Eintrag bzw. jetzt) tot.
+function eachDeath(w, visit) {
+  w.log.forEach((e, i) => {
+    const after = w.log[i + 1]?.before.players ?? w.players;
+    for (const p of e.before?.players ?? []) {
+      if (!p.dead && after.find((q) => q.id === p.id)?.dead) visit(p.id, e, i);
+    }
+  });
+}
+
 // Für jeden Spieler zählt sein letzter Tod in dieser Runde; Einträge ohne Schritt (ältere Spielstände) zählen nicht.
 function diedBeforeVote(w) {
   const early = new Set();
-  w.log.forEach((e, i) => {
+  eachDeath(w, (id, e) => {
     if (e.round !== w.round) return;
-    const after = w.log[i + 1]?.before.players ?? w.players;
-    for (const p of e.before?.players ?? []) {
-      if (p.dead || !after.find((q) => q.id === p.id)?.dead) continue;
-      if (e.step && e.step !== 'abstimmung' && e.step !== 'sonderfaelle') early.add(p.id);
-      else early.delete(p.id);
-    }
+    if (e.step && e.step !== 'abstimmung' && e.step !== 'sonderfaelle') early.add(id);
+    else early.delete(id);
   });
   return early;
+}
+
+// Tote ohne bekannte Karte, der zuletzt Gestorbene zuerst (ohne Verlaufs-Eintrag hinten, in Spielerreihenfolge).
+export function openCards(g) {
+  const w = withPlayerFields(g);
+  const at = new Map();
+  eachDeath(w, (id, e, i) => at.set(id, i));
+  return w.players.filter((p) => p.dead && !p.role).sort((a, b) => (at.get(b.id) ?? -1) - (at.get(a.id) ?? -1));
 }
 
 // Karten, die ein eben Gestorbener gehabt haben kann: noch nicht vergebene Rollen, dazu Dorfbewohner
@@ -77,6 +91,7 @@ export function cardChoices(g) {
 }
 
 export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
+  let cardLock = 0; // bis hier sind die Kartenfrage-Chips gesperrt (Doppeltipp)
   let enabled = false; // Schalter „Spieler-Dashboard“: aus = alles ausgeblendet, Daten bleiben im Spielstand
   const has = () => (getGame()?.players?.length ?? 0) > 0;
 
@@ -181,9 +196,19 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         }));
         // Die Karte wird beim Tod aufgedeckt: Ohne diese Angabe riefe die App die tote Rolle weiter auf.
         // Über alle Toten, nicht nur die Liste: Eine übergangene Frage kommt so wieder.
-        for (const p of withPlayerFields(g).players.filter((v) => v.dead && !v.role)) {
-          parts.push(el('div', { class: 'card-q' }, el('p', { class: 'track-q' }, `Welche Karte hatte ${p.name}?`),
-            chips(cardChoices(g), { onPick: (r) => go(setCard(getGame(), p.id, r.id)) })));
+        // Immer nur eine Frage; die nächste rückt nach der Antwort nach.
+        const [p, ...rest] = openCards(g);
+        if (p) {
+          const wait = cardLock - performance.now();
+          const cards = chips(cardChoices(g), {
+            disabled: () => wait > 0,
+            onPick: (r) => { cardLock = performance.now() + 400; go(setCard(getGame(), p.id, r.id)); },
+          });
+          // nachgerückte Frage erst nach kurzer Pause antippbar: ein Doppeltipp beantwortet nicht zwei
+          if (wait > 0) setTimeout(() => cards.querySelectorAll('button').forEach((b) => { b.disabled = false; }), wait);
+          parts.push(el('div', { class: 'card-q' },
+            el('p', { class: 'track-q' }, `Welche Karte hatte ${p.name}?`, rest.length ? el('small', {}, ` noch ${rest.length} offen`) : null),
+            cards));
         }
       }
       // Folgen nur vorschlagen, nie selbst ausführen
