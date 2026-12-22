@@ -6,7 +6,7 @@ import {
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
   canNext, confirmEvent, endEvent, eventList, setCallDead,
 } from './game.js';
-import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP, PHASE_FADE } from './audio.js';
+import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP, PHASE_FADE, TEST_TONE } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
 import { snapshot, fxEvents } from './fxevents.js';
 import { livingState, applyLiving } from './living.js';
@@ -950,7 +950,7 @@ document.querySelectorAll('[data-level]').forEach((el) =>
 function previewSound(kind) {
   const step = game && !game.ended ? currentStep(game) : null;
   const phase = step?.phase ?? 'night';
-  if (kind === 'fx') return step && !step.optional ? step.sound : 'seherin';
+  if (kind === 'fx') return step && !step.optional ? step.sound : TEST_TONE;
   if (kind === 'atmo') return AMBIENT_LAYERS[phase].atmo;
   if (kind === 'bed') return step?.bed ?? (phase === 'night' ? 'bett-wolf' : 'bett-dorf');
   return AMBIENT_EVENTS[phase];

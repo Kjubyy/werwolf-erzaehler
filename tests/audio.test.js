@@ -1,7 +1,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode, DUCK, tailOf, BACKGROUND_GRACE, gainFor } from '../js/audio.js';
+import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode, DUCK, tailOf, BACKGROUND_GRACE, gainFor, TEST_TONE } from '../js/audio.js';
 import { SOUND_NAMES } from '../js/flow.js';
 import { installFakeAudio, FakeBuffer, flush } from './helpers/fake-audio.js';
 
@@ -835,4 +835,9 @@ test('Ohne Ton: Rückkehr aus dem Hintergrund weckt den Kontext nicht; schnelles
   b.background(false);
   await flush();
   assert.equal(ctx.state, 'suspended');
+});
+
+test('Testton ist ein Rollen-Sound auf Referenzpegel, nicht die leise Seherin', () => {
+  assert.equal(TEST_TONE, 'nacht');
+  assert.ok(SOUND_NAMES.includes(TEST_TONE));
 });
