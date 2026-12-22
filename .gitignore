@@ -3,3 +3,6 @@ node_modules/
 .superpowers/
 .claude/settings.local.json
 .impeccable/config.local.json
+tools/raw/
+tools/out/
+tools/sound/__pycache__/

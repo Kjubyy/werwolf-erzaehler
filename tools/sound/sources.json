@@ -1,0 +1,92 @@
+{
+  "alt_commit": "662e57d4231e375308dec058ba624f310c297409",
+  "stendhal": {
+    "kind": "git", "repo": "https://github.com/arianne/stendhal", "ref": "95f3971e9974d74b3e2cb4ad877400309fb1284e",
+    "license_file": "doc/sources/audio-sfx.txt", "license_check": "stendhal",
+    "credit": "arianne/stendhal, Lizenz je Datei laut doc/sources/audio-sfx.txt",
+    "files": {
+      "witch-cackle-1": "data/sounds/witch-cackle-1.ogg",
+      "laugh-evil-01": "data/sounds/laugh-evil-01.ogg",
+      "laugh-evil-02": "data/sounds/laugh-evil-02.ogg",
+      "laugh-evil-04": "data/sounds/lossless_sources/laugh-evil-04.flac",
+      "werewolf_growl-01": "data/sounds/lossless_sources/werewolf_growl-01.flac",
+      "werewolf_growl-02": "data/sounds/lossless_sources/werewolf_growl-02.flac",
+      "werewolf_howl-01": "data/sounds/lossless_sources/werewolf_howl-01.flac",
+      "werewolf_snarl-01": "data/sounds/lossless_sources/werewolf_snarl-01.flac",
+      "wolf-howl-02": "data/sounds/lossless_sources/wolf-howl-02.flac",
+      "bat-1": "data/sounds/lossless_sources/bat-1.flac",
+      "bat-2": "data/sounds/lossless_sources/bat-2.flac",
+      "bat-3": "data/sounds/lossless_sources/bat-3.flac",
+      "bird-raven-01": "data/sounds/lossless_sources/bird-raven-01.flac",
+      "bird-crow-02": "data/sounds/lossless_sources/bird-crow-02.flac",
+      "wings-flap-large-1": "data/sounds/lossless_sources/wings-flap-large-1.flac",
+      "creak-tree-2": "data/sounds/lossless_sources/creak-tree-2.flac"
+    },
+    "forbidden": ["wolf-growl-01", "wolf-howl-01", "bird-crow-01", "laugh-evil-03", "bird-woodpecker-01", "bell-1", "creaky-door-open-1"]
+  },
+  "farm": {
+    "kind": "git", "repo": "https://github.com/aniket-patra-1998/farm-game", "ref": "40ee7ed12bd0221724931242eb7b13062ec49be4",
+    "license_file": "art/sound/SOURCES.md", "license_check": "contains:CC0",
+    "credit": "aniket-patra-1998/farm-game art/sound/SOURCES.md (Freesound-CC0-Aufnahmen)",
+    "files": {
+      "rooster": "art/sound/voices/rooster_1.ogg",
+      "hen-1": "art/sound/voices/hen_1.ogg",
+      "hen-3": "art/sound/voices/hen_3.ogg",
+      "goat-2": "art/sound/voices/goat_2.ogg",
+      "lamb-2": "art/sound/voices/lamb_2.ogg",
+      "morning": "art/sound/ambience/morning.ogg"
+    }
+  },
+  "turbofat": {
+    "kind": "git", "repo": "https://github.com/Poobslag/turbofat", "ref": "b34a1dc14322d80b07aed0dc6d3042e24385ea73",
+    "license_file": "license/asset-license.txt", "license_check": "contains:jsbarrett",
+    "credit": "Poobslag/turbofat license/asset-license.txt: \"Rooster crows\" by jsbarrett, CC0 1.0",
+    "files": { "rooster-0": "glob:**/onion-rooster0.wav", "rooster-1": "glob:**/onion-rooster1.wav" }
+  },
+  "sidekick": {
+    "kind": "git", "repo": "https://github.com/blkpanfa/sidekick-sounds", "ref": "a3feb1228cb2613effffb58afd052ba2a63cc147",
+    "license_file": "LICENSE", "license_check": "contains:CC0",
+    "credit": "blkpanfa/sidekick-sounds (The Free Firearm Sound Library, CC0 1.0)",
+    "files": {
+      "rifle-mid-1": "glob:gun/rifle/model-1894-mid-shot1.flac",
+      "rifle-mid-2": "glob:gun/rifle/model-1894-mid-shot2.flac",
+      "rifle-near-1": "gun/rifle/model-1894-near-shot1.flac"
+    }
+  },
+  "animater": {
+    "kind": "git", "repo": "https://github.com/roileaf/animater", "ref": "12d9eb397f4d369c595b263587a85a46b1d9f022",
+    "license_file": "assets/sounds/surfaces/freesound/License.txt", "license_check": "contains:CC0",
+    "credit": "roileaf/animater (Freesound-CC0-Aufnahmen, License.txt je Ordner)",
+    "files": {
+      "wing-362405-0": "assets/sounds/surfaces/freesound/wing-362405-0.ogg",
+      "wing-389634-0": "assets/sounds/surfaces/freesound/wing-389634-0.ogg",
+      "wing-561364-0": "assets/sounds/surfaces/freesound/wing-561364-0.ogg",
+      "hen-233097-0": { "path": "assets/sounds/wildlife/town/hen-233097-0.ogg", "license_file": "assets/sounds/wildlife/town/License.txt" }
+    }
+  },
+  "robj": {
+    "kind": "git", "repo": "https://github.com/Robj1925/free-sfx-library", "ref": "813cc8a0956de622a273504a2d173e1462894e3b",
+    "license_file": "licenses/lavender-cc0-sounds/LICENSE", "license_check": "contains:CC0",
+    "credit": "Spiegel: Robj1925/free-sfx-library; Original https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds (CC0)",
+    "files": {
+      "bell-01": "sounds/lavender-cc0-sounds/100-CC0-SFX/bell_01.ogg",
+      "bell-02": "sounds/lavender-cc0-sounds/100-CC0-SFX/bell_02.ogg",
+      "gong-01": "sounds/lavender-cc0-sounds/100-CC0-SFX/gong_01.ogg",
+      "thunder-01": "sounds/lavender-cc0-sounds/100-cc0-sfx-2/sfx100v2_thunder_01.ogg"
+    }
+  },
+  "omarchy": {
+    "kind": "git", "repo": "https://github.com/funcoder/omarchy-ambient", "ref": "2686c861bff26bc7da55dd8e4e858f6d66d39a41",
+    "license_file": "CREDITS.md", "license_check": "contains:CC0",
+    "credit": "funcoder/omarchy-ambient CREDITS.md: CC0-Aufnahmen von Freesound",
+    "files": { "rain": "sounds/rain.ogg", "storm": "sounds/storm.ogg" }
+  },
+  "vsco": {
+    "kind": "zip", "repo": "https://github.com/Diabl0269/agentsynth-sound-packs",
+    "url": "https://github.com/Diabl0269/agentsynth-sound-packs/releases/download/core-1.0.0/core.zip",
+    "sha256": "211f6314ea43182aae8351948d98486696b065c9f7f87c283c8534ca40f47a55",
+    "license_file": "core/LICENSES/VSCO-2-CE-LICENSE-CC0.txt", "license_check": "contains:CC0",
+    "credit": "VSCO 2 Community Edition (Versilian Studios) und Virtuosity Drums, über Diabl0269/agentsynth-sound-packs Release core-1.0.0, CC0 1.0",
+    "files": { "pack": "core/pack.json" }
+  }
+}
