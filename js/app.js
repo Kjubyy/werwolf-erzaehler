@@ -55,8 +55,10 @@ function loadSetup() {
   try {
     const s = JSON.parse(localStorage.getItem(SETUP_KEY)) || {};
     const valid = (m) => new Set(rolesForMode(m).map((r) => r.id));
+    // feste Rollen (Werwölfe) immer dazu, auch wenn eine alte oder leere Wahl sie nicht enthält
+    const fixed = (m) => rolesForMode(m).filter((r) => r.fixed).map((r) => r.id);
     for (const m of ['standard', 'neumond']) {
-      if (Array.isArray(s.chosen?.[m])) chosenByMode[m] = new Set(s.chosen[m].filter((id) => valid(m).has(id)));
+      if (Array.isArray(s.chosen?.[m])) chosenByMode[m] = new Set([...fixed(m), ...s.chosen[m].filter((id) => valid(m).has(id))]);
     }
     showCues = s.cues !== false;
     eventEvery = [1, 2, 3].includes(s.eventEvery) ? s.eventEvery : 1;
@@ -368,7 +370,8 @@ function goStart(openSetup = false) {
   releaseAwake();
   lastKey = null;
   lastChapter = null;
-  document.body.className = '';
+  // Spielklassen löschen, aber „fx“ behalten: sonst liegt ab dem 2. Spiel das SVG-Dorf über der Effekt-Szene
+  document.body.className = document.body.classList.contains('fx') ? 'fx' : '';
   applyLiving(livingState(null), fx); // Dorf nach dem Spiel wieder ruhig
   renderStart();
   show('start');
@@ -977,20 +980,25 @@ const dash = initDashboard({
   onToggle: () => { saveSetup(); if (game) { render(false); if ($('menu').open) dash.renderMenu(); } },
 });
 const setup = loadSetup();
+fx.quality = setup.fx; // vor dem ersten saveSetup(), sonst wird die gespeicherte Wahl mit „voll“ überschrieben
 dash.setNames(setup.names);
 dash.setEnabled(setup.dashboard);
+// Namen auch beim Tippen speichern (entprellt): ein verworfener Tab verliert sie sonst
+let namesTimer = 0;
+$('player-names').addEventListener('input', () => { clearTimeout(namesTimer); namesTimer = setTimeout(saveSetup, 300); });
 $('player-names').addEventListener('change', saveSetup);
 setMode(setup.mode);
 setEventEvery(eventEvery);
 setVolume(setup.volume);
 for (const k of LEVELS) setLevel(k, setup.levels[k]);
-fx.quality = setup.fx;
 syncFxButtons();
 game = loadGame();
 renderStart();
 let savedStep = 0;
 // Neuladen mitten in der Einrichtung bleibt im Schritt; mit gespeichertem Spiel zuerst das Titelbild (Fortsetzen)
-if (!game) { try { savedStep = Number(sessionStorage.getItem(WIZ_KEY)) || 0; } catch { /* gesperrt */ } }
+if (!game) {
+  try { const n = Number(sessionStorage.getItem(WIZ_KEY)); savedStep = Number.isInteger(n) ? n : 0; } catch { /* gesperrt */ }
+}
 setWizStep(Math.max(0, Math.min(4, savedStep)), { focus: false });
 initControls();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
