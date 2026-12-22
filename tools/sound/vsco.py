@@ -14,6 +14,7 @@ from dsp import RAW, SR, load  # noqa: E402
 
 ROOT = os.path.join(RAW, 'vsco', 'core')
 NOTES = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11, 'H': 11}
+USED = set()  # 'instrument/datei' jeder gespielten Note, für den Lizenz-Nachweis (build.py leert je Rezept)
 
 
 def midi(name):
@@ -66,6 +67,7 @@ def note(inst, pitch, dur, vel=0.6, release=0.6, attack=0.0):
     Gehaltene Instrumente schleifen über die SFZ-Loop-Punkte; vel 0…1 wählt leise/laute Aufnahme und Pegel."""
     m = midi(pitch) if isinstance(pitch, str) else pitch
     r = region(inst, m, vel)
+    USED.add(f"{inst}/{r['sample'].split('/')[-1]}")
     a = sample(inst, r['sample'])
     ratio = 2 ** ((m - r['center']) / 12)
     need = int((dur + release) * SR * ratio) + 1
@@ -98,7 +100,9 @@ def drum(piece, layer=2, rr=1, rate=1.0):
     if not layers:
         raise FileNotFoundError(piece)
     hits = layers[min(layers, key=lambda n: (abs(n - layer), n))]
-    return repitch(sample('acoustic-kit', hits[sorted(hits)[(rr - 1) % len(hits)]]), rate)
+    name = hits[sorted(hits)[(rr - 1) % len(hits)]]
+    USED.add(f'acoustic-kit/{name}')
+    return repitch(sample('acoustic-kit', name), rate)
 
 
 def chord(inst, pitches, dur, vel=0.6, release=0.8, attack=0.0, spread=0.0):

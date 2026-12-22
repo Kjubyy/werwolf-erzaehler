@@ -914,7 +914,7 @@ export class MusicPlayer {
       const old = this.set;
       const at = Math.max(old ? nextBar(old.start, now + 0.05, old.bar) : now + 0.05, now + (spec.delay ?? 0));
       // Das alte Set endet an der Taktgrenze, an der das neue beginnt (kein Loch); vor einer Pause (delay) sofort.
-      this.stopAll(Math.min(fade, 2), spec.delay ? undefined : at);
+      this.stopAll(Math.min(fade, 2), spec.delay ? undefined : Math.max(at, now + 1)); // kurz vor der Grenze: 1 s statt Schnitt
       this.set = { name: spec.set, bar: spec.bar, start: at, offset: Math.floor(Math.random() * 12) * spec.bar };
     }
     for (const [name, v] of this.voices) if (!(name in spec.stems)) this.stopVoice(name, v, fade);

@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check  # noqa: E402
 import licenses  # noqa: E402
 from dsp import HERE, encode  # noqa: E402
+import vsco  # noqa: E402
 
 MODULES = ['cue_loops', 'cue_stinger', 'cue_abstimmung', 'cue_hexe', 'cue_jaeger', 'cue_morgen', 'cue_extra', 'cue_music']
 CREDITS = os.path.join(HERE, 'credits.json')
@@ -34,9 +35,12 @@ def main(argv):
     credits = json.load(open(CREDITS, encoding='utf-8')) if os.path.exists(CREDITS) else {}
     for n in names:
         r = all_recipes[n]
+        vsco.USED.clear()
         out = r['fn']()
         encode(out['a'], n, out['lufs'], tp=out.get('tp', -1.5), mono=out.get('mono', False), br=out.get('br', '96k'))
         credits[n] = {'note': r['note'], 'refs': r['refs']}
+        if vsco.USED:
+            credits[n]['samples'] = sorted(vsco.USED)
     with open(CREDITS, 'w', encoding='utf-8') as f:
         json.dump(credits, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write('\n')

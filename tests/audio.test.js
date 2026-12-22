@@ -51,7 +51,11 @@ test('Natur-Schichten: Nacht mit Grillen und Bäumen, Eulen am häufigsten', asy
   assert.deepEqual(n, ['atmo-grillen', 'atmo-baeume']);
   assert.ok(AMBIENT_LAYERS.night.layers.find((l) => l.name === 'atmo-baeume').swell);
   const owls = AMBIENT_EVENTS.night.filter((e) => e.includes('eule')).length;
-  assert.ok(owls / AMBIENT_EVENTS.night.length > 0.35); // 9 von 23; keine andere Art hat so viel Gewicht
+  const kinds = {};
+  for (const e of AMBIENT_EVENTS.night) kinds[e.split('-')[1]] = (kinds[e.split('-')[1]] ?? 0) + 1; // ev-<art>[-…]
+  const { eule, ...others } = kinds;
+  assert.equal(eule, owls);
+  for (const [kind, n] of Object.entries(others)) assert.ok(eule > n, `${kind}: ${n}, Eulen: ${eule}`);
   assert.ok(AMBIENT_EVENTS.night.some((e) => e.includes('unterholz')));
 });
 

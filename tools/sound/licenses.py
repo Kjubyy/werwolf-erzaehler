@@ -26,6 +26,42 @@ OWN = ('Eigene Synthese bzw. Mischung in tools/sound (numpy), CC0 1.0 durch den 
        'Skripte https://github.com/kjubyy/werwolf-erzaehler/tree/main/tools/sound')
 
 
+# Nachweise je Quelle, die im Kopf der LICENSES.md stehen müssen (Erkennungsmerkmal → Zeile)
+SOURCE_NOTES = {
+    'arianne/stendhal': '- arianne/stendhal: Lizenz je Datei in `doc/sources/audio-sfx.txt`; verwendet werden nur Dateien mit '
+                        'CC0-Vermerk (`fetch.py` prüft jede einzeln).',
+    'aniket-patra-1998/farm-game': '- aniket-patra-1998/farm-game: `art/sound/SOURCES.md` nennt die verwendeten Tierlaute als '
+                                   'CC0-Aufnahmen von Freesound.',
+    'Diabl0269/agentsynth-sound-packs': '- Diabl0269/agentsynth-sound-packs (Release core-1.0.0): VSCO 2 Community Edition '
+                                        '(Versilian Studios; Klavier: Simon Dalzell, Ivy Audio) und Virtuosity Drums, '
+                                        'Lizenztexte in `core/LICENSES/`: CC0 1.0. Die verwendeten Samples stehen je Datei '
+                                        'in der Tabelle.',
+}
+
+
+def with_sources(text):
+    """Fehlende Nachweise ans Ende der Liste „Nachweis je Quelle“ setzen (vorhandene bleiben unberührt)."""
+    lines = text.split('\n')
+    start = next((i for i, l in enumerate(lines) if l.startswith('Nachweis je Quelle')), None)
+    if start is None:
+        return text
+    end = start + 1
+    while end < len(lines) and lines[end].startswith('- '):
+        end += 1
+    head = '\n'.join(lines[start:end])
+    lines[end:end] = [note for mark, note in SOURCE_NOTES.items() if mark not in head]
+    return '\n'.join(lines)
+
+
+def sample_list(samples):
+    """['flute/flute_081_s.flac', …] → 'flute (081_s, …)', je Instrument zusammengefasst."""
+    groups = {}
+    for s in sorted(samples):
+        inst, name = s.split('/', 1)
+        groups.setdefault(inst, []).append(name.removesuffix('.flac').removeprefix(inst + '_'))
+    return '; '.join(f"{inst} ({', '.join(names)})" for inst, names in groups.items())
+
+
 def rows(text):
     return {m.group(1): line for line in text.splitlines() if (m := ROW.match(line))}
 
@@ -47,6 +83,8 @@ def describe(ref, lock, alt):
 
 def line_for(name, c, lock, alt):
     text = '; '.join(describe(r, lock, alt) for r in c['refs'])
+    if c.get('samples'):
+        text += f"; Samples: {sample_list(c['samples'])}"
     return f"| `{name}.mp3` | CC0 1.0 | {text} | {c['note']} |"
 
 
@@ -80,7 +118,7 @@ def main(argv):
         if name in existing:
             out.append(line_for(name, credits[name], lock, alt))
     with open(LIC, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(out) + '\n')
+        f.write(with_sources('\n'.join(out)) + '\n')
     print(f'LICENSES.md: {len(credits)} Werkstatt-Zeilen geschrieben')
 
 
