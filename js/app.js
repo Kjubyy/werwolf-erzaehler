@@ -601,7 +601,13 @@ function renderEventsBadge() {
   const active = eventList(game).filter((e) => e.active);
   const badge = $('events-badge');
   badge.hidden = game.mode !== 'neumond' || active.length === 0 || !!game.ended;
-  badge.textContent = active.length === 1 ? '1 Ereignis aktiv' : `${active.length} Ereignisse aktiv`;
+  // Schmale Handys zeigen nur Symbol und Zahl (styles.css), der Name bleibt als aria-label
+  const word = active.length === 1 ? 'Ereignis' : 'Ereignisse';
+  const long = document.createElement('span');
+  long.className = 'long';
+  long.textContent = ` ${word}`;
+  badge.replaceChildren(art('ereignis'), String(active.length), long);
+  badge.setAttribute('aria-label', `${active.length} ${word}`);
 }
 
 function renderEventsMenu() {

@@ -86,7 +86,7 @@ Legende: ✅ stimmt · 🔧 korrigiert in Phase 1 · ⚠️ offen / unbelegt · 
 | Ereignis-Phase ab Tag 2, nur Neumond | ✅ nach „Opfer verkünden“ |
 | Nicht versehentlich überspringbar | ✅ Weiter, Pfeiltaste und „Ohne Ton“ gesperrt bis „Karte vorgelesen & erledigt“ |
 | Zurück / Neuladen / keine Doppelungen | ✅ Bestätigung je Tag gespeichert, bleibt bei Zurück und Neuladen, wird nie doppelt angelegt |
-| Effektart festhalten | ✅ sofort / zeitlich begrenzt / dauerhaft, optional eigener Titel; begrenzte und dauerhafte Karten erscheinen als „N Ereignisse aktiv“ und im Menü, dort „beendet“ |
+| Effektart festhalten | ✅ sofort / zeitlich begrenzt / dauerhaft, optional eigener Titel; begrenzte und dauerhafte Karten erscheinen in der Kopfzeile als „N Ereignisse“ (auf schmalen Handys Symbol und Zahl) und im Menü, dort „beendet“ |
 | Option „nur jeden 2./3. Morgen“ | ✅ Einstellung im Start (nur Neumond) |
 | Kartentexte | ⚠️ liegen nicht vor → **keine** Effekte im Code, der echte Kartenstapel bleibt die Quelle |
 

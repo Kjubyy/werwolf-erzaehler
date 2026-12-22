@@ -58,15 +58,30 @@ const shot = async (p, name) => {
   await settled(p);
   await p.screenshot({ path: `${out}/${name}.png` });
 };
-// Relative Leuchtdichte (0–1) einer berechneten Farbe, z. B. lum(p, '#btn-next', 'backgroundColor')
+// Relative Leuchtdichte (0–1) einer berechneten Farbe, z. B. lum(p, '#btn-next', 'backgroundColor').
+// Durchscheinendes wird mit den Flächen darunter verrechnet (am Ende über Schwarz).
 const lum = (p, sel, prop) => p.$eval(sel, (el, k) => {
-  // color-mix liefert „color(srgb r g b)“ mit Werten 0–1, sonst rgb() mit 0–255
-  const css = getComputedStyle(el)[k];
-  const max = css.startsWith('color(') ? 1 : 255;
-  const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => v / max)
-    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  // color-mix liefert „color(srgb r g b / a)“ mit Werten 0–1, sonst rgb(a) mit 0–255
+  const parse = (css) => {
+    const max = css.startsWith('color(') ? 1 : 255;
+    const n = css.match(/[\d.]+/g).map(Number);
+    return { rgb: n.slice(0, 3).map((v) => v / max), a: n[3] ?? 1 };
+  };
+  let { rgb, a } = parse(getComputedStyle(el)[k]);
+  rgb = rgb.map((v) => v * a);
+  for (let e = k === 'backgroundColor' ? el.parentElement : el; e && a < 1; e = e.parentElement) {
+    const u = parse(getComputedStyle(e).backgroundColor);
+    rgb = rgb.map((v, i) => v + u.rgb[i] * u.a * (1 - a));
+    a += u.a * (1 - a);
+  }
+  const [r, g, b] = rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }, prop);
+// Rand und Innenabstand links/oben: Bleibt die Summe beim Auswählen gleich, springt nichts
+const frame = (p, sel) => p.$eval(sel, (el) => {
+  const s = getComputedStyle(el);
+  return { border: parseFloat(s.borderLeftWidth), x: parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft), y: parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop) };
+});
 // Hellster Bildpunkt (0–255, gewichtet) in einem Bildschirm-Ausschnitt
 async function maxLum(p, clip) {
   const b64 = (await p.screenshot({ clip })).toString('base64');
@@ -280,17 +295,43 @@ const checks = {
     await p.evaluate(() => { sessionStorage.clear(); const s = JSON.parse(localStorage.getItem('werwolf-setup')); s.started = true; localStorage.setItem('werwolf-setup', JSON.stringify(s)); });
     await p.reload();
     await p.click('#btn-quick');
+    // gewählter Spieler-Chip: getönt, 2 px Akzentrand, ohne Sprung
+    await toStep(p, 'Amor');
+    const chip = '#track-panel .chip:has-text("Anna")';
+    const plain = await frame(p, chip);
+    await p.click(chip);
+    const picked = await frame(p, chip);
+    const bg = await lum(p, `${chip}`, 'backgroundColor');
+    const edge = await lum(p, `${chip}`, 'borderLeftColor');
+    ok(bg < 0.05 && picked.border === 2 && edge > 0.2, `gewählter Chip: Fläche ${bg.toFixed(3)}, Rand ${picked.border}px Helligkeit ${edge.toFixed(3)}`);
+    ok(picked.x === plain.x && picked.y === plain.y, `gewählter Chip springt: ${plain.x}/${plain.y} → ${picked.x}/${picked.y} px`);
     await toStep(p, 'Hexe');
-    await p.click('#track-panel .potion >> nth=0');
-    const potion = await p.$eval('#track-panel .potion[aria-pressed="true"]', (b) => getComputedStyle(b).textDecorationLine);
-    ok(potion.includes('line-through'), `verbrauchter Trank sieht aktiv aus (${potion})`);
+    const pot = '#track-panel .potion >> nth=0';
+    const full = await frame(p, pot);
+    await p.click(pot);
+    const used = await frame(p, pot);
+    ok(used.x === full.x && used.y === full.y, `verbrauchter Trank springt: ${full.x}/${full.y} → ${used.x}/${used.y} px`);
+    const lines = await p.$eval('#track-panel .potion[aria-pressed="true"]', (b) => [...b.children].map((c) => getComputedStyle(c).textDecorationLine).concat(getComputedStyle(b).textDecorationLine));
+    ok(lines.join() === 'line-through,none,none', `nur der Trankname ist durchgestrichen (${lines.join()})`);
+    await shot(p, 'a05-trank');
     await p.click('#btn-menu');
     const seg = await lum(p, '#fx-quality [aria-pressed="true"]', 'backgroundColor');
     const sw = await lum(p, '#cues-toggle', 'backgroundColor');
     await shot(p, 'a05-menu-nacht');
     ok(seg < 0.05 && sw < 0.05, `nachts helle Auswahl: Segment ${seg.toFixed(3)}, Schalter ${sw.toFixed(3)} (Ziel < 0,05)`);
     await context.close();
-    return { errors, info: `Segment ${seg.toFixed(3)}, Schalter ${sw.toFixed(3)}` };
+    // Rollen-Chips („tot“): bleiben bei 1 px Rand
+    const d = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD } } });
+    await d.page.click('#btn-quick');
+    await toStep(d.page, 'Opfer verkünden');
+    const role = '#dead-chips .chip >> nth=0';
+    const alive = await frame(d.page, role);
+    await d.page.click(role);
+    const gone = await frame(d.page, role);
+    ok(gone.border === 1 && gone.x === alive.x && gone.y === alive.y, `Rollen-Chip „tot“: Rand ${gone.border}px`);
+    errors.push(...d.errors);
+    await d.context.close();
+    return { errors, info: `Segment ${seg.toFixed(3)}, Schalter ${sw.toFixed(3)}, Chip ${bg.toFixed(3)}` };
   },
   // SLOP-GATE-03, CRIT-A-17: der Spiel-Mond ist nachts nicht heller als der Nachttext (#c4b9a2 ≈ 186)
   async A17_mond_gedaempft(browser) {
@@ -299,11 +340,66 @@ const checks = {
     await toStep(p, 'Seherin');
     await p.waitForTimeout(4000);
     const m = await p.evaluate(() => window.__fx.moon);
-    if (!m?.disc) { await context.close(); return { errors, info: 'keine Mondscheibe (kein Platz)' }; }
+    ok(m?.disc, 'keine Mondscheibe: nichts gemessen');
     const v = await maxLum(p, { x: Math.max(0, m.x - m.r), y: Math.max(0, m.y - m.r), width: 2 * m.r, height: 2 * m.r });
     await context.close();
     ok(v < 186, `Mond hellster Punkt ${v.toFixed(0)} ≥ Nachttext 186`);
     return { errors, info: `Mond max ${v.toFixed(0)}` };
+  },
+  // CRIT-A-08, SLOP-GATE-04, IMP-AUDIT-15: Kopfzeile bleibt einzeilig und ☰ im Seitenrand, auch mit aktivem Ereignis
+  async A08_kopfzeile(browser) {
+    const infos = [];
+    const errors = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
+      const { context, page: p, errors: e } = await open(browser, { viewport, setup: { mode: 'neumond' } });
+      const w = viewport.width;
+      await p.click('#btn-quick');
+      const before = (await box(p, '.playbar-top')).height;
+      const head = () => p.evaluate(() => {
+        const top = document.querySelector('.playbar-top');
+        const cut = (s) => { const el = document.querySelector(s); return getComputedStyle(el).display !== 'none' && !el.hidden && el.scrollWidth > el.clientWidth + 1; };
+        return {
+          height: top.getBoundingClientRect().height, over: top.scrollWidth - top.clientWidth,
+          right: document.querySelector('#btn-menu').getBoundingClientRect().right,
+          gutter: parseFloat(getComputedStyle(document.querySelector('#play')).paddingRight),
+          phase: cut('#phase'), mode: cut('#mode-badge'),
+          label: document.querySelector('#events-badge').getAttribute('aria-label'),
+        };
+      });
+      const check = (h, where) => {
+        ok(h.right <= w - h.gutter + 0.5, `${w}px ${where}: ☰ endet bei ${Math.round(h.right)} px (Soll ≤ ${w - h.gutter})`);
+        ok(h.over <= 0, `${w}px ${where}: Kopfzeile läuft ${h.over} px über`);
+        ok(h.height <= before + 1, `${w}px ${where}: Kopfzeile wächst von ${before} auf ${h.height} px`);
+      };
+      await toStep(p, 'Ereignis ziehen');
+      await p.click('#event-kind button[data-kind="dauerhaft"]');
+      await p.click('#btn-event-done');
+      await p.click('#btn-next');
+      const day = await head();
+      await shot(p, `a08-tag-${w}`);
+      check(day, 'Tag 2');
+      ok(!day.mode, `${w}px: Spielart abgeschnitten („·…“)`);
+      await toStep(p, 'Nacht beginnt');
+      const night = await head();
+      await shot(p, `a08-nacht-${w}`);
+      check(night, 'Nacht 3');
+      ok(!night.phase, `${w}px: Kapitel abgeschnitten`);
+      ok(night.label === '1 Ereignis', `${w}px: Anzeige ohne Namen (${night.label})`);
+      // Nacht 2, 7 und 12 (längere Kapitel, viele Schritte). Kürzen darf das Kapitel nur jenseits von Nacht 2.
+      for (const round of [2, 7, 12]) {
+        await p.evaluate((r) => { const g = JSON.parse(localStorage.getItem('werwolf-game')); g.round = r; g.index = 0; delete g.stepId; localStorage.setItem('werwolf-game', JSON.stringify(g)); }, round);
+        await p.reload();
+        await p.click('#btn-resume');
+        const h = await head();
+        if (round === 2) await shot(p, `a08-nacht2-${w}`);
+        check(h, `Nacht ${round}`);
+        ok(round !== 2 || !h.phase, `${w}px: „Die zweite Nacht“ abgeschnitten`);
+      }
+      infos.push(`${w}px Kopf ${before} → ${night.height} px, ☰ bis ${Math.round(night.right)}`);
+      errors.push(...e);
+      await context.close();
+    }
+    return { errors, info: infos.join('; ') };
   },
 };
 
