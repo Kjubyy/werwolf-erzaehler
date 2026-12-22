@@ -1,4 +1,36 @@
 {
+ "abstimmung": {
+  "note": "Trommel + d-Moll mit kleiner None",
+  "refs": [
+   "alt:abstimmung",
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "abstimmung-2": {
+  "note": "Zwei Schläge + Cluster",
+  "refs": [
+   "alt:abstimmung",
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "abstimmung-3": {
+  "note": "Wirbel + Schlag, Akkord höher",
+  "refs": [
+   "alt:abstimmung",
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "abstimmung-4": {
+  "note": "Stufe ≥ 2: drei Schläge + Blech",
+  "refs": [
+   "alt:abstimmung",
+   "vsco:pack",
+   "eigen"
+  ]
+ },
  "atmo-bach": {
   "note": "Als Mono gespeichert (war Dual-Mono)",
   "refs": [
