@@ -1,7 +1,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode, DUCK, tailOf, BACKGROUND_GRACE } from '../js/audio.js';
+import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode, DUCK, tailOf, BACKGROUND_GRACE, gainFor } from '../js/audio.js';
 import { SOUND_NAMES } from '../js/flow.js';
 import { installFakeAudio, FakeBuffer, flush } from './helpers/fake-audio.js';
 
@@ -703,4 +703,136 @@ test('Ausklang-Zeitgeber plant mit mindestens 0,25 s Abstand neu', async () => {
   assert.deepEqual(seen, [true]);
   mock.timers.tick(150);
   assert.deepEqual(seen, [true, false]);
+});
+
+test('Ohne Ton: nichts wird geladen; wieder an: Schleifen kommen zurück', async () => {
+  const fake = installFakeAudio({ nacht: { duration: 3 }, a: { duration: 30 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  b.setSilent(true);
+  assert.equal(await b.play('nacht'), false);
+  assert.equal(b.lastFail, 'silent');
+  await b.atmo('a');
+  assert.deepEqual(fake.fetched, []);
+  assert.equal(b.master.gain.at(1), 0);
+  b.setSilent(false);
+  await flush();
+  assert.deepEqual(fake.fetched, ['a']);
+  b.stopAtmo();
+});
+
+test('Regler wirken hörgerecht (quadratisch)', async () => {
+  installFakeAudio({});
+  assert.equal(gainFor(0.5), 0.25);
+  assert.equal(gainFor(1), 1);
+  const b = new SoundBoard();
+  await b.unlock();
+  b.setVolume(0.5);
+  assert.ok(Math.abs(b.master.gain.at(0.05) - 0.25) < 1e-9);
+  b.setLevel('atmo', 0.5);
+  assert.ok(Math.abs(b.bus.atmo.gain.at(0.05) - 0.25) < 1e-9);
+});
+
+test('Ohne Ton: eine noch ladende Schleife startet nicht mehr', async () => {
+  const fake = installFakeAudio({ a: { duration: 30 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('a');
+  const loop = b.atmo('a');
+  await settle();
+  b.setSilent(true);
+  release();
+  await loop;
+  assert.equal(b.atmoSlot.node, null);
+  assert.equal(b.atmoName, 'a', 'Name bleibt gemerkt');
+  b.setSilent(false);
+  await settle();
+  assert.equal(b.atmoSlot.node?.name, 'a');
+  b.stopAtmo();
+});
+
+test('Ohne Ton: weder Vorladen noch Probehören laden etwas', async () => {
+  const fake = installFakeAudio({ a: { duration: 3 }, b: { duration: 3 } });
+  const board = new SoundBoard();
+  await board.unlock();
+  board.setSilent(true);
+  await board.preload(['a']);
+  assert.equal(await board.preview('atmo', 'b'), false);
+  assert.deepEqual(fake.fetched, []);
+});
+
+// Ersatz für navigator.audioSession (Safari)
+async function withSession(run) {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const session = { type: 'auto' };
+  Object.defineProperty(globalThis, 'navigator', { value: { audioSession: session }, configurable: true });
+  try {
+    await run(session);
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'navigator', before);
+  }
+}
+
+test('iOS-Sitzung: Standard „playback“, mit eigener Musik „ambient“', () => withSession(async (session) => {
+  installFakeAudio({});
+  const b = new SoundBoard();
+  await b.unlock();
+  assert.equal(session.type, 'playback');
+  b.setOwnMusic(true);
+  assert.equal(session.type, 'ambient');
+  b.setOwnMusic(false);
+  assert.equal(session.type, 'playback');
+}));
+
+test('Ohne Ton: Sitzung „auto“, Kontext angehalten, Tippen weckt ihn nicht; wieder an: zurück', () => withSession(async (session) => {
+  const fake = installFakeAudio({});
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  b.setSilent(true);
+  assert.equal(session.type, 'auto');
+  mock.timers.tick(300);
+  await flush();
+  assert.equal(ctx.state, 'suspended');
+  await b.resume();
+  await b.unlock();
+  assert.equal(ctx.state, 'suspended');
+  assert.equal(session.type, 'auto');
+  b.setOwnMusic(true);
+  assert.equal(session.type, 'auto', 'ohne Ton bleibt es bei auto');
+  b.setSilent(false);
+  await flush();
+  assert.equal(session.type, 'ambient');
+  assert.equal(ctx.state, 'running');
+}));
+
+test('Ohne Ton von Anfang an: die Sitzung wird nie auf „playback“ gesetzt', () => withSession(async (session) => {
+  const fake = installFakeAudio({});
+  const b = new SoundBoard();
+  const types = [];
+  let type = 'auto';
+  Object.defineProperty(session, 'type', { get: () => type, set: (v) => { types.push(v); type = v; } });
+  b.setSilent(true);
+  await b.unlock();
+  assert.equal(fake.ctxs[0].state, 'suspended');
+  assert.deepEqual(types, []);
+}));
+
+test('Ohne Ton: Rückkehr aus dem Hintergrund weckt den Kontext nicht; schnelles Zurückschalten hält ihn wach', async () => {
+  const fake = installFakeAudio({});
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  b.setSilent(true);
+  b.setSilent(false);
+  mock.timers.tick(300);
+  await flush();
+  assert.equal(ctx.state, 'running');
+  b.background(true);
+  mock.timers.tick(BACKGROUND_GRACE * 1000);
+  mock.timers.tick(1100);
+  b.setSilent(true);
+  b.background(false);
+  await flush();
+  assert.equal(ctx.state, 'suspended');
 });

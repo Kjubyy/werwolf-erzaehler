@@ -33,6 +33,8 @@ export function tailOf(buf) {
 }
 const FX_FADE = 0.25; // Sekunden Ausblenden, wenn ein Rollen-Sound abgebrochen wird
 export const BACKGROUND_GRACE = 30; // s im Hintergrund, bevor der Ton ausblendet und pausiert (kurzer App-Wechsel bleibt hörbar)
+// Regler 0…1 → Verstärkung. Quadratisch, damit die untere Reglerhälfte nicht fast den ganzen leisen Bereich abdeckt.
+export const gainFor = (v) => v * v;
 export const RETRY_MISSING = 60; // s, bis eine fehlende Datei erneut angefragt wird
 const KILL_PAD = 0.1; // s nach dem Ausblenden, dann wird die Quelle gestoppt
 export const BUFFER_BUDGET = 64 * 1024 * 1024; // Bytes dekodiertes PCM; darüber werden die ältesten Einmal-Sounds verworfen
@@ -116,7 +118,7 @@ class LoopSlot {
     const back = name && this.fading?.name === name ? this.fading : null; // dieselbe Datei läuft gerade noch aus
     if (back) { clearTimeout(back.kill); this.fading = null; }
     this.fadeOut();
-    if (!name) return;
+    if (!name || b.silent) { if (back) this.kill(back, 0.3); return; } // Ohne Ton: Namen merken, nichts laden
     if (back) { this.revive(back); return; }
     this.loading = name;
     await b.fxSettled(); // der Rollen-Sound wird zuerst dekodiert
@@ -124,6 +126,7 @@ class LoopSlot {
     const buf = await b.load(name);
     if (req !== this.req) return;
     this.loading = null;
+    if (b.silent) return; // inzwischen „Ohne Ton“: Name bleibt gemerkt
     if (!buf) { this.name = null; return; } // fehlt: load() fragt erst nach RETRY_MISSING erneut
     const src = b.ctx.createBufferSource();
     src.buffer = buf;
@@ -236,6 +239,8 @@ export class SoundBoard {
     this.previewNode = null;
     this.previewGen = 0; // jede neue Probe und jeder Rollen-Sound macht ältere, noch ladende Proben ungültig
     this.onPlaying = null; // Rückmeldung: Effekt läuft (true) / ist zu Ende (false)
+    this.silent = false; // „Ohne Ton spielen“: nichts laden, nichts abspielen
+    this.ownMusic = false; // „Eigene Musik weiterlaufen lassen“: andere Apps nicht pausieren
     this.hidden = false;
     this.asleep = false;
     this.grace = BACKGROUND_GRACE;
@@ -258,11 +263,7 @@ export class SoundBoard {
 
   // Muss aus einer Nutzergeste (Tippen) heraus aufgerufen werden, sonst blockiert der Browser den Ton.
   async unlock() {
-    // iOS: In der Kategorie „playback“ spielt Web Audio auch bei eingeschaltetem Stummschalter (Safari 17+).
-    const session = globalThis.navigator?.audioSession;
-    if (session && session.type !== 'playback') {
-      try { session.type = 'playback'; } catch { /* nicht änderbar */ }
-    }
+    this.applySession();
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC();
@@ -272,7 +273,7 @@ export class SoundBoard {
       this.master.connect(this.ctx.destination);
       for (const k of LEVELS) {
         const g = this.ctx.createGain();
-        g.gain.value = this.levels[k];
+        g.gain.value = gainFor(this.levels[k]);
         if (k === 'fx') g.connect(this.master);
         else {
           const d = this.ctx.createGain();
@@ -288,17 +289,34 @@ export class SoundBoard {
       silent.connect(this.ctx.destination);
       silent.start(0);
     }
+    if (this.silent) { await this.ctx.suspend(); return; } // ohne Ton: fremde Musik nicht stören
     await this.ctx.resume();
+  }
+
+  // Kategorie der iOS-Audio-Sitzung (Safari 16.4+):
+  // „playback“: Web Audio klingt auch bei Stummschalter, Musik anderer Apps pausiert.
+  // „ambient“: eigene Musik läuft weiter, dafür ist die App bei Stummschalter stumm.
+  // „auto“: ohne Ton beansprucht die App nichts.
+  applySession() {
+    const type = this.silent ? 'auto' : this.ownMusic ? 'ambient' : 'playback';
+    const session = globalThis.navigator?.audioSession;
+    if (!session || session.type === type) return;
+    try { session.type = type; } catch { /* nicht änderbar */ }
+  }
+
+  setOwnMusic(on) {
+    this.ownMusic = on;
+    this.applySession();
   }
 
   // iOS/Safari setzen den Kontext bei Unterbrechungen auf 'suspended'/'interrupted'; hier wieder anstoßen.
   resume() {
-    if (this.ctx && this.ctx.state !== 'running') return this.ctx.resume().catch(() => {});
+    if (this.ctx && !this.silent && this.ctx.state !== 'running') return this.ctx.resume().catch(() => {});
     return Promise.resolve();
   }
 
   masterGain() {
-    return this.volume;
+    return this.silent ? 0 : gainFor(this.volume);
   }
 
   setVolume(v) {
@@ -306,11 +324,38 @@ export class SoundBoard {
     this.ramp(this.master, this.masterGain());
   }
 
-  // Lautstärke einer Ebene: 'fx' Rollen-Sounds, 'atmo' Atmosphäre, 'bed' Spannung, 'ev' Umgebung.
+  // Lautstärke einer Ebene: 'fx' Rollen-Sounds, 'atmo' Atmosphäre, 'bed' Musik, 'ev' Umgebung.
   setLevel(kind, v) {
     if (!LEVELS.includes(kind)) return;
     this.levels[kind] = v;
-    this.ramp(this.bus[kind], v);
+    this.ramp(this.bus[kind], gainFor(v));
+  }
+
+  // Ohne-Ton-Modus: Ausgabe aus, laufende Schleifen stoppen, nichts mehr laden, Kontext anhalten.
+  // Aus: Kontext fortsetzen (aus einer Nutzergeste heraus) und die Schleifen der Szene wieder laden.
+  setSilent(on) {
+    this.silent = on;
+    this.applySession();
+    this.ramp(this.master, this.masterGain());
+    clearTimeout(this.muteTimer);
+    if (!this.ctx) return;
+    if (on) {
+      this.stopFx();
+      this.stopPreview();
+      for (const s of this.slots()) {
+        s.fadeOut();
+        if (s.fading) s.kill(s.fading, 0.2); // kurz: gleich wird angehalten
+      }
+      this.muteTimer = setTimeout(() => { if (this.silent) this.ctx.suspend().catch(() => {}); }, 300); // erst ausblenden
+      return;
+    }
+    this.ctx.resume().catch(() => {});
+    for (const s of this.slots()) {
+      const name = s.name;
+      if (!name || s.node) continue;
+      s.name = null;
+      s.set(name, { level: s.level, swell: s.swell });
+    }
   }
 
   setAtmoVolume(v) {
@@ -345,7 +390,7 @@ export class SoundBoard {
     }
     if (this.asleep) {
       this.asleep = false;
-      this.ctx.resume().catch(() => {});
+      if (!this.silent) this.ctx.resume().catch(() => {});
       this.ramp(this.master, this.masterGain(), 1);
       for (const s of this.slots()) s.startSwell();
     }
@@ -453,6 +498,7 @@ export class SoundBoard {
     if (!this.ctx || !sound) return false;
     this.previewGen++;
     this.stopFx();
+    if (this.silent) { this.lastFail = 'silent'; return false; }
     const gen = this.fxGen;
     const key = Array.isArray(sound) ? sound.join('|') : null;
     // „Nochmal“: dieselbe Fassung wie zuletzt; sonst eine neue, nie zweimal hintereinander dieselbe
@@ -512,7 +558,7 @@ export class SoundBoard {
     const job = ++this.preloadJob;
     const run = async () => {
       for (const n of list) {
-        if (job !== this.preloadJob || !this.ctx) return;
+        if (job !== this.preloadJob || !this.ctx || this.silent) return;
         await this.fxSettled();
         if (job !== this.preloadJob) return; // während des Wartens überholt
         await this.load(n);
@@ -559,7 +605,7 @@ export class SoundBoard {
 
   // Probehören einer Ebene in den Einstellungen: kurzer Ausschnitt mit Ein- und Ausblenden.
   async preview(kind, name, secs = 4) {
-    if (!this.ctx || !LEVELS.includes(kind) || !name) return false;
+    if (!this.ctx || this.silent || !LEVELS.includes(kind) || !name) return false;
     const gen = ++this.previewGen;
     await this.resume();
     this.stopPreview(false);
@@ -639,7 +685,7 @@ export class SoundBoard {
   }
 
   async playEvent() {
-    if (!this.ctx || this.hidden || this.ctx.state !== 'running' || this.fx || this.previewNode) return; // nie im Hintergrund, nie über einen Rollen-Sound
+    if (!this.ctx || this.silent || this.hidden || this.ctx.state !== 'running' || this.fx || this.previewNode) return; // nie im Hintergrund, nie über einen Rollen-Sound
     const now = this.ctx.currentTime;
     const name = pickEvent(this.events, this.eventLast, now, { fxEnd: this.fxEnd });
     if (!name) return;

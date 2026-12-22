@@ -1,0 +1,57 @@
+// Ohne-Ton-Modus und „Eigene Musik weiterlaufen lassen“: Schalter, Speicherung und iOS-Audio-Sitzung.
+// Aufruf: node tests/e2e/audio-mode.cjs <url>
+const { ok, open, setupState, run } = require('./lib.cjs');
+
+// navigator.audioSession nachstellen (nur Safari hat es) und an den AudioContext kommen
+async function start(browser, opts) {
+  const r = await open(browser, opts);
+  const p = r.page;
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });
+    const AC = window.AudioContext;
+    window.AudioContext = class extends AC { constructor() { super(); window.__ctx = this; } };
+  });
+  r.sounds = [];
+  p.on('request', (q) => { if (q.url().includes('/sounds/')) r.sounds.push(q.url()); });
+  await p.reload();
+  return r;
+}
+const session = (p) => p.evaluate(() => navigator.audioSession.type);
+const toggle = (p, id) => p.$eval(id, (el) => el.click()); // Schalter liegen in einem Einrichtungs-Schritt
+const ctxState = async (p, state) => { await p.waitForFunction((s) => window.__ctx?.state === s, state, { timeout: 3000 }); };
+
+run({
+  async A_standard_und_eigene_musik(browser) {
+    const { page: p, errors } = await start(browser);
+    await p.click('#btn-quick');
+    await ctxState(p, 'running');
+    ok((await session(p)) === 'playback', `Sitzung ${await session(p)} statt playback`);
+    await toggle(p, '#ownmusic-setup');
+    ok((await session(p)) === 'ambient', `Sitzung ${await session(p)} statt ambient`);
+    ok((await setupState(p)).ownMusic === true, 'nicht gespeichert');
+    await p.reload();
+    ok(await p.isChecked('#ownmusic-setup'), 'nach Neuladen nicht angehakt');
+    return { errors, info: 'ambient, gespeichert' };
+  },
+
+  async B_ohne_ton(browser) {
+    const r = await start(browser, { setup: { silent: true } });
+    const { page: p, errors } = r;
+    ok(await p.isChecked('#silent-setup'), 'gespeicherter Ohne-Ton-Modus nicht angehakt');
+    ok((await setupState(p)).silent === true, 'Ohne-Ton-Modus beim Start verloren');
+    await p.click('#btn-quick');
+    await p.click('#btn-next');
+    await ctxState(p, 'suspended');
+    ok((await session(p)) === 'auto', `Sitzung ${await session(p)} statt auto`);
+    ok(r.sounds.length === 0, `trotzdem geladen: ${r.sounds.length}`);
+    ok(!(await p.isVisible('#step-muted')), 'Hinweis im Ohne-Ton-Modus');
+    await p.keyboard.press('t');
+    await ctxState(p, 'running');
+    ok((await session(p)) === 'playback', 'Taste T: Sitzung nicht zurück');
+    ok((await setupState(p)).silent === false, 'Taste T nicht gespeichert');
+    await toggle(p, '#btn-mute');
+    await ctxState(p, 'suspended');
+    ok((await p.getAttribute('#btn-mute', 'aria-pressed')) === 'true', 'Knopf nicht gedrückt');
+    return { errors, info: 'still, angehalten, nichts geladen' };
+  },
+});

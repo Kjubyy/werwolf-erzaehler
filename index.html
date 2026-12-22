@@ -107,6 +107,8 @@
           <button data-fx="voll" aria-pressed="false">Voll</button>
         </div>
         <label class="switch"><input id="calldead-setup" type="checkbox" /> <span>Tote Rollen trotzdem aufrufen<br><small class="note">Hausregel, wenn Karten verdeckt bleiben</small></span></label>
+        <label class="switch"><input id="silent-setup" type="checkbox" /> <span>Ohne Ton spielen<br><small class="note">Keine Sounds laden, nur Ablauf und Hinweise</small></span></label>
+        <label class="switch"><input id="ownmusic-setup" type="checkbox" /> <span>Eigene Musik weiterlaufen lassen<br><small class="note">Am iPhone bleibt die App dann bei Stummschalter stumm</small></span></label>
       </div>
 
       <footer class="wiz-nav">
@@ -250,6 +252,7 @@
       <div class="quick grid2">
         <button id="btn-repeat"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg> Nochmal abspielen</button>
         <button id="btn-skip"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-skip"/></svg> Ohne Ton weiter</button>
+        <button id="btn-mute" aria-pressed="false"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-muted"/></svg> <span>Ton aus</span></button>
       </div>
     </section>
     <section class="menu-group" aria-labelledby="players-title">

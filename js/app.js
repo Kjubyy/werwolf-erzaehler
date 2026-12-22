@@ -92,17 +92,19 @@ function loadSetup() {
       fx: QUALITIES.includes(s.fx) ? s.fx : defaultFx(),
       dashboard: typeof s.dashboard === 'boolean' ? s.dashboard : Array.isArray(s.names) && s.names.length > 0,
       names: Array.isArray(s.names) ? s.names.filter((n) => typeof n === 'string').slice(0, 40) : [],
+      silent: s.silent === true,
+      ownMusic: s.ownMusic === true,
       levels: Object.fromEntries(LEVELS.map((k) => {
         const v = s.levels?.[k] ?? (k === 'atmo' ? s.atmo : undefined);
         return [k, typeof v === 'number' && v >= 0 && v <= 1 ? v : DEFAULT_LEVELS[k]];
       })),
     };
-  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: defaultFx(), dashboard: false, names: [], levels: { ...DEFAULT_LEVELS } }; }
+  } catch { return { mode: 'standard', volume: 0.8, atmo: 0.7, fx: defaultFx(), dashboard: false, names: [], levels: { ...DEFAULT_LEVELS }, silent: false, ownMusic: false }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, callDead, started, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, silent: audio.silent, ownMusic: audio.ownMusic, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, callDead, started, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -455,7 +457,7 @@ audio.onPlaying = (on) => document.body.classList.toggle('playing', on);
 // Anruf oder Unterbrechung: sichtbar machen, dass der Ton pausiert. Jede Berührung setzt ihn fort (pointerdown → resume).
 let pausedHint = false;
 audio.onState = (state) => {
-  if (!game || !playActive() || audio.hidden) return;
+  if (!game || !playActive() || audio.hidden || audio.silent) return; // ohne Ton ist die Pause gewollt
   const paused = state !== 'running';
   if (paused) {
     $('step-muted').hidden = false;
@@ -471,6 +473,7 @@ function setThemeColor() {
 
 function mutedText() {
   if (audio.volume === 0) return 'Lautstärke steht auf 0, im Menü lauter stellen';
+  if (audio.levels.fx === 0) return 'Ebene „Rollen“ steht auf 0, im Menü lauter stellen';
   if (audio.lastFail === 'blocked') return 'Ton blockiert, tippe auf „Nochmal“';
   return 'Für diesen Schritt fehlt der Sound';
 }
@@ -480,7 +483,7 @@ async function playSound(name, opts = {}) {
   const my = ++soundGen;
   const ok = await audio.play(name, opts);
   if (my !== soundGen) return false; // überholt
-  const silent = !ok || audio.volume === 0;
+  const silent = !audio.silent && (!ok || audio.volume === 0 || audio.levels.fx === 0); // Ohne-Ton-Modus ist gewollt: kein Hinweis
   $('step-muted').hidden = !silent;
   if (silent) $('step-muted').replaceChildren(artText('i-muted', mutedText()));
   return ok;
@@ -898,6 +901,18 @@ function openMenu() {
   updateFxStatus();
 }
 
+function setSilent(on) {
+  audio.setSilent(on);
+  $('silent-setup').checked = on;
+  $('btn-mute').setAttribute('aria-pressed', String(on));
+  $('btn-mute').querySelector('span').textContent = on ? 'Ton an' : 'Ton aus';
+  if (on) $('step-muted').hidden = true;
+  saveSetup();
+}
+$('silent-setup').addEventListener('change', (e) => setSilent(e.target.checked));
+$('ownmusic-setup').addEventListener('change', (e) => { audio.setOwnMusic(e.target.checked); saveSetup(); });
+$('btn-mute').addEventListener('click', () => { audio.resume(); setSilent(!audio.silent); });
+
 // --- Ereignisse ----------------------------------------------------------
 document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
@@ -1071,6 +1086,7 @@ document.addEventListener('keydown', (e) => {
   if ((k === ' ' || k === 'Enter') && t.closest?.('button, summary, a[href]')) return;
 
   if (k === 'm' || k === 'M') { e.preventDefault(); openMenu(); return; }
+  if (k === 't' || k === 'T') { e.preventDefault(); setSilent(!audio.silent); return; }
   if (game.ended) return;
   if (k === ' ' || k === 'ArrowRight' || k === 'PageDown' || k === 'Enter') { e.preventDefault(); doNext(); }
   else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); doPrev(); }
@@ -1085,6 +1101,8 @@ const dash = initDashboard({
 });
 const setup = loadSetup();
 fx.quality = setup.fx; // vor dem ersten saveSetup(), sonst wird die gespeicherte Wahl mit „voll“ überschrieben
+audio.setOwnMusic(setup.ownMusic); // wie die Effekt-Wahl: vor dem ersten saveSetup()
+$('ownmusic-setup').checked = setup.ownMusic;
 dash.setNames(setup.names);
 dash.setEnabled(setup.dashboard);
 // Namen auch beim Tippen speichern (entprellt): ein verworfener Tab verliert sie sonst
@@ -1095,6 +1113,7 @@ setMode(setup.mode);
 setEventEvery(eventEvery);
 setVolume(setup.volume);
 for (const k of LEVELS) setLevel(k, setup.levels[k]);
+setSilent(setup.silent);
 syncFxButtons();
 game = loadGame();
 // Neuladen zählt als Rückkehr in die App: Chromium meldet beim Neuladen „hidden“, sonst ginge die Spielzeit danach als Pause verloren
