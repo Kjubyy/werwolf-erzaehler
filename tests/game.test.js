@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rolesForMode } from '../js/roles.js';
-import { createGame, currentStep, peekNext, next, prev, setDead, setCallDead, endGame } from '../js/game.js';
+import { createGame, currentStep, peekNext, next, prev, setDead, setCallDead, endGame, isLastOfRound } from '../js/game.js';
 
 const STD = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dieb', 'maedchen', 'hauptmann'];
 const NEU = rolesForMode('neumond').map((r) => r.id);
@@ -207,4 +207,18 @@ test('setCallDead behält den aktuellen Schritt', () => {
   assert.equal(h.callDead, true);
   assert.equal(currentStep(h).id, 'hexe');
   assert.equal(createGame('standard', []).callDead, false);
+});
+
+test('Neues Spiel enthält immer die Werwölfe (T21)', () => {
+  assert.deepEqual(createGame('standard', ['seherin', 'hexe']).roles, ['werwolf', 'seherin', 'hexe']);
+  assert.deepEqual(createGame('neumond', []).roles, ['werwolf']);
+  assert.deepEqual(createGame('standard', ['werwolf', 'seherin']).roles, ['werwolf', 'seherin']);
+});
+
+test('isLastOfRound: nur am letzten Tag-Schritt (T19)', () => {
+  const g = goTo(createGame('standard', STD), 'sonderfaelle');
+  assert.equal(isLastOfRound(g), true);
+  assert.equal(isLastOfRound(prev(g)), false);
+  const ohneJaeger = goTo(createGame('standard', ['werwolf', 'seherin']), 'abstimmung');
+  assert.equal(isLastOfRound(ohneJaeger), true, 'ohne Fall-Rollen endet der Tag mit der Abstimmung');
 });
