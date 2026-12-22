@@ -44,7 +44,7 @@ test('Set-Wechsel beginnt auf der nächsten Taktgrenze, das alte Set blendet aus
   const sc = ctx.started.find((s) => s.name === 'mus-c');
   assert.equal(sc.startedAt, nextBar(start, 5.05, 4));
   const sa = ctx.started.find((s) => s.name === 'mus-a');
-  assert.ok(sa.stopAt <= 5 + 2.1 + 1e-9);
+  assert.ok(sa.stopAt <= sc.startedAt + 0.1 + 1e-9);
 });
 
 test('Verzögerter Einstieg (Morgen: Musik erst nach 5 s) und Musik aus', async () => {
@@ -209,7 +209,7 @@ test('Laufende Stems sind vor dem Verwerfen geschützt; das Budget fasst sie', a
   b.budget = 1;
   b.evict();
   assert.ok(b.buffers.has('mus-a') && b.buffers.has('mus-b'));
-  assert.equal(BUFFER_BUDGET, 128 * 1024 * 1024);
+  assert.equal(BUFFER_BUDGET, 96 * 1024 * 1024);
 });
 
 const accent = async () => {
@@ -263,3 +263,64 @@ test('Umgebung: anderer Abstand je Stufe plant neu, gleicher nicht', async () =>
   assert.notEqual(b.eventTimer, t);
   assert.deepEqual(b.eventGap, [4, 12]);
 });
+
+const out = (s) => s.outputs[0].outputs[0].gain; // zweiter Gain-Knoten eines Stems: Ausblenden beim Set-Wechsel
+const C = { set: 'c', bar: 2.5, stems: { 'mus-c': 1 } };
+
+test('Set-Wechsel ohne Loch: das alte Set klingt bis kurz vor die Taktgrenze und endet dort', async () => {
+  const { b, ctx } = await setup();
+  const m = new MusicPlayer(b);
+  await m.play(A);
+  ctx.advance(5);
+  await m.play(C);
+  const [sa] = src(ctx, 'mus-a');
+  const at = src(ctx, 'mus-c')[0].startedAt;
+  assert.ok(at - 5 > 2.5, 'Taktgrenze liegt hinter der Ausblendzeit');
+  assert.equal(out(sa).at(at - 2.01), 1);
+  assert.ok(out(sa).at(at - 0.5) > 0.05, 'noch hörbar');
+  assert.ok(out(sa).at(at) < 1e-6);
+  assert.ok(Math.abs(sa.stopAt - (at + 0.1)) < 1e-9);
+});
+
+test('Set-Wechsel mit Pause (Morgen): das alte Set blendet sofort aus', async () => {
+  const { b, ctx } = await setup();
+  const m = new MusicPlayer(b);
+  await m.play(A);
+  ctx.advance(5);
+  await m.play({ ...C, delay: 5 });
+  assert.ok(src(ctx, 'mus-a')[0].stopAt <= 5 + 2.1 + 1e-9);
+});
+
+test('Musik aus während eines Set-Wechsels: auch das auslaufende Set verstummt sofort', async () => {
+  const { b, ctx } = await setup();
+  const m = new MusicPlayer(b);
+  await m.play(A);
+  ctx.advance(5);
+  await m.play(C);
+  await m.play(null, { fade: 0.3 });
+  assert.ok(src(ctx, 'mus-a')[0].stopAt <= 5.4 + 1e-9);
+  assert.ok(out(src(ctx, 'mus-a')[0]).at(5.3) < 1e-6);
+  assert.ok(src(ctx, 'mus-c')[0].stopAt <= 5.4 + 1e-9);
+});
+
+test('Ein noch nicht begonnenes Set wird beim nächsten Wechsel nie hörbar', async () => {
+  const { b, ctx } = await setup();
+  const m = new MusicPlayer(b);
+  await m.play({ ...A, delay: 5 });
+  ctx.advance(1);
+  await m.play(C);
+  assert.ok(src(ctx, 'mus-a')[0].stopAt <= src(ctx, 'mus-a')[0].startedAt);
+});
+
+for (const [what, stop] of [['stopAtmo', (b) => b.stopAtmo()], ['Ohne Ton', (b) => b.setSilent(true)]]) {
+  test(`${what} blendet einen klingenden Akzent kurz aus`, async () => {
+    const { b, ctx } = await accent();
+    await b.playAccent();
+    ctx.advance(1);
+    stop(b);
+    const [s] = src(ctx, 'mus-c');
+    assert.ok(Math.abs(s.stopAt - 1.3) < 1e-9);
+    assert.ok(level(s).at(1.3) < 1e-6);
+    assert.equal(b.accentNode, null);
+  });
+}

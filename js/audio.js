@@ -47,9 +47,9 @@ export function storedVolume({ volume, curve } = {}) {
 }
 export const RETRY_MISSING = 60; // s, bis eine fehlende Datei erneut angefragt wird
 const KILL_PAD = 0.1; // s nach dem Ausblenden, dann wird die Quelle gestoppt
-// Bytes dekodiertes PCM; darüber werden die ältesten Einmal-Sounds verworfen. Geschützt (laufend, auslaufend, vorgemerkt)
-// sind mit Musik-Stems bis rund 123 MiB (Wechsel Tag → Nacht ab Runde 4, mit Regen).
-export const BUFFER_BUDGET = 128 * 1024 * 1024;
+// Bytes dekodiertes PCM; darüber werden die ältesten Einmal-Sounds verworfen. Laufendes und Vorgemerktes verwirft
+// evict() nie: Mit Musik-Stems darf die geschützte Menge das Budget kurz überschreiten (Wechsel Tag → Nacht ab Runde 4).
+export const BUFFER_BUDGET = 96 * 1024 * 1024;
 export const bufferBytes = (b) => b.length * b.numberOfChannels * 4;
 
 // decodeAudioData mit Callback-Fallback: ältere Safari (webkitAudioContext) liefern kein Promise.
@@ -256,6 +256,7 @@ export class SoundBoard {
     this.music = new MusicPlayer(this); // Musik-Stems im Bus „bed“ (Regler „Musik“)
     this.accentList = [];
     this.accentTimer = null;
+    this.accentNode = null; // klingender Akzent
     this.lastScene = null;
     this.fogNode = null;
     this.fogHz = OPEN_HZ;
@@ -375,6 +376,7 @@ export class SoundBoard {
         if (s.fading) s.kill(s.fading, 0.2); // kurz: gleich wird angehalten
       }
       this.music.play(null, { fade: 0.3 });
+      this.stopAccent();
       this.muteTimer = setTimeout(() => { if (this.silent) this.ctx.suspend().catch(() => {}); }, 300); // erst ausblenden
       return;
     }
@@ -804,6 +806,12 @@ export class SoundBoard {
     clearTimeout(this.accentTimer);
     this.accentTimer = null;
     if (list.length) this.scheduleAccent();
+    else this.stopAccent(); // Musik aus (Spielende, stopAtmo, Opfer): nichts nachklingen lassen
+  }
+
+  stopAccent() {
+    if (this.accentNode) this.fadeNode(this.accentNode, 0.3);
+    this.accentNode = null;
   }
 
   scheduleAccent() {
@@ -831,7 +839,10 @@ export class SoundBoard {
     const g = this.ctx.createGain();
     g.gain.value = 0.8 * MUSIC_LEVEL;
     src.connect(g).connect(this.bus.bed);
+    const node = { src, gain: g };
+    src.onended = () => { if (this.accentNode === node) this.accentNode = null; };
     src.start();
+    this.accentNode = node;
     this.note('accent', name);
   }
 
@@ -882,7 +893,8 @@ export class MusicPlayer {
   constructor(board) {
     this.board = board;
     this.set = null; // { name, bar, start, offset }
-    this.voices = new Map(); // Stem-Name → { src, gain, when, trim, target }
+    this.voices = new Map(); // Stem-Name → { src, gain, out, when, trim, target }
+    this.leaving = new Set(); // ausblendende Stems, noch nicht gestoppt
     this.req = 0;
   }
 
@@ -892,6 +904,7 @@ export class MusicPlayer {
     const req = ++this.req;
     if (!spec || b.silent) {
       this.stopAll(fade);
+      for (const v of this.leaving) this.fadeAway(v, b.ctx.currentTime, fade); // vom Set-Wechsel noch klingend
       this.set = null;
       return;
     }
@@ -899,7 +912,8 @@ export class MusicPlayer {
     if (this.set?.name !== spec.set) {
       const old = this.set;
       const at = Math.max(old ? nextBar(old.start, now + 0.05, old.bar) : now + 0.05, now + (spec.delay ?? 0));
-      this.stopAll(Math.min(fade, 2));
+      // Das alte Set endet an der Taktgrenze, an der das neue beginnt (kein Loch); vor einer Pause (delay) sofort.
+      this.stopAll(Math.min(fade, 2), spec.delay ? undefined : at);
       this.set = { name: spec.set, bar: spec.bar, start: at, offset: Math.floor(Math.random() * 12) * spec.bar };
     }
     for (const [name, v] of this.voices) if (!(name in spec.stems)) this.stopVoice(name, v, fade);
@@ -932,11 +946,12 @@ export class MusicPlayer {
     src.loopEnd = buf.duration - MUSIC_PAD;
     const g = b.ctx.createGain();
     g.gain.setValueAtTime(0, b.ctx.currentTime);
+    const out = b.ctx.createGain(); // eigene Stufe fürs Ausblenden: stört eine laufende Pegel-Änderung nicht
     const trim = MUSIC_LEVEL * (buf.numberOfChannels > 1 ? Math.SQRT2 : 1);
     glide(g.gain, gain * trim, when, fade, 0);
-    src.connect(g).connect(b.bus.bed);
+    src.connect(g).connect(out).connect(b.bus.bed);
     src.start(when, MUSIC_PAD + pos);
-    this.voices.set(name, { src, gain: g, when, trim, target: gain });
+    this.voices.set(name, { src, gain: g, out, when, trim, target: gain });
     b.note('music', name);
     return true;
   }
@@ -951,14 +966,23 @@ export class MusicPlayer {
     else glide(v.gain.gain, gain * v.trim, now, fade);
   }
 
-  stopVoice(name, v, fade) {
-    const t = this.board.ctx.currentTime;
-    glide(v.gain.gain, 0, t, fade);
-    try { v.src.stop(t + fade + 0.1); } catch { /* schon beendet */ }
+  // end: Zeitpunkt (s), an dem der Stem verstummt sein soll; ohne end sofort ausblenden.
+  stopVoice(name, v, fade, end) {
+    const now = this.board.ctx.currentTime;
     this.voices.delete(name);
+    if (v.when >= now) { try { v.src.stop(now); } catch { /* schon beendet */ } return; } // noch nicht begonnen: nie hörbar
+    this.leaving.add(v);
+    v.src.onended = () => this.leaving.delete(v);
+    const from = end === undefined ? now : Math.max(now, end - fade);
+    this.fadeAway(v, from, end === undefined ? fade : end - from);
   }
 
-  stopAll(fade) {
-    for (const [name, v] of [...this.voices]) this.stopVoice(name, v, fade);
+  fadeAway(v, t, secs) {
+    glide(v.out.gain, 0, t, secs, t > this.board.ctx.currentTime ? 1 : v.out.gain.value);
+    try { v.src.stop(t + secs + 0.1); } catch { /* schon beendet */ }
+  }
+
+  stopAll(fade, end) {
+    for (const [name, v] of [...this.voices]) this.stopVoice(name, v, fade, end);
   }
 }
