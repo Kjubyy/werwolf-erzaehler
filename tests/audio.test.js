@@ -1,7 +1,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode } from '../js/audio.js';
+import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode, DUCK, tailOf } from '../js/audio.js';
 import { SOUND_NAMES } from '../js/flow.js';
 import { installFakeAudio, FakeBuffer, flush } from './helpers/fake-audio.js';
 
@@ -523,4 +523,50 @@ test('Probehören ändert nicht, welche Fassung „Nochmal“ spielt', async () 
   await board.preview('fx', pool);
   await board.play(pool, { again: true });
   assert.equal(board.fx.name, first);
+});
+
+test('tailOf findet das Ende des Hörbaren', () => {
+  assert.equal(tailOf(new FakeBuffer({ duration: 6, tail: 2.5 })), 2.5);
+  assert.equal(tailOf(new FakeBuffer({ duration: 3 })), 3);
+});
+
+test('Ducking je Ebene: fertig zum Hit, zurück ab dem Ausklang', async () => {
+  installFakeAudio({ werwolf: { duration: 6, tail: 2 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  await b.play('werwolf');
+  const d = b.duckNodes;
+  const p = DUCK.stinger;
+  assert.ok(Math.abs(d.bed.gain.at(p.attack) - p.bed) < 1e-6);
+  assert.ok(Math.abs(d.atmo.gain.at(1.5) - p.atmo) < 1e-6);
+  assert.ok(Math.abs(d.ev.gain.at(2) - p.ev) < 1e-6);
+  assert.equal(d.bed.gain.at(2 + p.release), 1);
+});
+
+test('Knopf-Stinger duckt schneller und flacher', async () => {
+  installFakeAudio({ jaeger: { duration: 3, tail: 1 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  await b.play('jaeger', { profile: 'button' });
+  assert.ok(Math.abs(b.duckNodes.bed.gain.at(DUCK.button.attack) - DUCK.button.bed) < 1e-6);
+});
+
+test('Rollen-Ebene auf 0: kein Ducking', async () => {
+  installFakeAudio({ werwolf: { duration: 6, tail: 2 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  b.setLevel('fx', 0);
+  await b.play('werwolf');
+  assert.equal(b.duckNodes.bed.gain.at(1), 1);
+});
+
+test('„Sound läuft“ endet am Ausklang, nicht erst am Dateiende', async () => {
+  installFakeAudio({ werwolf: { duration: 6, tail: 2 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const seen = [];
+  b.onPlaying = (on) => seen.push(on);
+  await b.play('werwolf');
+  mock.timers.tick(2000);
+  assert.deepEqual(seen, [true, false]);
 });

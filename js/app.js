@@ -524,7 +524,7 @@ function renderCases(step) {
       playedCases.add(c.id);
       b.classList.add('played');
       b.setAttribute('aria-pressed', 'true');
-      await playSound(c.sound);
+      await playSound(c.sound, { profile: 'button' });
     }, `nur ${c.hint}`);
     const played = playedCases.has(c.id);
     b.classList.toggle('played', played);
@@ -848,7 +848,7 @@ function renderMenu() {
   $('menu-sounds').replaceChildren(...menuSounds.map((s) =>
     button(s.icon, s.text, () => {
       audio.resume();
-      audio.play(s.sound); // Menü-Klicks lassen die Stumm-Anzeige des Schritts unberührt
+      audio.play(s.sound, { profile: 'button' }); // Menü-Klicks lassen die Stumm-Anzeige des Schritts unberührt
     }),
   ));
   $('menu-sounds-title').hidden = menuSounds.length === 0;

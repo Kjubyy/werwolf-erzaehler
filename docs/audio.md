@@ -21,7 +21,7 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 | Anforderung | Umsetzung |
 |---|---|
 | 4 getrennte Regler | Ebenen **Rollen** (`fx`), **Atmosphäre** (`atmo`), **Spannung** (`bed`), **Umgebung** (`ev`), jeweils mit eigenem Gain; dazu Gesamt-Lautstärke |
-| Ducking | Atmosphäre, Spannung und Umgebung werden auf 35 % abgesenkt, solange ein Rollen-Sound läuft |
+| Ducking | Je Ebene, solange ein Rollen-Sound läuft: Schritt-Stinger Spannung −8 dB, Atmosphäre −5 dB, Umgebung −10 dB; Knopf-Stinger −6 / −4 / −10 dB. Kein Ducking bei Rollen-Regler 0 |
 | Überblendungen | Atmo 3,5 s in die Nacht und 5 s in den Tag, Bett 4 s; Rollen-Sound wird bei Weiter/Zurück in 0,25 s ausgeblendet statt abgeschnitten; Regler mit kurzer Rampe (kein Knacken) |
 | Zufällige Ereignisse mit Abklingzeit | `pickEvent`: dasselbe Ereignis frühestens nach 60 s; keins in den ersten 4 s nach einem Rollen-Sound; nie über einem Rollen-Sound oder einer Probe |
 | Phasen-Atmosphäre | Nacht: Grillen/Wind + Eule, Wolf, Donner …; Tag: Vögel + Hahn, Kuh, Pferd … |
@@ -42,7 +42,7 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 | **Träge Wind-Wellen** | `atmo-baeume` schwillt in zufälligen Wellen von 6–14 s zwischen 30 und 100 % an und ab |
 | **Tag** | `atmo-tag` (jetzt nahtlose Schleife) + leiser Wind in den Bäumen |
 | **Übergang Nacht ↔ Tag** | Überblendung mit gleicher Leistung (kein Loch in der Mitte), passend zum Bild: 3,5 s in die Nacht, 5 s in den Tag; Spannungs-Bett 4 s |
-| **Ducking** | Hintergrund geht in 0,8 s weg und kommt in 3 s zurück |
+| **Ducking** | Fertig abgesenkt zum Hit (0,2 s, Knöpfe 0,05 s), zurück ab dem Ausklang unter −50 dBFS (2,5 s, Knöpfe 2 s) |
 | **Nacht-Ereignisse** | 14 Stück, davon 6 Eulen (nah, fern, mit Flügelschlag), 3× Unterholz (Rascheln, Knacken), Fuchs; alle 6–18 s eins |
 | **Tag-Ereignisse** | wie bisher, alle 9–26 s |
 

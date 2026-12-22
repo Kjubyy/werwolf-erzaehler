@@ -2,11 +2,11 @@
 // play() liefert false, wenn die Datei fehlt oder nicht dekodiert werden kann. Der Ablauf läuft dann ohne Ton weiter.
 //
 // Signalweg (vier Ebenen mit eigenem Regler):
-//   Rollen-Sound → fx ──────────────────────────┐
-//   Atmo-Schleife → atmo ┐                       │
-//   Spannungs-Bett → bed ├→ duck ────────────────┴→ master → Ausgang
-//   Umgebungs-Ereignis → ev ┘
-// „duck“ senkt Atmo, Bett und Ereignisse ab, solange ein Rollen-Sound läuft.
+//   Rollen-Sound → fx ───────────────────────────────┐
+//   Atmo-Schleife → atmo → duckAtmo ┐                 │
+//   Bett/Musik → bed → duckBed ─────┼────────────────┴→ master → Ausgang
+//   Umgebungs-Ereignis → ev → duckEv ┘
+// Die duck-Knoten senken Musik, Atmo und Umgebung je Ebene ab, solange ein Rollen-Sound läuft.
 const FADE = 5; // Sekunden Überblendung der Atmo-Schichten, wenn der Aufrufer nichts vorgibt
 export const PHASE_FADE = { night: 3.5, day: 5 }; // passend zum Bild: Nacht wird in 2,6 s dunkel, der Morgen dauert 4,4 s
 const BED_FADE = 4; // Sekunden Überblendung des Spannungs-Betts
@@ -14,7 +14,23 @@ const SWELL = [6, 14]; // Sekunden je Wind-Welle der Bäume (träge an- und absc
 const SWELL_RANGE = [0.3, 1]; // Lautstärke-Bereich der Wellen
 const ATMO_LEVEL = 0.5; // Pegel der Atmo-Schleife innerhalb ihrer Ebene
 const BED_LEVEL = 0.7; // Pegel des Spannungs-Betts innerhalb seiner Ebene
-const DUCK = 0.35; // Hintergrund-Pegel während ein Rollen-Sound läuft
+// Absenkung je Ebene, solange ein Rollen-Sound läuft (Faktor), Anlauf bis zum Hit und Rückkehr in s.
+export const DUCK = {
+  stinger: { bed: 0.4, atmo: 0.56, ev: 0.32, attack: 0.2, release: 2.5 }, // Musik −8 dB, Atmo −5 dB, Umgebung −10 dB
+  button: { bed: 0.5, atmo: 0.63, ev: 0.32, attack: 0.05, release: 2 }, // Musik −6 dB, Atmo −4 dB, Umgebung −10 dB
+};
+const DUCKED = ['bed', 'atmo', 'ev'];
+const SILENCE = 10 ** (-50 / 20); // −50 dBFS: darunter zählt ein Sample als Ausklang
+
+// Zeitpunkt (s), ab dem ein Puffer nur noch Ausklang unter −50 dBFS enthält. Sucht von hinten, also schnell.
+export function tailOf(buf) {
+  let last = -1;
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = d.length - 1; i > last; i--) if (Math.abs(d[i]) > SILENCE) { last = i; break; }
+  }
+  return last < 0 ? buf.duration : Math.min(buf.duration, (last + 1) / buf.sampleRate);
+}
 const FX_FADE = 0.25; // Sekunden Ausblenden, wenn ein Rollen-Sound abgebrochen wird
 export const RETRY_MISSING = 60; // s, bis eine fehlende Datei erneut angefragt wird
 const KILL_PAD = 0.1; // s nach dem Ausblenden, dann wird die Quelle gestoppt
@@ -193,7 +209,7 @@ export class SoundBoard {
     this.ctx = null;
     this.master = null;
     this.bus = {};
-    this.duck = null;
+    this.duckNodes = {};
     this.volume = 0.8;
     this.levels = { ...DEFAULT_LEVELS };
     this.buffers = new Map();
@@ -242,12 +258,16 @@ export class SoundBoard {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.volume;
       this.master.connect(this.ctx.destination);
-      this.duck = this.ctx.createGain();
-      this.duck.connect(this.master);
       for (const k of LEVELS) {
         const g = this.ctx.createGain();
         g.gain.value = this.levels[k];
-        g.connect(k === 'fx' ? this.master : this.duck);
+        if (k === 'fx') g.connect(this.master);
+        else {
+          const d = this.ctx.createGain();
+          d.connect(this.master);
+          g.connect(d);
+          this.duckNodes[k] = d;
+        }
         this.bus[k] = g;
       }
       // iOS entsperrt den Ton erst, wenn innerhalb der Geste wirklich etwas abgespielt wird: ein stiller Puffer reicht.
@@ -355,16 +375,32 @@ export class SoundBoard {
     return chosen;
   }
 
-  setDuck(on) {
-    if (!this.duck) return;
+  // Senkt Musik, Atmo und Umgebung ab: fertig zum Hit (attack), zurück ab dem Ausklang (start + tail).
+  duckFor(p, start, tail) {
     const t = this.ctx.currentTime;
-    const g = this.duck.gain;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(on ? DUCK : 1, t + (on ? 0.8 : 3)); // sanft weg, träge zurück
+    for (const k of DUCKED) {
+      const g = this.duckNodes[k].gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(p[k], t + p.attack);
+      const back = Math.max(t + p.attack, start + tail);
+      g.setValueAtTime(p[k], back);
+      g.linearRampToValueAtTime(1, back + p.release);
+    }
   }
 
-  async play(sound, { again = false } = {}) {
+  unduck(release = DUCK.stinger.release) {
+    if (!this.duckNodes.bed) return;
+    const t = this.ctx.currentTime;
+    for (const k of DUCKED) {
+      const g = this.duckNodes[k].gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(1, t + release);
+    }
+  }
+
+  async play(sound, { again = false, profile = 'stinger' } = {}) {
     if (!this.ctx || !sound) return false;
     this.previewGen++;
     this.stopFx();
@@ -387,20 +423,23 @@ export class SoundBoard {
       src.buffer = buf;
       const gain = this.ctx.createGain();
       src.connect(gain).connect(this.bus.fx);
-      const node = { src, gain, name };
+      const node = { src, gain, name, endTimer: null };
+      const tail = tailOf(buf);
       src.onended = () => {
         if (this.fx !== node) return;
+        clearTimeout(node.endTimer);
         this.fx = null;
         this.fxEnd = this.ctx.currentTime;
-        this.setDuck(false);
         this.onPlaying?.(false);
       };
       this.stopPreview();
-      this.setDuck(true);
+      if (this.levels.fx > 0) this.duckFor(DUCK[profile] ?? DUCK.stinger, this.ctx.currentTime, tail);
       src.start();
       this.fx = node;
       this.lastFail = null;
       this.onPlaying?.(true);
+      // Ausklang erreicht: der Erzähler darf weitersprechen (Rest der Datei ist nur noch Hall)
+      node.endTimer = setTimeout(() => { if (this.fx === node) this.onPlaying?.(false); }, tail * 1000);
       return true;
     } finally {
       ready();
@@ -439,14 +478,14 @@ export class SoundBoard {
   stopFx() {
     this.fxGen++;
     this.fxReady?.(); // Wartende aufwecken: Ein überholter, noch ladender Rollen-Sound darf sie nicht festhalten
-    const had = !!this.fx;
-    if (this.fx) this.fadeNode(this.fx, FX_FADE);
+    const node = this.fx;
     this.fx = null;
-    if (had) {
-      this.fxEnd = this.ctx.currentTime;
-      this.setDuck(false);
-      this.onPlaying?.(false);
-    }
+    if (!node) return;
+    clearTimeout(node.endTimer);
+    this.fadeNode(node, FX_FADE);
+    this.fxEnd = this.ctx.currentTime;
+    this.unduck();
+    this.onPlaying?.(false);
   }
 
   fadeNode({ src, gain }, secs) {
