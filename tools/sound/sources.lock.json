@@ -1,0 +1,287 @@
+{
+ "animater": {
+  "commit": "12d9eb397f4d369c595b263587a85a46b1d9f022",
+  "credit": "roileaf/animater (Freesound-CC0-Aufnahmen, License.txt je Ordner)",
+  "files": {
+   "hen-233097-0": {
+    "license": "CC0",
+    "path": "assets/sounds/wildlife/town/hen-233097-0.ogg",
+    "sha256": "972517f81bc8b96f552cc56bd697c301a134872428cc9081ebc6dd950087ce84",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/town/hen-233097-0.ogg"
+   },
+   "wing-362405-0": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/wing-362405-0.ogg",
+    "sha256": "e6fa78a63e69c42457e8e7e3c4b599db5ebc76c979a1c73d18942624367a83f7",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wing-362405-0.ogg"
+   },
+   "wing-389634-0": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/wing-389634-0.ogg",
+    "sha256": "96b600c2fd9ad0a1534b5743e627832a0faa277b31616357887223f19aa2e312",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wing-389634-0.ogg"
+   },
+   "wing-561364-0": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/wing-561364-0.ogg",
+    "sha256": "23dd9295414dd1c8d77a2c90f75d4c336eafc371b76976080fa55d4a8264e51f",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wing-561364-0.ogg"
+   }
+  },
+  "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/License.txt"
+ },
+ "farm": {
+  "commit": "40ee7ed12bd0221724931242eb7b13062ec49be4",
+  "credit": "aniket-patra-1998/farm-game art/sound/SOURCES.md (Freesound-CC0-Aufnahmen)",
+  "files": {
+   "goat-2": {
+    "license": "CC0",
+    "path": "art/sound/voices/goat_2.ogg",
+    "sha256": "24bc1d742c65ab5951fec1108e355ed7d1a19531d4713b62a2600a4c40ff1601",
+    "url": "https://github.com/aniket-patra-1998/farm-game/blob/40ee7ed12bd0221724931242eb7b13062ec49be4/art/sound/voices/goat_2.ogg"
+   },
+   "hen-1": {
+    "license": "CC0",
+    "path": "art/sound/voices/hen_1.ogg",
+    "sha256": "56b88de810d77b587a73db6fa2ffa16385576012c32f4fc63a0329c2f5d3183d",
+    "url": "https://github.com/aniket-patra-1998/farm-game/blob/40ee7ed12bd0221724931242eb7b13062ec49be4/art/sound/voices/hen_1.ogg"
+   },
+   "hen-3": {
+    "license": "CC0",
+    "path": "art/sound/voices/hen_3.ogg",
+    "sha256": "436de3cd7f40cd8d311a034e4f883c922ce67773c47e98a5fb526371ff4e2e64",
+    "url": "https://github.com/aniket-patra-1998/farm-game/blob/40ee7ed12bd0221724931242eb7b13062ec49be4/art/sound/voices/hen_3.ogg"
+   },
+   "lamb-2": {
+    "license": "CC0",
+    "path": "art/sound/voices/lamb_2.ogg",
+    "sha256": "3720772257ae690093fe412bcc6434618f7ea815e85523bb63b7e89f42093c55",
+    "url": "https://github.com/aniket-patra-1998/farm-game/blob/40ee7ed12bd0221724931242eb7b13062ec49be4/art/sound/voices/lamb_2.ogg"
+   },
+   "morning": {
+    "license": "CC0",
+    "path": "art/sound/ambience/morning.ogg",
+    "sha256": "922520d0fb2d7ae86d78dc1b59c266c86e08250b6a7e40e29e6f4cd30e0b54bf",
+    "url": "https://github.com/aniket-patra-1998/farm-game/blob/40ee7ed12bd0221724931242eb7b13062ec49be4/art/sound/ambience/morning.ogg"
+   },
+   "rooster": {
+    "license": "CC0",
+    "path": "art/sound/voices/rooster_1.ogg",
+    "sha256": "c1c12537e1b8c8660ecd4c5d4eee72a4419b7804f97eb4201c4564e7f3c848ef",
+    "url": "https://github.com/aniket-patra-1998/farm-game/blob/40ee7ed12bd0221724931242eb7b13062ec49be4/art/sound/voices/rooster_1.ogg"
+   }
+  },
+  "license_file": "https://github.com/aniket-patra-1998/farm-game/blob/40ee7ed12bd0221724931242eb7b13062ec49be4/art/sound/SOURCES.md"
+ },
+ "omarchy": {
+  "commit": "2686c861bff26bc7da55dd8e4e858f6d66d39a41",
+  "credit": "funcoder/omarchy-ambient CREDITS.md: CC0-Aufnahmen von Freesound",
+  "files": {
+   "rain": {
+    "license": "CC0",
+    "path": "sounds/rain.ogg",
+    "sha256": "b29bb359af8f9569e7b409bb025aac4dcee1a4c2ef491920ec0c4d9c2a378f3f",
+    "url": "https://github.com/funcoder/omarchy-ambient/blob/2686c861bff26bc7da55dd8e4e858f6d66d39a41/sounds/rain.ogg"
+   },
+   "storm": {
+    "license": "CC0",
+    "path": "sounds/storm.ogg",
+    "sha256": "b14de1f267db4f6ee63186e487fc6ff00989fa8db9fdacae44edef7404b10749",
+    "url": "https://github.com/funcoder/omarchy-ambient/blob/2686c861bff26bc7da55dd8e4e858f6d66d39a41/sounds/storm.ogg"
+   }
+  },
+  "license_file": "https://github.com/funcoder/omarchy-ambient/blob/2686c861bff26bc7da55dd8e4e858f6d66d39a41/CREDITS.md"
+ },
+ "robj": {
+  "commit": "813cc8a0956de622a273504a2d173e1462894e3b",
+  "credit": "Spiegel: Robj1925/free-sfx-library; Original https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds (CC0)",
+  "files": {
+   "bell-01": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/100-CC0-SFX/bell_01.ogg",
+    "sha256": "b29cf8f3885eb2a266a16455227288dd3e004ea0414d2823b1a8677915f862d1",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/100-CC0-SFX/bell_01.ogg"
+   },
+   "bell-02": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/100-CC0-SFX/bell_02.ogg",
+    "sha256": "ea47ae29d3fe87c82414881084cf5dfa4a0a43c6def7437fcafbc21ffbf3ec72",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/100-CC0-SFX/bell_02.ogg"
+   },
+   "gong-01": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/100-CC0-SFX/gong_01.ogg",
+    "sha256": "4780a38e91688b59899b3679cf3534b4b75654b45a177af9d9fb681c447f7f9a",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/100-CC0-SFX/gong_01.ogg"
+   },
+   "thunder-01": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/100-cc0-sfx-2/sfx100v2_thunder_01.ogg",
+    "sha256": "8a4f1dee999546b363f989eff92174375eeae7c241dc9beaa0892fb131ef12a9",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/100-cc0-sfx-2/sfx100v2_thunder_01.ogg"
+   }
+  },
+  "license_file": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/licenses/lavender-cc0-sounds/LICENSE"
+ },
+ "sidekick": {
+  "commit": "a3feb1228cb2613effffb58afd052ba2a63cc147",
+  "credit": "blkpanfa/sidekick-sounds (The Free Firearm Sound Library, CC0 1.0)",
+  "files": {
+   "rifle-mid-1": {
+    "license": "CC0",
+    "path": "gun/rifle/model-1894-mid-shot1.flac",
+    "sha256": "70837e72ba49ee4f8e529db1b41c258e180a5f6f1a4db3968d9315a478fdc003",
+    "url": "https://github.com/blkpanfa/sidekick-sounds/blob/a3feb1228cb2613effffb58afd052ba2a63cc147/gun/rifle/model-1894-mid-shot1.flac"
+   },
+   "rifle-mid-2": {
+    "license": "CC0",
+    "path": "gun/rifle/model-1894-mid-shot2.flac",
+    "sha256": "aaebe4c773e4d491646b6018dfb171cbe4a663460b44564b41e1c5d72349aafa",
+    "url": "https://github.com/blkpanfa/sidekick-sounds/blob/a3feb1228cb2613effffb58afd052ba2a63cc147/gun/rifle/model-1894-mid-shot2.flac"
+   },
+   "rifle-near-1": {
+    "license": "CC0",
+    "path": "gun/rifle/model-1894-near-shot1.flac",
+    "sha256": "4ebb65f29cf15b2380b6e184c11bf72d9af09d926feef32aa7af9e8062476a1b",
+    "url": "https://github.com/blkpanfa/sidekick-sounds/blob/a3feb1228cb2613effffb58afd052ba2a63cc147/gun/rifle/model-1894-near-shot1.flac"
+   }
+  },
+  "license_file": "https://github.com/blkpanfa/sidekick-sounds/blob/a3feb1228cb2613effffb58afd052ba2a63cc147/LICENSE"
+ },
+ "stendhal": {
+  "commit": "95f3971e9974d74b3e2cb4ad877400309fb1284e",
+  "credit": "arianne/stendhal, Lizenz je Datei laut doc/sources/audio-sfx.txt",
+  "files": {
+   "bat-1": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/bat-1.flac",
+    "sha256": "b911d2b1b13b3dd0dc572b0f49c64b812f8eae454bc945b4e1461191bd3650f5",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/bat-1.flac"
+   },
+   "bat-2": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/bat-2.flac",
+    "sha256": "539e9e845abfe40eff8f0aeaef1742bfd029bef4bd0a85857e10c96c344cb18d",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/bat-2.flac"
+   },
+   "bat-3": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/bat-3.flac",
+    "sha256": "f69fe411aea18d498052e8a1dafd14728defe6e590f77210a474a6321b6595ce",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/bat-3.flac"
+   },
+   "bird-crow-02": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/bird-crow-02.flac",
+    "sha256": "a7b7b5843e8ac00700cf60f1d6e8261dfca7a07c7cb52286046f8f11229142f5",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/bird-crow-02.flac"
+   },
+   "bird-raven-01": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/bird-raven-01.flac",
+    "sha256": "692f2edd2683bfa73395673938c663debf0a8bd5a389029377f7ca5da25c973f",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/bird-raven-01.flac"
+   },
+   "creak-tree-2": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/creak-tree-2.flac",
+    "sha256": "787228e2b7a81e7c832a71c2f651893ef260beac4c865c4de42a935e98d58b2a",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/creak-tree-2.flac"
+   },
+   "laugh-evil-01": {
+    "license": "CC0",
+    "path": "data/sounds/laugh-evil-01.ogg",
+    "sha256": "2662d484fd3f174145de1ac7527994d153b109ff8f1ee3ac83591beec58d62e4",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/laugh-evil-01.ogg"
+   },
+   "laugh-evil-02": {
+    "license": "CC0",
+    "path": "data/sounds/laugh-evil-02.ogg",
+    "sha256": "b76a8e30e79412f5b340c2bbf09cd7fc5495b9b5c0545c6dd399350e13b3b5c3",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/laugh-evil-02.ogg"
+   },
+   "laugh-evil-04": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/laugh-evil-04.flac",
+    "sha256": "93e75a6719d62f8bb05ec0744592af01320a48a9ac69318316c0de6dbc1b59eb",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/laugh-evil-04.flac"
+   },
+   "werewolf_growl-01": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/werewolf_growl-01.flac",
+    "sha256": "ef4529409799994b921cadafe74ef4e0249991d4e0fc7936da4b95cae16c4b86",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/werewolf_growl-01.flac"
+   },
+   "werewolf_growl-02": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/werewolf_growl-02.flac",
+    "sha256": "eb1b217ad3ff8077f7baf12702a7a07a0b6e1883da07a94dfbd0120661f94a2d",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/werewolf_growl-02.flac"
+   },
+   "werewolf_howl-01": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/werewolf_howl-01.flac",
+    "sha256": "7f4d73e21253dfa67bd7148f5a21c31b3fa6e5b989eb5926e4af7dd46e2f51fa",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/werewolf_howl-01.flac"
+   },
+   "werewolf_snarl-01": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/werewolf_snarl-01.flac",
+    "sha256": "82f268954135d0ffb63caf8a256f3a60180423d6bceefc620d43473194d6a36d",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/werewolf_snarl-01.flac"
+   },
+   "wings-flap-large-1": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/wings-flap-large-1.flac",
+    "sha256": "f619274795d6911e5880012dc5254d9f2e2c810812850fcd287a41a37dc62204",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/wings-flap-large-1.flac"
+   },
+   "witch-cackle-1": {
+    "license": "CC0",
+    "path": "data/sounds/witch-cackle-1.ogg",
+    "sha256": "6698c4f70facd5e9b4285ff34897099f70c95a826c6775ba4fba7ef5afbc4caf",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/witch-cackle-1.ogg"
+   },
+   "wolf-howl-02": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/wolf-howl-02.flac",
+    "sha256": "17e5a8b7e3bc01864fcab3c156f941cc06625807abe8c4516ba629e8cbb76956",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/wolf-howl-02.flac"
+   }
+  },
+  "license_file": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/doc/sources/audio-sfx.txt"
+ },
+ "turbofat": {
+  "commit": "b34a1dc14322d80b07aed0dc6d3042e24385ea73",
+  "credit": "Poobslag/turbofat license/asset-license.txt: \"Rooster crows\" by jsbarrett, CC0 1.0",
+  "files": {
+   "rooster-0": {
+    "license": "CC0",
+    "path": "project/assets/main/puzzle/critter/onion-rooster0.wav",
+    "sha256": "0c1d63587c33f79d45afb0995dea7f2e04f4d593a741c45c52756ad0aef04b18",
+    "url": "https://github.com/Poobslag/turbofat/blob/b34a1dc14322d80b07aed0dc6d3042e24385ea73/project/assets/main/puzzle/critter/onion-rooster0.wav"
+   },
+   "rooster-1": {
+    "license": "CC0",
+    "path": "project/assets/main/puzzle/critter/onion-rooster1.wav",
+    "sha256": "692421eb8a69c7598616de30b2c3513a96e8d3da0f9016bc0a3d6a220757c64a",
+    "url": "https://github.com/Poobslag/turbofat/blob/b34a1dc14322d80b07aed0dc6d3042e24385ea73/project/assets/main/puzzle/critter/onion-rooster1.wav"
+   }
+  },
+  "license_file": "https://github.com/Poobslag/turbofat/blob/b34a1dc14322d80b07aed0dc6d3042e24385ea73/license/asset-license.txt"
+ },
+ "vsco": {
+  "credit": "VSCO 2 Community Edition (Versilian Studios) und Virtuosity Drums, über Diabl0269/agentsynth-sound-packs Release core-1.0.0, CC0 1.0",
+  "files": {
+   "pack": {
+    "license": "CC0",
+    "path": "core/pack.json",
+    "sha256": "d190f7a2f7000e9415903c287172bb16e3ecc8509e46ce9d52cd3b1372821432",
+    "url": "https://github.com/Diabl0269/agentsynth-sound-packs/releases/download/core-1.0.0/core.zip"
+   }
+  },
+  "license_file": "core/LICENSES/VSCO-2-CE-LICENSE-CC0.txt",
+  "release": "https://github.com/Diabl0269/agentsynth-sound-packs/releases/download/core-1.0.0/core.zip",
+  "sha256": "211f6314ea43182aae8351948d98486696b065c9f7f87c283c8534ca40f47a55"
+ }
+}
