@@ -516,6 +516,14 @@ const checks = {
       await toStep(p, 'Ereignis ziehen');
       await p.click('#event-kind button[data-kind="dauerhaft"]');
       await p.click('#btn-event-done');
+      // drei aktive Ereignisse: die breiteste übliche Anzeige
+      await p.evaluate(() => {
+        const g = JSON.parse(localStorage.getItem('werwolf-game'));
+        const [e] = Object.values(g.events);
+        g.events = { 2: e, 3: e, 4: e };
+        localStorage.setItem('werwolf-game', JSON.stringify(g));
+        sessionStorage.clear();
+      });
       for (let round = 1; round <= 13; round++) {
         await p.evaluate((r) => {
           const g = JSON.parse(localStorage.getItem('werwolf-game'));
@@ -539,6 +547,7 @@ const checks = {
           });
           const where = `${w}px „${r.title}“`;
           ok(r.badge, `${where}: Ereignis-Anzeige fehlt`);
+          ok((await p.getAttribute('#events-badge', 'aria-label')) === '3 Ereignisse', `${where}: nicht drei Ereignisse`);
           ok(r.night === (time === 'Nacht'), `${where}: ${time} nicht erreicht`);
           if (r.cut > 0) bad.push(`${where} um ${r.cut} px gekürzt`);
           if (r.right > w - r.gutter + 0.5) bad.push(`${where}: ☰ endet bei ${Math.round(r.right)}`);
