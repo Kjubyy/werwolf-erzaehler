@@ -364,6 +364,14 @@ const checks = {
           gutter: parseFloat(getComputedStyle(document.querySelector('#play')).paddingRight),
           phase: cut('#phase'), mode: cut('#mode-badge'),
           label: document.querySelector('#events-badge').getAttribute('aria-label'),
+          size: parseFloat(getComputedStyle(document.querySelector('#phase')).fontSize),
+          // Unterkante des Textes: Zähler und Anzeige (gleiche Schrift) stehen auf einer Grundlinie
+          base: ['#count', '#events-badge'].map((s) => {
+            const t = [...document.querySelector(s).childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+            const range = document.createRange();
+            range.selectNodeContents(t);
+            return range.getBoundingClientRect().bottom;
+          }),
         };
       });
       const check = (h, where) => {
@@ -385,6 +393,9 @@ const checks = {
       check(night, 'Nacht 3');
       ok(!night.phase, `${w}px: Kapitel abgeschnitten`);
       ok(night.label === '1 Ereignis', `${w}px: Anzeige ohne Namen (${night.label})`);
+      const [min, max] = { 390: [28, 28], 360: [25.5, 26.5], 320: [21, 22] }[w];
+      ok(night.size >= min && night.size <= max, `${w}px: Kapitel ${night.size} px (Soll ${min}–${max})`);
+      ok(Math.abs(night.base[0] - night.base[1]) <= 1, `${w}px: Anzeige nicht auf der Grundlinie (${night.base.map(Math.round).join(' / ')})`);
       // Nacht 2, 7 und 12 (längere Kapitel, viele Schritte). Kürzen darf das Kapitel nur jenseits von Nacht 2.
       for (const round of [2, 7, 12]) {
         await p.evaluate((r) => { const g = JSON.parse(localStorage.getItem('werwolf-game')); g.round = r; g.index = 0; delete g.stepId; localStorage.setItem('werwolf-game', JSON.stringify(g)); }, round);

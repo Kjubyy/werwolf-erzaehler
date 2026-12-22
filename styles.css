@@ -426,13 +426,14 @@ body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f
 
 /* --- Ereigniskarte (Neumond) --------------------------------------------- */
 #event-every-box .note { margin-top: 6px; }
-#events-badge { flex-shrink: 0; align-self: center; min-height: var(--tap); padding: 0 var(--space-2); font-size: var(--text-s); color: var(--accent); white-space: nowrap; }
+#events-badge { flex-shrink: 0; min-height: var(--tap); padding: 0 var(--space-2); font-size: var(--text-s); color: var(--accent); white-space: nowrap; }
 #events-badge svg.art { display: none; width: 18px; height: 18px; }
 @media (max-width: 479px) {
-  #events-badge:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: var(--tap); }
-  #events-badge svg.art { display: block; }
+  /* kein Flex im Knopf: So bleibt die Zahl auf der Grundlinie von Kapitel und Zähler */
+  #events-badge { min-width: var(--tap); }
+  #events-badge svg.art { display: inline-block; vertical-align: -3px; margin-right: var(--space-1); }
   #events-badge .long { display: none; }
-  .playbar-top:has(#events-badge:not([hidden])) #phase { font-size: clamp(1.1rem, 6vw, var(--text-2xl)); }
+  .playbar-top:has(#events-badge:not([hidden])) #phase { font-size: clamp(1.25rem, 10.5vw - 12px, var(--text-2xl)); }
 }
 #event-panel { width: 100%; max-width: 520px; flex: none; display: grid; gap: var(--space-2); text-align: left; }
 #event-form, #event-done { display: grid; gap: var(--space-2); }
