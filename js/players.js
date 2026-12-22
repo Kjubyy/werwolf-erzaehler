@@ -244,7 +244,7 @@ export const history = (g) => [...withPlayerFields(g).log].reverse();
 
 // Verlaufs-Text fürs Menü: Rollen und Geheimnisse (verliebt, verzaubert, geschützt) stehen dort nur bei
 // Spielern, die gerade tot sind. Erst beim Anzeigen, damit auch gespeicherte Einträge nichts verraten.
-// Der Bürgermeister ist öffentlich gewählt und bleibt.
+// Der Bürgermeister ist öffentlich gewählt und bleibt. Mit der Hausregel (Karten verdeckt) steht auch bei Toten keine Rolle da.
 const SECRETS = [
   [/^(.*) ist verliebt$/, 'Amor hat jemanden verbunden'],
   [/^(.*) nicht mehr verliebt$/, 'Amor: Verbindung zurückgenommen'],
@@ -258,13 +258,14 @@ export function publicLogText(g, text) {
     const who = pattern.exec(text)?.[1];
     if (who !== undefined) return dead.has(who) ? text : hidden;
   }
+  const revealed = g.callDead ? new Set() : dead;
   for (const { name: role } of assignableRoles(g)) {
     if (text.endsWith(` ist ${role}`)) {
       const who = text.slice(0, -` ist ${role}`.length);
-      return dead.has(who) ? text : `${who}: Karte vergeben`;
+      return revealed.has(who) ? text : `${who}: Karte vergeben`;
     }
     const at = text.indexOf(` (${role}) `);
-    if (at > 0 && !dead.has(text.slice(0, at))) return text.slice(0, at) + text.slice(at + role.length + 3);
+    if (at > 0 && !revealed.has(text.slice(0, at))) return text.slice(0, at) + text.slice(at + role.length + 3);
   }
   return text;
 }

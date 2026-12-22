@@ -27,15 +27,14 @@ const TENSION_STEMS = [
   { 'mus-spannung-0': 1, 'mus-spannung-1': dB(-2), 'mus-spannung-2': dB(-4) },
 ];
 
-// Ohne Spielerliste zählt game.dead nur Rollenarten: Bei verdeckten Karten (callDead) verriete die Stufe sonst, dass eine
-// Sonderrolle gestorben ist. „Nur noch drei leben“ gibt es deshalb nur mit Spielerliste.
+// Was verdeckte Karten (callDead) nicht verraten dürfen, regelt gloomFor. „Nur noch drei leben“ gibt es nur mit Spielerliste.
 export function tierFor(game) {
   if (!game) return 0;
   const round = Math.max(1, game.round | 0);
   let tier = Math.min(3, round - 1);
   const players = game.players ?? [];
   const dead = players.filter((p) => p.dead).length;
-  const gloom = players.length ? dead / players.length : game.callDead ? 0 : gloomFor(game);
+  const gloom = gloomFor(game);
   if (gloom >= 0.5) tier = Math.max(tier, 2);
   if (gloom >= 0.75 || (dead > 0 && players.length - dead <= 3)) tier = 3;
   return tier;

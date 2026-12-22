@@ -199,3 +199,10 @@ test('Werwolf-Schritt: Bett je Stufe, Abstimmung ohne Bett', () => {
   assert.equal(bedFor('werwolf', 2), 'bett-wolf-2');
   assert.equal(bedFor('abstimmung', 3), null);
 });
+
+test('Opfer-Tipp: mit Hausregel bleiben die Karten verdeckt', () => {
+  const cue = (callDead) => buildRound({ mode: 'standard', roles: ['werwolf'], callDead }).find((s) => s.id === 'opfer').cue;
+  assert.match(cue(false), /Karten werden aufgedeckt/);
+  assert.match(cue(true), /Die Karten bleiben verdeckt\./);
+  assert.doesNotMatch(cue(true), /aufgedeckt/);
+});

@@ -135,3 +135,16 @@ test('Effekt-Ebene: Dorf im Spiel so hoch wie der Horizont, Mondbahn und Zielwer
   assert.ok(livingTargets({}, { quality: 'sparsam', reduced: true }).rainLines < livingTargets({}).rainLines);
   assert.ok(GAME_FPS.voll <= 30 && GAME_FPS.sparsam <= 20);
 });
+
+test('gloom verrät bei verdeckten Karten keinen Rollen-Tod: Sonderrolle tot wie Dorfbewohner tot', () => {
+  const g = (extra) => ({ mode: 'standard', roles: ['werwolf', 'seherin', 'hexe'], dead: [], callDead: true, ...extra });
+  const player = (id, dead) => ({ id, dead });
+  // ohne Spielerliste: Stirbt ein Dorfbewohner, hakt der Erzähler nichts ab
+  assert.equal(gloomFor(g({ dead: ['seherin'] })), gloomFor(g()));
+  // mit Spielerliste zählen nur die Spieler, egal welche Rolle dabei stirbt
+  const list = [player('p1', true), player('p2', false), player('p3', false), player('p4', false)];
+  assert.equal(gloomFor(g({ players: list, dead: ['seherin'] })), gloomFor(g({ players: list })));
+  assert.equal(gloomFor(g({ players: list })), 0.25);
+  // ohne Hausregel bleibt der Anteil toter Rollen ohne Spielerliste
+  assert.ok(gloomFor(g({ callDead: false, dead: ['seherin'] })) > 0);
+});

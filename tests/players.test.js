@@ -278,3 +278,9 @@ test('Verlauf im Menü: Verliebte, Verzauberte und Geschützte nur bei Toten mit
     'Amor hat jemanden verbunden', // Anna lebt
   ]);
 });
+
+test('Verlauf im Menü mit Hausregel: auch bei Toten keine Rolle', () => {
+  let g = setRole({ ...base(), callDead: true }, 'p2', 'hexe');
+  g = setPlayerDead(g, 'p2', true);
+  assert.deepEqual(history(g).map((e) => publicLogText(g, e.text)), ['Ben ist tot', 'Ben: Karte vergeben']);
+});

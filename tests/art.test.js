@@ -40,5 +40,6 @@ test('Ein Symbol, eine Bedeutung: Wiederholen nur für Nochmal, Abspielen für P
   for (const l of html.filter((x) => x.includes('#i-repeat'))) assert.match(l, /id="btn-(repeat|replay)"/, `i-repeat zweckentfremdet: ${l.trim().slice(0, 70)}`);
   for (const l of html.filter((x) => x.includes('data-preview'))) assert.match(l, /#i-play"/, `Probe ohne Abspiel-Symbol: ${l.trim().slice(0, 70)}`);
   assert.ok(symbols.has('i-play') && symbols.has('i-book'));
+  for (const l of html.filter((x) => x.includes('#i-volume'))) assert.doesNotMatch(l, /id="quick-title"/, 'i-volume steht für Lautstärke, nicht für Schnellaktionen');
   assert.ok(!html.some((l) => l.includes('Der Pfeil spielt')), 'Erklärsatz als Krücke');
 });

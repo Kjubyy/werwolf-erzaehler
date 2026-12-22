@@ -34,14 +34,14 @@ export function weatherFor(round, mode = 'standard', seed = '') {
   return (h >>> 8) % 2 ? 'nebel' : 'regen';
 }
 
-// Wie düster das Dorf ist: Anteil toter Rollen bzw. toter Spieler (der größere zählt)
+// Wie düster das Dorf ist. Mit Spielerliste zählt der Anteil toter Spieler, sonst der toter Rollen. Bei verdeckten
+// Karten (callDead) zählen Rollen nicht: Fenster und Nebel (auch die Tonstufe) verrieten sonst den Tod einer Sonderrolle.
 export function gloomFor(game) {
-  const roles = game?.roles?.length ?? 0;
-  const dead = (game?.dead ?? []).filter((id) => !roles || game.roles.includes(id)).length;
-  let g = roles ? dead / roles : 0;
   const players = game?.players ?? [];
-  if (players.length) g = Math.max(g, players.filter((p) => p.dead).length / players.length);
-  return clamp(g, 0, 1);
+  if (players.length) return players.filter((p) => p.dead).length / players.length;
+  const roles = game?.roles?.length ?? 0;
+  if (!roles || game.callDead) return 0;
+  return clamp((game.dead ?? []).filter((id) => game.roles.includes(id)).length / roles, 0, 1);
 }
 
 // Himmel je Schritt: Nacht von −1 (Abendrot) über 0 (am dunkelsten) bis +1 (erste Dämmerung);

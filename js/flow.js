@@ -29,7 +29,7 @@ export const DAY = [
   {
     id: 'opfer', label: 'Opfer verkünden', art: 'opfer', when: () => true,
     cue: (c) => [
-      'Nenne die Opfer von Werwölfen und Hexe, ihre Karten werden aufgedeckt.',
+      c.callDead ? 'Nenne die Opfer von Werwölfen und Hexe. Die Karten bleiben verdeckt.' : 'Nenne die Opfer von Werwölfen und Hexe, ihre Karten werden aufgedeckt.',
       c.has('amor') ? 'Ein Verliebter stirbt: Der andere stirbt mit.' : '',
       c.has('hauptmann') ? 'Der Bürgermeister stirbt: Er ernennt einen Nachfolger.' : '',
     ].filter(Boolean).join(' '),
@@ -178,7 +178,7 @@ function context({ mode, roles = [], round = 1, dead = [], deadAt = {}, eventEve
   const isDead = (id) => dead.includes(id);
   const diedIn = (id) => (isDead(id) ? (Number.isInteger(deadAt?.[id]) ? deadAt[id] : 0) : null);
   const living = (id) => has(id) && !isDead(id);
-  return { neumond: mode === 'neumond', round, eventEvery, has, isDead, diedIn, living,
+  return { neumond: mode === 'neumond', round, eventEvery, callDead, has, isDead, diedIn, living,
     alive: (id) => has(id) && (callDead || !isDead(id)),
     needsCase: (id) => living(id) || (has(id) && isDead(id) && diedIn(id) >= round) };
 }
