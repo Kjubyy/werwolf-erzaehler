@@ -2,8 +2,8 @@
 
 | Befehl | Was |
 |---|---|
-| `npm test` | Unit-Tests: Regeln, Ablauf, Spieler, Audio, Effekt-Ereignisse, PWA, Sounds |
-| `npm run e2e` | Browser: Smoke-Test + Spielverläufe (Server auf :8080 nötig, `npm run serve`) |
+| `npm test` | Unit-Tests (`tests/*.test.js`): Regeln, Ablauf, Spieler, Spielstand, Chronik, Audio, Sounds, Effekte, PWA und Service Worker, Deploy, Repo-Ordnung |
+| `npm run e2e` | Browser: Smoke-Test, Spielverläufe und alle Prüfungen unten (Server auf :8080 nötig, `npm run serve`) |
 
 ## Spielverläufe (`tests/e2e/journeys.cjs`)
 
@@ -19,6 +19,50 @@
 | G Schnelles Tippen | 15 Tipps ohne Pause während Übergängen → gleiche Position wie langsam |
 | H Offline | Service Worker aktiv, offline neu laden, weiterspielen, Effekte laden aus dem Cache |
 | I Leistung | CPU ÷4 mit Software-Grafik: Bildrate je Stufe, Zeit von Tipp bis neuem Schritt |
+| J Tote Rollen | Chip beim Opfer abhaken: tote Seherin wird nicht mehr aufgerufen; Hausregel im Menü an wird gespeichert |
+| K Titelbild | WebGL-Szene, Kamerafahrt, Rückfall ohne Effekte; Bewegung reduzieren überspringt die Fahrt (ohne Zeitmessung) |
+| L Chronik | Schritte, Tod und Ereignis erfasst, Anzeige im Menü und am Ende, übersteht Neuladen |
+
+## Weitere Browser-Prüfungen (`tests/e2e/*.cjs`)
+
+`smoke.cjs` läuft zuerst: Einrichtung, erste Nacht, Menü und Klang-Mischung, Spielende, Sonderfälle, Ereigniskarte, beschädigter Spielstand, Layouts von hochkant bis 1920 px. `controls.cjs` prüft die Tippflächen (mindestens 44 px) auf Titelbild, Einrichtung, Spiel und Menü, Schalter und Regler, und dass der Mond in 4 Bildschirmgrößen nichts verdeckt.
+
+Die übrigen Dateien und `journeys.cjs` nutzen `tests/e2e/lib.cjs`: leerer Speicher je Test, alle Browser-Kontexte werden nach jedem Test geschlossen. Einzeln: `node tests/e2e/<datei>.cjs http://localhost:8080/ [Namensanfang]`.
+
+| Datei | Prüft |
+|---|---|
+| `rewind.cjs` | Von Nacht 3 bis zum ersten Schritt zurück (Klick, ←, Bild↑), exakt rückwärts |
+| `storage-matrix.cjs` | Speichern und Laden, Szenarien A–N (Tabelle unten) |
+| `second-game.cjs` | Zweites Spiel in derselben Sitzung: Effekt-Ebene ohne SVG-Dorf darüber |
+| `dead-cases.cjs` | Jäger am Opfer abhaken: „Jäger schießt“ bleibt. Haken im Menü beim Sonderfall-Schritt: kein Sprung in die Nacht. Knöpfe folgen der Fall-Liste ohne Schrittwechsel |
+| `quickstart.cjs` | „Wie letztes Mal starten“: Info nach Wechsel der Spielart, doppelte Namen zählen nicht, feste Rollen zählen mit |
+| `endings.cjs` | Siegerliste passend zu den Rollen; Enter nach dem Spielende nimmt es nicht zurück; Tod nach dem Ende verschiebt nichts |
+| `keys.cjs` | Enter auf der Spiritismus-Hilfe öffnet sie, statt weiterzuschalten; Tipp auf das gesperrte Weiter im Querformat holt die Bestätigung |
+
+### Speicher-Szenarien (`storage-matrix.cjs`)
+
+| Test | Prüft |
+|---|---|
+| A | Effekte-Wahl übersteht zweimal Neuladen |
+| B | Ohne Wahl bei reduzierter Bewegung: Effekte „sparsam“, auch beim zweiten Besuch |
+| C | Namen sind schon beim Tippen gespeichert |
+| D | Leere Rollenwahl: Werwölfe trotzdem im Spiel |
+| E | Kaputter Einrichtungs-Schritt („2.5“) führt zum Titelbild |
+| F | Chronik zählt nach dem Neuladen weiter |
+| G | Zwei Tabs: der ältere übernimmt den neueren Stand und überschreibt ihn nicht |
+| H | Beschädigter Spielstand: einmaliger Hinweis, Rohtext gesichert |
+| I | Solange ein Tab sichtbar ist, gilt das nicht als Pause |
+| J | Beim Verbergen wird ein fremder Stand nicht überschrieben |
+| K | Spielende und Abbruch kommen im anderen Tab an |
+| L | Stand einer neueren Version: Hinweis, Stand unverändert, kein neues Spiel |
+| M | Neuerer Stand aus einem anderen Tab bleibt stehen |
+| N | Verpasste Änderung wird beim Sichtbarwerden oder aus dem Zurück-Cache übernommen |
+
+## Unlesbarer Spielstand
+
+Kann die App den gespeicherten Spielstand nicht lesen, sichert sie den Rohtext unter dem localStorage-Schlüssel `werwolf-game-verworfen` (`BACKUP_KEY` in `js/storage.js`), bevor sie ihn entfernt, und meldet das einmal auf dem Titelbild. Dort liegt immer nur der zuletzt verworfene Stand.
+
+Ein Spielstand aus einer neueren App-Version gilt nicht als beschädigt: Er bleibt unangetastet, und das Titelbild zeigt „Das gespeicherte Spiel stammt aus einer neueren Version. Bitte App neu laden.“
 
 ## Bekannte Grenzen
 
