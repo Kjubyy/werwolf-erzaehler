@@ -6,7 +6,7 @@ import {
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
   canNext, confirmEvent, endEvent, eventList, setCallDead,
 } from './game.js';
-import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP, PHASE_FADE, TEST_TONE } from './audio.js';
+import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP, PHASE_FADE, TEST_TONE, DEFAULT_VOLUME, VOLUME_CURVE, storedVolume } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
 import { snapshot, fxEvents } from './fxevents.js';
 import { livingState, applyLiving } from './living.js';
@@ -88,7 +88,7 @@ function loadSetup() {
     started = s.started === true;
     return {
       mode: s.mode === 'neumond' ? 'neumond' : 'standard',
-      volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : 0.9,
+      volume: storedVolume(s),
       atmo: typeof s.atmo === 'number' && s.atmo >= 0 && s.atmo <= 1 ? s.atmo : 0.7,
       fx: QUALITIES.includes(s.fx) ? s.fx : defaultFx(),
       dashboard: typeof s.dashboard === 'boolean' ? s.dashboard : Array.isArray(s.names) && s.names.length > 0,
@@ -100,12 +100,12 @@ function loadSetup() {
         return [k, typeof v === 'number' && v >= 0 && v <= 1 ? v : DEFAULT_LEVELS[k]];
       })),
     };
-  } catch { return { mode: 'standard', volume: 0.9, atmo: 0.7, fx: defaultFx(), dashboard: false, names: [], levels: { ...DEFAULT_LEVELS }, silent: false, ownMusic: false }; }
+  } catch { return { mode: 'standard', volume: DEFAULT_VOLUME, atmo: 0.7, fx: defaultFx(), dashboard: false, names: [], levels: { ...DEFAULT_LEVELS }, silent: false, ownMusic: false }; }
 }
 function saveSetup() {
   const chosen = Object.fromEntries(Object.entries(chosenByMode).map(([m, set]) => [m, [...set]]));
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, atmo: audio.atmoVolume, levels: audio.levels, silent: audio.silent, ownMusic: audio.ownMusic, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, callDead, started, chosen }));
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ mode, volume: audio.volume, curve: VOLUME_CURVE, atmo: audio.atmoVolume, levels: audio.levels, silent: audio.silent, ownMusic: audio.ownMusic, fx: fx.quality, names: dash.namesForNewGame(), dashboard: dash.enabled, cues: showCues, eventEvery, callDead, started, chosen }));
   } catch { /* voll/gesperrt */ }
 }
 
@@ -875,6 +875,7 @@ function renderMenu() {
     }),
   ));
   $('menu-sounds-title').hidden = menuSounds.length === 0;
+  syncSilentControls(); // neu aufgebaute Knöpfe ebenfalls sperren
   renderEventsMenu();
   dash.renderMenu();
   $('cues-toggle').checked = showCues;
@@ -902,14 +903,19 @@ function openMenu() {
   updateFxStatus();
 }
 
+// Ohne Ton gibt es nichts zu hören: Testton, Proben und Einzel-Sounds sperren und sagen, warum.
+function syncSilentControls() {
+  const on = audio.silent;
+  document.querySelectorAll('[data-preview], #menu-sounds button').forEach((b) => { b.disabled = on; });
+  $('test-tone-note').textContent = on ? '„Ohne Ton spielen“ ist an, deshalb kein Testton.' : 'Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.';
+  $('mix-note').textContent = `Jede Ebene einzeln einstellen. Der Pfeil spielt eine kurze Probe.${on ? ' Ohne Ton ist keine Probe möglich.' : ''}`;
+}
 function setSilent(on) {
   audio.setSilent(on);
   $('silent-setup').checked = on;
   $('btn-mute').setAttribute('aria-pressed', String(on));
   $('btn-mute').querySelector('span').textContent = on ? 'Ton an' : 'Ton aus';
-  // ohne Ton gibt es nichts zu hören: Testton und Probehören sperren und sagen, warum
-  document.querySelectorAll('[data-preview]').forEach((b) => { b.disabled = on; });
-  $('test-tone-note').textContent = on ? '„Ohne Ton spielen“ ist an, deshalb kein Testton.' : 'Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.';
+  syncSilentControls();
   if (on) $('step-muted').hidden = true;
   saveSetup();
 }

@@ -1,7 +1,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode, DUCK, tailOf, BACKGROUND_GRACE, gainFor, TEST_TONE } from '../js/audio.js';
+import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING, PHASE_FADE, BUFFER_BUDGET, bufferBytes, decode, DUCK, tailOf, BACKGROUND_GRACE, gainFor, TEST_TONE, storedVolume, VOLUME_CURVE } from '../js/audio.js';
 import { SOUND_NAMES } from '../js/flow.js';
 import { installFakeAudio, FakeBuffer, flush } from './helpers/fake-audio.js';
 
@@ -857,4 +857,14 @@ test('Protokoll: Schleifen, Rollen-Sounds und Wiederbelebung werden mitgeschrieb
   assert.deepEqual(board.log.map((e) => `${e.kind}:${e.name}`), ['loop:a', 'loop:b', 'revive:a', 'fx:nacht']);
   assert.equal(fake.ctxs.length, 1);
   board.stopAtmo();
+});
+
+test('Gespeicherte Lautstärke: der alte Standard 0,8 wird einmalig angehoben', () => {
+  assert.equal(VOLUME_CURVE, 2);
+  assert.equal(storedVolume({ volume: 0.8 }), 0.9, 'alter Stand ohne Marke');
+  assert.equal(storedVolume({ volume: 0.8, curve: 2 }), 0.8, 'danach bewusst gewählt');
+  assert.equal(storedVolume({ volume: 0.5 }), 0.5, 'eigene Wahl bleibt');
+  assert.equal(storedVolume({ volume: 0 }), 0);
+  assert.equal(storedVolume({}), 0.9);
+  assert.equal(storedVolume({ volume: 7, curve: 2 }), 0.9);
 });

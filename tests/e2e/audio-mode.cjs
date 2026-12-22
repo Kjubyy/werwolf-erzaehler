@@ -62,9 +62,15 @@ run({
       ok(v === '0.9', `${id} steht auf ${v} statt 0.9`);
     }
     ok((await setupState(fresh.page)).volume === 0.9, 'Standard nicht 0.9 gespeichert');
-    const kept = await open(browser, { setup: { volume: 0.8 } });
-    ok((await kept.page.inputValue('#volume')) === '0.8', 'gespeicherter Wert überschrieben');
-    return { errors: [...fresh.errors, ...kept.errors], info: 'neu 0.9, gespeicherte Werte bleiben' };
+    const kept = await open(browser, { setup: { volume: 0.8, curve: 2 } });
+    ok((await kept.page.inputValue('#volume')) === '0.8', 'bewusst gewählte 0.8 überschrieben');
+    const old = await open(browser, { setup: { volume: 0.8 } }); // Stand aus der linearen Zeit
+    ok((await old.page.inputValue('#volume')) === '0.9', 'alter Standard 0.8 nicht angehoben');
+    ok((await setupState(old.page)).curve === 2, 'Marke nicht gespeichert');
+    await old.page.$eval('#volume', (el) => { el.value = '0.8'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await old.page.reload();
+    ok((await old.page.inputValue('#volume')) === '0.8', 'selbst gewählte 0.8 erneut angehoben');
+    return { errors: [...fresh.errors, ...kept.errors, ...old.errors], info: 'neu 0.9, alter Standard einmalig angehoben' };
   },
 
   async D_ohne_audiositzung_kein_musikschalter(browser) {
@@ -85,6 +91,20 @@ run({
     ok((await disabled()).every((d) => !d), 'Probe-Knöpfe bleiben gesperrt');
     ok((await p.textContent('#test-tone-note')).includes('Stummschalter'), 'alter Hinweis fehlt');
     return { errors, info: 'gesperrt mit Hinweis, danach wieder frei' };
+  },
+
+  async G_ohne_ton_menue(browser) {
+    const { page: p, errors } = await open(browser, { setup: { silent: true } });
+    await p.click('#btn-quick');
+    await p.click('#btn-menu'); // baut das Menü neu auf
+    const sounds = () => p.$$eval('#menu-sounds button', (bs) => bs.map((b) => b.disabled));
+    ok((await sounds()).length > 0, 'keine Einzel-Sounds im Menü');
+    ok((await sounds()).every(Boolean), 'Einzel-Sounds im Ohne-Ton-Modus nicht gesperrt');
+    ok((await p.textContent('#mix-note')).includes('Ohne Ton ist keine Probe möglich.'), 'kein Hinweis an der Klang-Mischung');
+    await toggle(p, '#btn-mute'); // bei offenem Menü
+    ok((await sounds()).every((d) => !d), 'Einzel-Sounds bleiben gesperrt');
+    ok(!(await p.textContent('#mix-note')).includes('Ohne Ton'), 'Hinweis bleibt stehen');
+    return { errors, info: 'gesperrt mit Hinweis, auch nach Neuaufbau' };
   },
 
   async F_hilfe_nennt_taste_t(browser) {

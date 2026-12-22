@@ -36,6 +36,14 @@ export const BACKGROUND_GRACE = 30; // s im Hintergrund, bevor der Ton ausblende
 // Regler 0…1 → Verstärkung. Quadratisch, damit die untere Reglerhälfte nicht fast den ganzen leisen Bereich abdeckt.
 export const gainFor = (v) => v * v;
 export const TEST_TONE = 'nacht'; // Testton: Stinger auf −16 LUFS (Seherin ist bewusst 3,5 LU leiser)
+export const DEFAULT_VOLUME = 0.9; // Gesamt-Lautstärke ohne gespeicherte Wahl
+export const VOLUME_CURVE = 2; // Marke im Spielstand: Die Lautstärke wurde schon für die quadratische Kurve gespeichert
+// Gespeicherte Gesamt-Lautstärke lesen. Ohne Marke stammt sie aus der Zeit der linearen Regler:
+// Der damalige Standard 0,8 wird dann einmalig zum neuen Standard.
+export function storedVolume({ volume, curve } = {}) {
+  if (!(typeof volume === 'number' && volume >= 0 && volume <= 1)) return DEFAULT_VOLUME;
+  return curve !== VOLUME_CURVE && volume === 0.8 ? DEFAULT_VOLUME : volume;
+}
 export const RETRY_MISSING = 60; // s, bis eine fehlende Datei erneut angefragt wird
 const KILL_PAD = 0.1; // s nach dem Ausblenden, dann wird die Quelle gestoppt
 export const BUFFER_BUDGET = 64 * 1024 * 1024; // Bytes dekodiertes PCM; darüber werden die ältesten Einmal-Sounds verworfen
@@ -217,7 +225,7 @@ export class SoundBoard {
     this.master = null;
     this.bus = {};
     this.duckNodes = {};
-    this.volume = 0.9;
+    this.volume = DEFAULT_VOLUME;
     this.levels = { ...DEFAULT_LEVELS };
     this.buffers = new Map();
     this.failedAt = new Map(); // Name → Zeitpunkt (s) des letzten Fehlschlags
