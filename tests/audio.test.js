@@ -113,3 +113,48 @@ test('Zwei schnelle Probe-Taps erzeugen nur eine Quelle', async () => {
   assert.deepEqual([await first, await second], [false, true]);
   assert.equal(fake.ctxs[0].started.filter((s) => s.name === 'atmo-nacht').length, 1);
 });
+
+test('Neue Gain-Knoten stehen sofort auf 0 (value hinkt im Browser dem Render-Thread nach)', async () => {
+  const fake = installFakeAudio({ 'atmo-nacht': { duration: 30 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  await b.atmo('atmo-nacht');
+  assert.equal(b.atmoSlot.node.gain.gain.base, 0, 'Schleife');
+  await b.preview('atmo', 'atmo-nacht');
+  assert.equal(b.previewNode.gain.gain.base, 0, 'Probe');
+  assert.equal(fake.ctxs.length, 1);
+  b.stopAtmo();
+});
+
+test('Szenenwechsel: A blendet vom laufenden Pegel aus, B ab 0 ein', async () => {
+  const fake = installFakeAudio({ 'atmo-nacht': { duration: 30 }, 'atmo-tag': { duration: 30 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  await b.atmo('atmo-nacht');
+  const old = b.atmoSlot.node.gain.gain;
+  ctx.advance(3); // mitten in der Einblendung wechseln
+  const level = old.value;
+  await b.atmo('atmo-tag');
+  const next = b.atmoSlot.node.gain.gain;
+  assert.ok(Math.abs(old.at(3) - level) < 1e-6, `Sprung bei A: ${old.at(3)} statt ${level}`);
+  assert.ok(old.at(3 + b.atmoSlot.fade) < 1e-6, 'A ist aus');
+  assert.ok(next.at(3) < 1e-6, 'B beginnt bei 0');
+  assert.ok(Math.abs(next.at(3 + b.atmoSlot.fade) - 0.5) < 1e-6, 'B erreicht den Zielpegel');
+  b.stopAtmo();
+});
+
+test('Dieselbe Schleife mit neuem Pegel wird nachgeführt, ohne auf 0 zu springen', async () => {
+  const fake = installFakeAudio({ 'atmo-baeume': { duration: 30 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  await b.layers([{ name: 'atmo-baeume', level: 0.8 }]);
+  const node = b.layerSlots[0].node;
+  ctx.advance(10);
+  await b.layers([{ name: 'atmo-baeume', level: 0.4 }]);
+  assert.equal(b.layerSlots[0].node, node, 'dieselbe Quelle läuft weiter');
+  assert.ok(Math.abs(node.gain.gain.at(10) - 0.4) < 1e-6, 'Start am alten Pegel');
+  assert.ok(Math.abs(node.gain.gain.at(10 + b.layerSlots[0].fade) - 0.2) < 1e-6, 'neuer Pegel');
+  b.stopAtmo();
+});

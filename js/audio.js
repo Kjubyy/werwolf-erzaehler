@@ -88,6 +88,7 @@ class LoopSlot {
     src.buffer = buf;
     src.loop = true;
     const gain = b.ctx.createGain();
+    gain.gain.value = 0; // value folgt Ereignissen erst nach dem nächsten Render-Schritt: sonst blendet ein sofortiger Wechsel von 1 aus
     const wave = b.ctx.createGain(); // eigene Stufe für die Wellen, damit Überblendung und Wellen sich nicht stören
     const t = b.ctx.currentTime;
     glide(gain.gain, this.level, t, this.fade, 0); // ab 0 einblenden
@@ -334,6 +335,7 @@ export class SoundBoard {
     const level = kind === 'atmo' ? ATMO_LEVEL : kind === 'bed' ? BED_LEVEL : 1;
     const len = Math.min(secs, buf.duration);
     const t = this.ctx.currentTime;
+    gain.gain.value = 0; // wie bei den Schleifen: ein sofortiges stopPreview darf nicht bei 1 beginnen
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(level, t + 0.3);
     gain.gain.setValueAtTime(level, t + Math.max(0.3, len - 0.6));
