@@ -449,15 +449,22 @@ function renderRoundList() {
 }
 
 // Sonderfälle als eigene Knöpfe: nur antippen, was passiert ist.
+// Neu gebaut, sobald sich die Fall-Liste ändert (auch ohne Schrittwechsel, z. B. Tod markiert oder zurückgenommen);
+// „gespielt“ bleibt je Fall erhalten, bis der Schritt wechselt.
+let lastCasesKey = null;
+let playedCases = new Set();
 function renderCases(step) {
   $('cases').replaceChildren(...step.cases.map((c) => {
     const b = button(c.art, c.label, async () => {
       audio.resume();
+      playedCases.add(c.id);
       b.classList.add('played');
       b.setAttribute('aria-pressed', 'true');
       await playSound(c.sound);
     }, `nur ${c.hint}`);
-    b.setAttribute('aria-pressed', 'false');
+    const played = playedCases.has(c.id);
+    b.classList.toggle('played', played);
+    b.setAttribute('aria-pressed', String(played));
     return b;
   }));
 }
@@ -621,8 +628,10 @@ function render(autoplay) {
   $('step-label').textContent = step.label;
   $('step-cue').hidden = !(showCues && step.cue);
   $('step-cue').textContent = step.cue;
+  const casesKey = step.cases.map((c) => `${c.id}:${c.hint}`).join('|');
+  if (changed) playedCases = new Set();
+  if (changed || casesKey !== lastCasesKey) { renderCases(step); lastCasesKey = casesKey; }
   $('cases').hidden = step.cases.length === 0;
-  if (step.cases.length && changed) renderCases(step);
   renderEventPanel(step, changed);
   renderDeadChips(step);
   dash.renderTrack(step);
