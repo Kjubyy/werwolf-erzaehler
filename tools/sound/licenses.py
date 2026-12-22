@@ -16,6 +16,11 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 SOUNDS = os.environ.get('SOUNDS_OUT') or os.path.join(ROOT, 'sounds')
 LIC = os.path.join(SOUNDS, 'LICENSES.md')
 ALT = os.path.join(HERE, 'alt-licenses.json')
+# 'alt:<name>#<teil>': aus der alten Zeile nur das nennen, was wirklich verwendet wird (Rest wird herausgeschnitten)
+PARTS = {
+    'gemurmel': ('nur Gemurmel', r'^Neu, 7 s: |; drei Hammerschläge.*$'),
+    'kessel': ('ohne Lacher', r'^Neu gemischt, 7 s: |Hexenlachen `witch_cackle_2.*?; (?=Pad)'),
+}
 ROW = re.compile(r'^\| `([^`]+)\.mp3` \|')
 OWN = ('Eigene Synthese bzw. Mischung in tools/sound (numpy), CC0 1.0 durch den Projektautor; '
        'Skripte https://github.com/kjubyy/werwolf-erzaehler/tree/main/tools/sound')
@@ -30,8 +35,11 @@ def describe(ref, lock, alt):
         return OWN
     src, key = ref.split(':', 1)
     if src == 'alt':
+        key, _, part = key.partition('#')
         cells = [c.strip() for c in alt[key].split('|')]
-        return f'aus der früheren Fassung `{key}.mp3` ({cells[3]})'
+        label, cut = PARTS[part] if part else ('', '')
+        text = re.sub(cut, '', cells[3]) if cut else cells[3]
+        return f'aus der früheren Fassung `{key}.mp3`{", " + label if label else ""} ({text})'
     e = lock[src]
     f = e['files'][key]
     return f"`{os.path.basename(f['path'])}` ({f['url']}; {e['credit']}; {f['license']} 1.0)"

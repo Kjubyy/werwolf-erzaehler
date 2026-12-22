@@ -2,7 +2,7 @@
  "abstimmung": {
   "note": "Trommel + d-Moll mit kleiner None",
   "refs": [
-   "alt:abstimmung",
+   "alt:abstimmung#gemurmel",
    "vsco:pack",
    "eigen"
   ]
@@ -10,7 +10,7 @@
  "abstimmung-2": {
   "note": "Zwei Schläge + Cluster",
   "refs": [
-   "alt:abstimmung",
+   "alt:abstimmung#gemurmel",
    "vsco:pack",
    "eigen"
   ]
@@ -18,7 +18,7 @@
  "abstimmung-3": {
   "note": "Wirbel + Schlag, Akkord höher",
   "refs": [
-   "alt:abstimmung",
+   "alt:abstimmung#gemurmel",
    "vsco:pack",
    "eigen"
   ]
@@ -26,7 +26,7 @@
  "abstimmung-4": {
   "note": "Stufe ≥ 2: drei Schläge + Blech",
   "refs": [
-   "alt:abstimmung",
+   "alt:abstimmung#gemurmel",
    "vsco:pack",
    "eigen"
   ]
