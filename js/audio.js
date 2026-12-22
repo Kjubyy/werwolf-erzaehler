@@ -523,11 +523,11 @@ export class SoundBoard {
 
   // Ausklang erreicht: der Erzähler darf weitersprechen (Rest der Datei ist nur noch Hall).
   // Bei angehaltenem Kontext steht die Audio-Uhr: dann neu planen, wie beim Stopp-Zeitgeber der Schleifen.
-  endLater(node, end) {
-    const left = Math.max(0, end - this.ctx.currentTime);
+  endLater(node, end, min = 0) {
+    const left = Math.max(min, end - this.ctx.currentTime);
     node.endTimer = setTimeout(() => {
       if (this.fx !== node) return;
-      if (this.ctx.currentTime < end - 0.05) this.endLater(node, end);
+      if (this.ctx.currentTime < end - 0.05) this.endLater(node, end, 0.25); // Neuplanung nie in dichter Folge
       else this.onPlaying?.(false);
     }, left * 1000);
   }

@@ -685,3 +685,22 @@ test('iOS: Audio-Sitzung auf „playback“, damit der Stummschalter Web Audio n
     if (before) Object.defineProperty(globalThis, 'navigator', before);
   }
 });
+
+test('Ausklang-Zeitgeber plant mit mindestens 0,25 s Abstand neu', async () => {
+  const fake = installFakeAudio({ werwolf: { duration: 6, tail: 2 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  const seen = [];
+  b.onPlaying = (on) => seen.push(on);
+  await b.play('werwolf');
+  pass(ctx, 1.9);
+  await ctx.suspend(); // Rest: 0,1 s auf der Audio-Uhr
+  mock.timers.tick(100); // plant neu: nicht nach 0,1 s, sondern nach 0,25 s
+  await ctx.resume();
+  ctx.advance(0.1);
+  mock.timers.tick(100);
+  assert.deepEqual(seen, [true]);
+  mock.timers.tick(150);
+  assert.deepEqual(seen, [true, false]);
+});

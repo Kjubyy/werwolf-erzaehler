@@ -27,6 +27,8 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 | Phasen-Atmosphäre | Nacht: Grillen/Wind + Eule, Wolf, Donner …; Tag: Vögel + Hahn, Kuh, Pferd … |
 | Keine konkurrierenden Sounds | immer nur ein Rollen-Sound; eine Probe stoppt beim nächsten Rollen-Sound |
 | Mobil entsperren | stiller Puffer in der ersten Geste (iOS), `resume()` bei jeder Berührung und beim Zurückkehren in die App |
+| App im Hintergrund | sofort keine neuen Ereignisse; nach 30 s (`BACKGROUND_GRACE`) blendet der Ton in 1 s aus und pausiert. Zurück: fortsetzen und in 1 s einblenden, nichts wird nachgeholt |
+| Unterbrechung (Anruf, Sperre) | Hinweis „Ton pausiert, tippe irgendwo zum Fortsetzen“, auch wenn der Ton 0,5 s nach der Rückkehr noch angehalten ist |
 | Probehören | Menü → *Klang-Mischung*: je Ebene ein Pfeil-Knopf, passend zur aktuellen Phase |
 | Gespeichert | Pegel aller Ebenen in `werwolf-setup.levels`; ältere Spielstände übernehmen den alten Atmosphäre-Wert |
 

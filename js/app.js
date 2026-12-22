@@ -129,7 +129,9 @@ function releaseAwake() {
 }
 // Mobile Browser setzen den Ton nach Unterbrechungen aus; jede Berührung stößt ihn wieder an.
 document.addEventListener('pointerdown', () => audio.resume(), { passive: true });
+let resumeCheck = null; // prüft kurz nach der Rückkehr, ob der Ton wirklich wieder läuft
 document.addEventListener('visibilitychange', () => {
+  clearTimeout(resumeCheck);
   audio.background(document.hidden); // im Hintergrund: keine Ereignisse, nach 30 s Ton pausieren
   if (!document.hidden) syncIfChanged();
   // Pausen (App im Hintergrund) zählen nicht zur Spielzeit
@@ -144,6 +146,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   audio.resume();
   if (game && playActive()) keepAwake();
+  // iOS setzt den Ton oft erst bei einer Berührung fort. Eine Unterbrechung aus dem Hintergrund meldet kein neues
+  // statechange: nach kurzer Zeit für das Fortsetzen nachsehen und dann den Hinweis zeigen.
+  resumeCheck = setTimeout(() => {
+    if (!document.hidden && audio.ctx && audio.ctx.state !== 'running') audio.onState(audio.ctx.state);
+  }, 500);
 });
 
 // Ein anderer Tab hat gespeichert: dessen Stand übernehmen statt ihn später zu überschreiben
