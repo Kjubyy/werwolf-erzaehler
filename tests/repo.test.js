@@ -28,6 +28,7 @@ test('.gitignore deckt Arbeits- und Ausgabeordner ab', () => {
 });
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => {
+  if (n.startsWith('.')) return []; // z. B. .DS_Store
   const p = join(dir, n);
   return statSync(p).isDirectory() ? walk(p) : [p];
 });
