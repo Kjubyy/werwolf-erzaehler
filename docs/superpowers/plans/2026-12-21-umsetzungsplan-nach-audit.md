@@ -56,7 +56,7 @@ Alle Audit-Subagenten **lesen nur** und schreiben ihren Bericht in den flüchtig
 | 2 | Repo aufräumen | Doku | C | 1 Implementierer je Task + 1 Reviewer | 4, 7b |
 | 3 | Sichere Veröffentlichung (Actions-Deploy) | Doku | C3, PWA | 1 Implementierer + 1 Reviewer | 4, 7b |
 | 4 | Fehler beheben | Logik | LOGIK, REVIEW, PLAYTEST, PWA | 1 Subagent je unabhängigem Fehlerbereich (TDD), parallel | 2, 3, 7b |
-| 5 | Bedienung und Design (15 Tasks) | UI | IMP-AUDIT, CRIT-A/B, SLOP-*, PLAYTEST | 1 Implementierer je Task, nacheinander | 7b |
+| 5 | Bedienung und Design (16 Tasks) | UI | IMP-AUDIT, CRIT-A/B, SLOP-*, PLAYTEST | 1 Implementierer je Task, nacheinander | 7b |
 | 6 | Animationen und Akku (11 Tasks) | UI | ANIM, IMP-AUDIT | 1 Implementierer je Task, nacheinander | 7b |
 | 7a | Audio-Engine | Audio | AUDIO-FB, FOLEY | 1 Implementierer je Task | 5, 6 |
 | 7b | Sound-Werkstatt (neue Klänge) | Audio-Assets | FOLEY, Sound-Spec | 2–3 Subagenten parallel je Klanggruppe (nur Scratchpad, bis zur Integration) | alle |
@@ -4729,6 +4729,187 @@ Claude-Session: https://claude.ai/code/session_01YNaWA4UGaQEyVJEY92tPfn"
 | CRIT-A-28 | Werwolf-Opfer im Dashboard erfassen ist eine neue Funktion (Skill `shape`), kein Fehler. |
 | IMP-AUDIT-03 (Teil „→ auf fokussiertem Knopf blättert“) | Gewollt: Klicker und Fernbedienungen senden ←/→ und müssen immer blättern. Nur der Hilfetext war falsch (Task 5.10). |
 | SLOP-GATE-14 (Teil Texte kürzen) | Die Fall-Texte stehen in `js/flow.js` (Spur Logik). Hier wird nur die Größe angehoben (Task 5.15). Das Kürzen geht an die Logik-Planung. |
+
+
+### Task 5.16: Regler verstellen sich nicht beim Scrollen (Entscheidung des Nutzers am 22.12.2026)
+
+**Skill:** `impeccable` (adapt), `test-playable-web-games` (Touch-Gesten). Läuft als letzter Task der Phase 5.
+
+**Befund geprüft:** Im Menü (5 Regler, `index.html:278–295`) und im Einrichtungsschritt „Klang & Los“ (`#volume`) verändert ein senkrechtes Wischen, das auf einem Regler beginnt, den Wert, während das Menü scrollt (IMP-AUDIT-06: „Atmosphäre“ 0,7 → 0,5 bei −250 px Wischen, gemessen mit CDP-Touch).
+
+**Files:**
+- Create: `js/slider-guard.js` (reine Richtungsentscheidung + Wächter für ein `<input type="range">`)
+- Modify: `js/app.js` (nach der Regler-Verdrahtung um Zeile 813–840: Wächter für `#volume`, `#menu-volume` und alle `[data-level]` anmelden)
+- Modify: `styles.css:282` (`touch-action: pan-y` für `input[type="range"]`)
+- Modify: `sw.js` (Liste `SHELL`: `js/slider-guard.js` ergänzen; `CACHE` NICHT ändern; tests/pwa.test.js verlangt jede Datei in `js/`)
+- Test: `tests/slider-guard.test.js`, `tests/e2e/design.cjs` (Abschnitt „Regler-Wischen“)
+
+**Interfaces:**
+- Produces: `gestureAxis(dx: number, dy: number, threshold = 8): 'x' | 'y' | null`, `guardSlider(el: HTMLInputElement): () => void` (gibt eine Abmeldefunktion zurück).
+
+- [ ] **Schritt 1: Failing Unit-Test**
+
+```js
+// tests/slider-guard.test.js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { gestureAxis, guardSlider } from '../js/slider-guard.js';
+
+test('gestureAxis: unter der Schwelle noch keine Richtung', () => {
+  assert.equal(gestureAxis(3, 5), null);
+});
+
+test('gestureAxis: waagerecht und senkrecht', () => {
+  assert.equal(gestureAxis(12, 4), 'x');
+  assert.equal(gestureAxis(-2, -30), 'y');
+});
+
+function fakeSlider(value) {
+  const handlers = {};
+  return {
+    value,
+    addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); },
+    removeEventListener: (type, fn) => { handlers[type] = (handlers[type] || []).filter((h) => h !== fn); },
+    fire(type, ev = {}) {
+      let stopped = false;
+      const e = { pointerType: 'touch', clientX: 0, clientY: 0, ...ev, stopImmediatePropagation: () => { stopped = true; } };
+      for (const h of handlers[type] || []) h(e);
+      return stopped;
+    },
+  };
+}
+
+test('guardSlider: senkrechtes Wischen setzt den Wert zurück und schluckt input', () => {
+  const el = fakeSlider('0.7');
+  guardSlider(el);
+  el.fire('pointerdown', { clientX: 100, clientY: 300 });
+  el.fire('pointermove', { clientX: 102, clientY: 250 });
+  el.value = '0.5';
+  assert.equal(el.fire('input'), true);
+  assert.equal(el.value, '0.7');
+  el.fire('pointerup', { clientX: 102, clientY: 50 });
+  assert.equal(el.value, '0.7');
+});
+
+test('guardSlider: waagerechtes Ziehen ändert den Wert', () => {
+  const el = fakeSlider('0.7');
+  guardSlider(el);
+  el.fire('pointerdown', { clientX: 100, clientY: 300 });
+  el.fire('pointermove', { clientX: 140, clientY: 302 });
+  el.value = '0.9';
+  assert.equal(el.fire('input'), false);
+  el.fire('pointerup', { clientX: 140, clientY: 302 });
+  assert.equal(el.value, '0.9');
+});
+
+test('guardSlider: Maus und Tastatur bleiben unberührt', () => {
+  const el = fakeSlider('0.7');
+  guardSlider(el);
+  el.fire('pointerdown', { pointerType: 'mouse', clientX: 100, clientY: 300 });
+  el.value = '0.2';
+  assert.equal(el.fire('input'), false);
+  assert.equal(el.value, '0.2');
+});
+```
+
+- [ ] **Schritt 2: Ausführen, Fehlschlag prüfen**
+
+Run: `node --test tests/slider-guard.test.js`
+Expected: FAIL mit `Cannot find module '…/js/slider-guard.js'`.
+
+- [ ] **Schritt 3: Implementierung**
+
+```js
+// js/slider-guard.js
+// Schützt Regler vor Fehlbedienung beim Scrollen: Ein Touch-Wischen, das senkrecht beginnt,
+// verändert den Wert nicht. Waagerechtes Ziehen, Maus und Tastatur funktionieren wie gewohnt.
+
+export function gestureAxis(dx, dy, threshold = 8) {
+  if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return null;
+  return Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+}
+
+export function guardSlider(el) {
+  let start = null;
+  let axis = null;
+  const down = (e) => {
+    if (e.pointerType !== 'touch') { start = null; return; }
+    start = { x: e.clientX, y: e.clientY, value: el.value };
+    axis = null;
+  };
+  const move = (e) => {
+    if (!start || axis) return;
+    axis = gestureAxis(e.clientX - start.x, e.clientY - start.y);
+  };
+  const input = (e) => {
+    if (!start || axis === 'x') return;
+    el.value = start.value;
+    e.stopImmediatePropagation();
+  };
+  const up = () => {
+    if (start && axis !== 'x') el.value = start.value;
+    start = null;
+    axis = null;
+  };
+  const pairs = [['pointerdown', down], ['pointermove', move], ['input', input], ['pointerup', up], ['pointercancel', up]];
+  for (const [type, fn] of pairs) el.addEventListener(type, fn, type === 'input' ? { capture: true } : undefined);
+  return () => { for (const [type, fn] of pairs) el.removeEventListener(type, fn, type === 'input' ? { capture: true } : undefined); };
+}
+```
+
+Hinweis: Ein einzelnes Antippen der Leiste ohne Ziehen ändert den Wert bewusst nicht mehr (Schutz im Dunkeln); Ziehen am Griff waagerecht funktioniert.
+
+- [ ] **Schritt 4: Unit-Test grün**
+
+Run: `node --test tests/slider-guard.test.js`
+Expected: 5 Tests PASS.
+
+- [ ] **Schritt 5: Anmelden in `js/app.js`** (oben bei den Importen und nach der Regler-Verdrahtung)
+
+```js
+import { guardSlider } from './slider-guard.js';
+// … nach $('menu-volume').addEventListener(...) und der [data-level]-Schleife:
+for (const el of document.querySelectorAll('#volume, #menu-volume, [data-level]')) guardSlider(el);
+```
+
+In `styles.css` im Block `input[type="range"] {` (Zeile 282) ergänzen: `touch-action: pan-y;`
+In `sw.js` in `SHELL` nach `'js/roles.js',` ergänzen: `'js/slider-guard.js',`
+
+- [ ] **Schritt 6: Browser-Prüfung** in `tests/e2e/design.cjs` als eigener Abschnitt (CDP-Touch wie im Audit):
+
+```js
+// Abschnitt „Regler-Wischen“ in tests/e2e/design.cjs
+async function swipeOnSlider(page, selector, dy) {
+  const cdp = await page.context().newCDPSession(page);
+  const box = await page.locator(selector).boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 2, y: y + (dy * i) / 10 }] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+// Menü öffnen (#btn-menu bzw. Selektor aus tests/e2e/controls.cjs), dann:
+const before = await page.inputValue('#menu-level-atmo');
+await swipeOnSlider(page, '#menu-level-atmo', -250);
+const after = await page.inputValue('#menu-level-atmo');
+if (before !== after) throw new Error(`Regler verstellt beim Wischen: ${before} → ${after}`);
+```
+
+Der Browser-Kontext dafür braucht `hasTouch: true` und `viewport: { width: 390, height: 844 }`.
+
+Run: `npm run serve >/dev/null 2>&1 & sleep 1; node tests/e2e/design.cjs http://localhost:8080/; kill %1`
+Expected: kein Fehler; vor dem Fix (mit `git stash`) wirft der Abschnitt „Regler verstellt beim Wischen: 0.7 → 0.5“.
+
+- [ ] **Schritt 7: Alle Tests, Commit**
+
+```bash
+npm test
+git add js/slider-guard.js js/app.js styles.css sw.js tests/slider-guard.test.js tests/e2e/design.cjs
+git commit -m "Regler: senkrechtes Wischen verstellt keine Lautstärke mehr"
+```
+
+**Behebt:** IMP-AUDIT-06
 
 ---
 
@@ -11831,7 +12012,7 @@ Läuft erst, wenn Phase 5 und 6 gemergt sind. Beide Befehle ändern dieselben Da
 | W2 | 4 + 2 | Logik: 4.5 (app.js), 4.6, 4.7, 4.8 · Audio-Assets: 7.16, 7.18 | W1 gemergt |
 | W3 | 2 + 3 + 1 | Logik: 4.9, 4.10 · Audio-Assets: 7.17, 7.19–7.22 aufgeteilt auf 3 · Doku: 3.1 | W2 gemergt |
 | W4 | 1 + 2 | Logik: 4.11 → 4.12 → 4.13 → 4.14 (Kette, app.js) · Audio-Assets: 7.23, 7.24 | W3 gemergt |
-| W5 | 1 + 1 | UI: 5.1 → … → 5.15 (Kette) · Audio-Engine: 7.1 → … → 7.13 (Kette) | Phase 4 gemergt |
+| W5 | 1 + 1 | UI: 5.1 → … → 5.16 (Kette) · Audio-Engine: 7.1 → … → 7.13 (Kette) | Phase 4 gemergt |
 | W6 | 1 + 1 | UI: 6.1 → … → 6.11 (Kette, 6.12 entfällt) · Audio-Integration: 7.25 → … → 7.29 (Kette) | Phase 5 bzw. 7.13 gemergt |
 | W7 | 1 | Phase 8: 8.1 → 8.2 → 8.3 | Phase 6 und 7 gemergt |
 | W8 | 1 | Phase 9: 9.1 → 9.2 → (Merge durch PR) → 9.3 | Phase 8 gemergt |
