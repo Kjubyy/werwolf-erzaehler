@@ -1,8 +1,13 @@
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS } from '../js/audio.js';
+import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard } from '../js/audio.js';
 import { SOUND_NAMES } from '../js/flow.js';
+import { installFakeAudio, FakeBuffer, flush } from './helpers/fake-audio.js';
+
+// Engine-Tests: Zeitgeber kontrolliert, damit Wind-Wellen und Ereignis-Zeitgeber den Lauf nicht offen halten.
+test.beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
+test.afterEach(() => mock.timers.reset());
 
 test('Umgebungs-Ereignis: Abklingzeit je Ereignis', () => {
   const last = new Map([['eule', 100]]);
@@ -55,4 +60,16 @@ test('Mono-Schichten: Pegel um 3 dB gesenkt, weil Mono auf beide Kanäle kopiert
   const levels = (p) => Object.fromEntries(AMBIENT_LAYERS[p].layers.map((l) => [l.name, l.level]));
   assert.deepEqual(levels('night'), { 'atmo-grillen': 0.99, 'atmo-baeume': 0.71 });
   assert.deepEqual(levels('day'), { 'atmo-baeume': 0.32, 'atmo-bach': 0.64 });
+});
+
+test('Schleife blendet ab 0 ein (kein Start mit voller Verstärkung)', async () => {
+  const fake = installFakeAudio({ 'atmo-nacht': { duration: 30, channels: 2 } });
+  const b = new SoundBoard('sounds/');
+  await b.unlock();
+  await b.atmo('atmo-nacht');
+  const g = b.atmoSlot.node.gain.gain;
+  assert.ok(g.at(0.05) <= 0.05, `Startpegel ${g.at(0.05)}`);
+  assert.ok(Math.abs(g.at(b.atmoSlot.fade) - 0.5) < 1e-6, 'Zielpegel nach der Überblendung');
+  assert.equal(fake.ctxs.length, 1);
+  b.stopAtmo();
 });

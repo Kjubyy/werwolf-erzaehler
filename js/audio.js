@@ -42,9 +42,9 @@ export function fadeCurve(a, b, n = 64) {
 
 // Weiche Überblendung als Kette kurzer linearer Stücke entlang der Gleiche-Leistung-Kurve.
 // (Kein setValueCurveAtTime: das bricht ab, wenn eine neue Überblendung eine laufende unterbricht.)
-function glide(param, to, t, secs) {
+// from: Startwert. Muss beim Einblenden ausdrücklich 0 sein, weil cancelScheduledValues(t) ein setValueAtTime(…, t) mitlöscht.
+function glide(param, to, t, secs, from = param.value) {
   param.cancelScheduledValues(t);
-  const from = param.value;
   param.setValueAtTime(from, t);
   const c = fadeCurve(from, to, 9);
   for (let i = 1; i < c.length; i++) param.linearRampToValueAtTime(c[i], t + (secs * i) / (c.length - 1));
@@ -90,8 +90,7 @@ class LoopSlot {
     const gain = b.ctx.createGain();
     const wave = b.ctx.createGain(); // eigene Stufe für die Wellen, damit Überblendung und Wellen sich nicht stören
     const t = b.ctx.currentTime;
-    gain.gain.setValueAtTime(0, t);
-    glide(gain.gain, this.level, t, this.fade);
+    glide(gain.gain, this.level, t, this.fade, 0); // ab 0 einblenden
     src.connect(wave).connect(gain).connect(this.bus());
     src.start(0, Math.random() * buf.duration); // zufälliger Einstieg: klingt nicht jedes Mal gleich
     this.node = { src, gain, wave };
