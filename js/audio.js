@@ -315,7 +315,7 @@ export class SoundBoard {
         if (this.buffers.get(name) === entry) {
           entry.bytes = bufferBytes(buf);
           this.bytes += entry.bytes;
-          this.evict();
+          this.evict(name);
         }
         return buf;
       })
@@ -328,13 +328,14 @@ export class SoundBoard {
     return entry.promise;
   }
 
-  // Wirft die am längsten nicht benutzten Puffer weg, bis das Budget passt. Laufende und vorgemerkte bleiben.
-  evict() {
+  // Wirft die am längsten nicht benutzten Puffer weg, bis das Budget passt. Laufende und vorgemerkte bleiben,
+  // ebenso der gerade geladene (loaded): Er wird gleich gebraucht.
+  evict(loaded) {
     if (this.bytes <= this.budget) return;
     const keep = this.pinned();
     for (const [name, e] of this.buffers) {
       if (this.bytes <= this.budget) break;
-      if (!e.bytes || keep.has(name)) continue;
+      if (!e.bytes || name === loaded || keep.has(name)) continue;
       this.buffers.delete(name);
       this.bytes -= e.bytes;
     }
@@ -343,7 +344,7 @@ export class SoundBoard {
   pinned() {
     const slots = [this.atmoSlot, ...this.layerSlots, this.bedSlot];
     const names = slots.flatMap((s) => [s.name, s.fading?.name]);
-    if (this.fx) names.push(this.fx.name);
+    names.push(this.fx?.name, this.previewNode?.name);
     return new Set([...names, ...this.keep].filter(Boolean));
   }
 

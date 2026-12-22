@@ -368,3 +368,61 @@ test('Rollen-Sound zuerst, auch wenn die Schleifen im selben Zug vor play() gese
   assert.deepEqual(fake.fetched.slice(1).sort(), ['atmo-nacht', 'bett-wolf']);
   b.stopAtmo();
 });
+
+// Jeder Puffer: 8000 Samples × 1 Kanal × 4 Bytes
+const PCM = 32000;
+async function cache(budget) {
+  const one = { duration: 1 };
+  installFakeAudio({ a: one, b: one, c: one, d: one });
+  const board = new SoundBoard();
+  await board.unlock();
+  board.budget = budget * PCM;
+  const cached = () => [...board.buffers.keys()].sort();
+  return { board, cached };
+}
+
+test('LRU: erneutes Laden macht einen Puffer wieder jung', async () => {
+  const { board, cached } = await cache(2);
+  await board.load('b');
+  await board.load('c');
+  await board.load('b');
+  await board.load('d');
+  assert.deepEqual(cached(), ['b', 'd']);
+});
+
+test('Cache: die auslaufende Schleife bleibt', async () => {
+  const { board, cached } = await cache(2);
+  await board.atmo('a');
+  await board.atmo('b');
+  assert.equal(board.atmoSlot.fading.name, 'a');
+  await board.load('c');
+  assert.deepEqual(cached(), ['a', 'b', 'c']);
+  board.stopAtmo();
+});
+
+test('Cache: der laufende Rollen-Sound bleibt', async () => {
+  const { board, cached } = await cache(2);
+  await board.play('a');
+  await board.load('b');
+  await board.load('c');
+  assert.deepEqual(cached(), ['a', 'c']);
+});
+
+test('Cache: die laufende Probe bleibt', async () => {
+  const { board, cached } = await cache(2);
+  await board.preview('atmo', 'a');
+  await board.load('b');
+  await board.load('c');
+  assert.deepEqual(cached(), ['a', 'c']);
+});
+
+test('Cache: der gerade geladene Puffer wird nicht sofort wieder verworfen', async () => {
+  const { board, cached } = await cache(1);
+  await board.atmo('a');
+  await board.load('b');
+  assert.deepEqual(cached(), ['a', 'b']);
+  await board.load('c');
+  assert.deepEqual(cached(), ['a', 'c']);
+  assert.equal(board.bytes, 2 * PCM);
+  board.stopAtmo();
+});
