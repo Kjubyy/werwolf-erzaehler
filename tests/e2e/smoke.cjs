@@ -80,7 +80,7 @@ const { chromium } = require('playwright');
   for (const k of ['fx', 'atmo', 'bed', 'ev']) await page.click(`#menu [data-preview="${k}"]`);
   if (!(await page.isVisible('#menu'))) throw new Error('Menü schließt nach Probehören');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('werwolf-setup')).levels);
-  if (saved?.bed !== 0.3) throw new Error(`Pegel Spannung nicht gespeichert: ${JSON.stringify(saved)}`);
+  if (saved?.bed !== 0.3) throw new Error(`Pegel Musik nicht gespeichert: ${JSON.stringify(saved)}`);
   await page.check('#dead-list input[value="seherin"]');
   // Spielende im eigenen Dialog: Sieger antippen beendet sofort (ein Fehltipp lässt sich mit „Zurück ins Spiel“ zurücknehmen)
   await page.click('#btn-end-open');
