@@ -17,7 +17,7 @@
 - `CACHE` in `sw.js` wird **nur** im Release-Task (Phase 8) hochgezählt, nie in einem Paket.
 - Vor jedem Commit: `npm test` grün. Vor jedem Merge einer Spur: zusätzlich `npm run e2e` grün (Server mit `npm run serve` im Hintergrund).
 - Kein Material aus anderen Werwolf-Apps oder vom Verlag des Brettspiels.
-- Keine internen Container-Pfade (`/tmp/claude-…`, `/root/.claude`) in getrackten Dateien.
+- Keine internen Container-Pfade (`/tmp/claude-…`, das Verzeichnis `.claude` unter `/root`) in getrackten Dateien.
 - Jede neue Datei unter `docs/` wird im selben Commit in `docs/README.md` eingetragen (Test aus Task 2.1).
 - Arbeit auf Branch `claude/busy-albattani-ffvh6n`. Kein Pull Request und kein Push auf andere Branches ohne ausdrücklichen Auftrag.
 - Commit-Nachrichten enden mit den Zeilen `Co-Authored-By: …` und `Claude-Session: …` aus den Session-Vorgaben.

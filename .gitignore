@@ -2,4 +2,12 @@ node_modules/
 .DS_Store
 .superpowers/
 .claude/settings.local.json
+.claude/skills/impeccable/scripts/bin/
 .impeccable/config.local.json
+.impeccable/live/
+tools/raw/
+tools/out/
+package/
+*.tgz
+__pycache__/
+test-results/
