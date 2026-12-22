@@ -9,13 +9,15 @@ die App liefert Ablauf und Atmosphäre.
 ## Funktionen
 - **Spielarten:** *Basisspiel* und *Mit Neumond* (Heiler, Flötenspieler, Alter, Sündenbock, Dorfdepp,
   Ereignis-Phase ab Tag 2). Spielart, Rollenwahl und Lautstärke werden gemerkt
-- **Geführter Ablauf** in der offiziellen Reihenfolge: **Weiter** · Zurück · Nochmal · Ohne Ton,
-  mit Fortschrittsbalken je Nacht/Tag und Anzeige, ob ein Sound gerade läuft
+- **Einrichtung in 4 Schritten:** Spielart → Rollen → Spieler (optional) → Klang & Los. *Wie letztes Mal starten* übernimmt die letzte Runde
+- **Geführter Ablauf** in der offiziellen Reihenfolge: **Weiter** und **Zurück** unten, *Nochmal abspielen* und *Ohne Ton weiter*
+  im Menü, mit Fortschrittsbalken je Nacht/Tag und Anzeige, ob ein Sound gerade läuft
+- **Spieler-Dashboard und Chronik:** Namen und Rollen der Spieler, Verlauf mit *Letzten Eintrag rückgängig*, Chronik der Runde
 - **Erzähler-Tipps** unter jedem Schritt (im Menü abschaltbar)
 - **„Was ist heute passiert?“** am Ende des Tages: ein Knopf je Sonderfall (Jäger, Sündenbock, Dorfdepp, Alter),
   nur antippen, was passiert ist
-- **Menü:** tote Rollen markieren (oben in der Rollenleiste durchgestrichen) · Sonder-Sounds · Lautstärke ·
-  Tipps an/aus · Hilfe · Spiel beenden (eigener Dialog)
+- **Menü:** Schnellaktionen · Spieler · Verlauf · tote Rollen markieren ·
+  Sonder-Sounds · Lautstärke je Ebene (Rollen, Atmosphäre, Spannung, Umgebung) · Tipps an/aus · Hilfe · Spiel beenden
 - **Sicher gegen Fehltipps:** Spielende und Abbrechen mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar,
   auch nach dem Neuladen (*Letztes Spiel ansehen*)
 - **Märchenbuch bei Nacht:** Scherenschnitt-Figuren in Kerzengold, Kapitel wie „Die erste Nacht“, Dorf-Horizont
@@ -31,7 +33,7 @@ die App liefert Ablauf und Atmosphäre.
 ## Auf dem Handy nutzen
 1. Link oben in **Safari** (iPhone) bzw. Chrome (Android) öffnen
 2. *Teilen → Zum Home-Bildschirm*
-3. Rollen anhaken → **Spiel starten** → **Weiter**
+3. Spielart wählen → Rollen anhaken → Spieler eintragen (optional) → **Spiel starten** → **Weiter**
 
 Tipp: Für mehr Lautstärke das Handy mit einer **Bluetooth-Box** koppeln.
 
@@ -39,8 +41,8 @@ Tipp: Für mehr Lautstärke das Handy mit einer **Bluetooth-Box** koppeln.
 Alle Sounds stehen unter **CC0** (gemeinfrei). Quelle und Nachweis je Datei: [`sounds/LICENSES.md`](sounds/LICENSES.md)
 
 Klang-Ebenen:
-- **Rollen-Sounds** je Schritt; der Jäger hat zwei Varianten (Gewehr oder Bogen), zufällig gewählt
-- **Atmo-Schleife** je Phase (Nacht: Grillen und Wind · Tag: Vögel)
+- **Rollen-Sounds** je Schritt, viele mit Varianten (`-2`, `-3`), zufällig gewählt
+- **Atmo-Schichten** je Phase (Nacht: Grillen, Bäume, Wind · Tag: Vögel, Bäume, Bach)
 - **Atmo-Ereignisse:** zufällig verstreute, leise Einzelklänge (Eule, ferner Wolf, Hund, Donner · Hahn, Kuh, Pferd, Krähe)
 - **Spannungs-Betten** unter einzelnen Schritten (Werwölfe: Bordun mit Herzschlag · Diskussion: Dorfgemurmel)
 - **Ducking:** Atmo wird leiser, solange ein Rollen-Sound läuft; eigener Regler „Atmosphäre“
@@ -57,8 +59,8 @@ Effekte: Ausschnitt aus [three.js](https://github.com/mrdoob/three.js) r187, Liz
 ## Entwicklung
 - Kein Build-Schritt: reines HTML/CSS/JavaScript (ES-Module)
 - Lokal starten: `npm run serve` → http://localhost:8080/
-- Tests: `npm test` · Browser-Smoke-Test (Playwright): `node tests/e2e/smoke.cjs http://localhost:8080/`
-- Design und Umsetzungsplan: [`docs/`](docs/)
+- Tests: `npm test` (Unit-Tests) · `npm run e2e` (Playwright-Durchläufe; vorher `npm run serve` in einem zweiten Terminal)
+- Dokumentation: [`docs/README.md`](docs/README.md)
 
 ## Hosting
 GitHub Pages: *Settings → Pages → Deploy from a branch → `main` / `(root)`*

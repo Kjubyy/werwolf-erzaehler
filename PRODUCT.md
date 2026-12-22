@@ -21,19 +21,19 @@ It **supports a human narrator instead of replacing them**. Apps such as wolfrun
 - A dark room, one hand on the phone, quick taps between spoken lines
 
 ## Capabilities and Constraints
-- Modes *Standard* and *Neumond*. Roles are ticked before the game starts
-- Guided flow: Weiter, Zurück, Wiederholen, ohne Sound weiter. Menu: mark roles dead, sound buttons for Jäger and Der Alte, end the game, new game
+- Modes *Basisspiel* and *Mit Neumond*. Setup in four steps: mode, roles, players (optional), sound
+- Guided flow: Weiter and Zurück at the bottom. Menu: Nochmal abspielen, Ohne Ton weiter, players, history with undo, mark roles dead, special sounds, volume per layer, help, end the game
 - Night order as in the Neumond rulebook, p. 30. The event step only in Neumond and from day 2 on
-- **Fixed:** German UI. No speech output, the narrator speaks. Only CC0 sounds (proof in `sounds/LICENSES.md`). Offline, no account. Missing sounds never block the flow (the step shows 🔇)
-- **May change:** player and name management (not built yet). The current dark look and big buttons
+- **Fixed:** German UI. No speech output, the narrator speaks. Only CC0 sounds (proof in `sounds/LICENSES.md`). Offline, no account. Missing sounds never block the flow (the step shows a muted notice)
+- **May change:** the player dashboard and chronicle (built, still evolving). The current dark look and big buttons
 - Static HTML/CSS/ES modules, no build step, hosted on GitHub Pages
 
 ## Brand Commitments
 Name: **Werwolf-Erzähler**. No other brand assets. Do not copy material (art, texts, voices, sounds, layout) from other werewolf apps or from the publisher of the board game.
 
 ## Evidence on Hand
-- 23 CC0 sounds in `sounds/`, sources in `sounds/LICENSES.md`
-- Design spec and implementation plan in `docs/`
+- CC0 sounds in `sounds/` with variants and atmo layers, one source entry per file in `sounds/LICENSES.md`
+- Design system in `DESIGN.md`, documentation index in `docs/README.md`
 - No testimonials, user numbers or press. Do not invent any.
 
 ## Product Principles
