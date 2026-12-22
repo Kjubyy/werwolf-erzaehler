@@ -11282,7 +11282,7 @@ git commit -m "Audio: Musik-Stems phasengleich mit Taktwechsel, Hintergrund-EQ, 
 - Test: `tests/flow.test.js`, `tests/sounds.test.js`
 
 **Interfaces:**
-- Produces: `VARIANTS` (Liste oder `{ base, hard }`), `soundFor(id, tier = 0)`, `BEDS = { werwolf: { base, hard } }`, `bedFor(id, tier = 0)`, `MUSIC = { nacht, 'tag-hell', 'tag-unruhig', spannung }` je `{ bar, stems, accents }`, `NIGHT_EXTRA[tier]`, `AMBIENT_EVENTS` (erweitert), `AMBIENT_LAYERS` (unverändert), `RAIN = 'atmo-regen'`, `SOUND_NAMES` (107 Namen)
+- Produces: `VARIANTS` (Liste oder `{ base, hard }`), `soundFor(id, tier = 0)`, `BEDS = { werwolf: { base, hard } }`, `bedFor(id, tier = 0)`, `MUSIC = { nacht, 'tag-hell', 'tag-unruhig', spannung }` je `{ bar, stems, accents }`, `NIGHT_EXTRA[tier]`, `AMBIENT_EVENTS` (erweitert), `AMBIENT_LAYERS` (unverändert, Mono-Pegel × 0,707 aus 7.16), `RAIN = 'atmo-regen'`, `SOUND_NAMES` (107 Namen)
 
 - [ ] **Step 1: Fehlschlagende Tests** (`tests/flow.test.js`: Import erweitern zu `import { buildRound, winnersFor, SOUND_NAMES, soundFor, bedFor } from '../js/flow.js';`, am Ende anhängen)
 
@@ -11365,9 +11365,10 @@ export const NIGHT_EXTRA = [
 ];
 
 // Dauer-Schichten je Phase: Haupt-Atmo plus Natur-Schichten (level relativ, swell = träge Wind-Wellen).
+// Die Schicht-Dateien sind mono und werden auf beide Kanäle kopiert (+3 dB): Pegel deshalb × 0,707 (Task 7.16).
 export const AMBIENT_LAYERS = {
-  night: { atmo: 'atmo-nacht', layers: [{ name: 'atmo-grillen', level: 1.4 }, { name: 'atmo-baeume', level: 1, swell: true }] },
-  day: { atmo: 'atmo-tag', layers: [{ name: 'atmo-baeume', level: 0.45, swell: true }, { name: 'atmo-bach', level: 0.9 }] },
+  night: { atmo: 'atmo-nacht', layers: [{ name: 'atmo-grillen', level: 0.99 }, { name: 'atmo-baeume', level: 0.71, swell: true }] },
+  day: { atmo: 'atmo-tag', layers: [{ name: 'atmo-baeume', level: 0.32, swell: true }, { name: 'atmo-bach', level: 0.64 }] },
 };
 export const RAIN = 'atmo-regen'; // Schicht bei Wetter „regen“
 
