@@ -27,7 +27,7 @@ die App liefert Ablauf und Atmosphäre.
 - **Jede Bildschirmgröße:** Handy hochkant, Handy quer (Steuerung rechts), Tablet, Laptop und TV
   (mit Ablauf-Übersicht der Runde als Seitenleiste)
 - **Tastatur & Klicker:** Leertaste/→/Bild↓ weiter, ←/Bild↑ zurück, R nochmal, M Menü
-- **TV-Fernbedienung:** ↓ zu den Knöpfen, ←/→ wählen, OK drücken, ↑ zurück
+- **TV-Fernbedienung:** ←/→ zurück/weiter, OK/Enter weiter
 - **Offline** nach dem ersten Öffnen, auch als App auf dem Home-Bildschirm. Der Spielstand bleibt beim Neuladen erhalten
 
 ## Auf dem Handy nutzen
