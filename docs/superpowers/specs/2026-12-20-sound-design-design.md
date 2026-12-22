@@ -1,5 +1,8 @@
 # Sound-Design: atmosphärische Game-Audio-Engine – Design
 
+> **Delta vom 2026-12-22:** Budget, Lautheit, Stinger, Musik, Szenen und Quellen sind in
+> `2026-12-22-sound-design-delta.md` neu gefasst. Bei Widerspruch gilt das Delta.
+
 **Datum:** 2026-12-20
 **Status:** Design freigegeben (Teil 1–3 im Gespräch), Spezifikation zur Durchsicht
 
