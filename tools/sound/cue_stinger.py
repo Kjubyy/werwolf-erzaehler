@@ -13,20 +13,23 @@ PRE = 0.25  # s vor dem Hit (Kartendrehung: TIMING.reveal)
 #   'rise':  Hit = stärkster Anstieg der ganzen Datei, 0,25 s Vorlauf
 #   'at':    wie 'rise', aber Hit von Hand (Option hit, s in der alten Datei): Einsatz des Rufs, wo die
 #            Automatik ihn verfehlt (mitten im Ruf oder auf einem Nebengeräusch)
-#   Optionen: knopf (Einsatz ≤ 20 ms), presence (Obertöne), lufs (Ziel), br (Bitrate)
+#   Optionen: knopf (Einsatz ≤ 20 ms), presence (True oder Werte für dsp.presence), lufs (Ziel), br (Bitrate),
+#             fin/fout (Ein-/Ausblenden in s; sonst 3 ms und höchstens 0,6 s)
+WOLF = {'fin': 0.06, 'fout': 1.2}  # weicher Einsatz und Ausklang: das Heulen läuft weiter
 CUTS = {
     'nacht': ('rise', 4.5, {}), 'nacht-2': ('loud', 4.5, {}), 'nacht-3': ('at', 3.0, {'hit': 5.65}),
-    'werwolf': ('at', 4.0, {'hit': 2.9}), 'werwolf-2': ('at', 4.0, {'hit': 1.9}),
-    'werwolf-3': ('at', 4.0, {'hit': 2.45}),
-    'dieb': ('rise', 3.0, {}), 'amor': ('rise', 3.5, {}), 'liebende': ('onset', 2.85, {'presence': True}),
+    'werwolf': ('at', 4.5, {'hit': 2.9, **WOLF}), 'werwolf-2': ('at', 4.5, {'hit': 1.9, **WOLF}),
+    'werwolf-3': ('at', 4.5, {'hit': 2.45, **WOLF}),
+    'dieb': ('rise', 3.0, {}), 'amor': ('rise', 3.5, {'fin': 0.06}),
+    'liebende': ('onset', 2.85, {'presence': {'gain': 4.0, 'drive': 12.0}}),
     'heiler': ('onset', 3.0, {}), 'heiler-2': ('onset', 3.0, {}),
     'seherin': ('onset', 3.5, {'lufs': -19.5}), 'seherin-2': ('onset', 3.5, {'lufs': -19.5}),
-    'floetenspieler': ('onset', 3.5, {}), 'floetenspieler-2': ('onset', 3.5, {}),
-    'verzauberte': ('loud', 3.0, {}), 'verzauberte-2': ('loud', 3.0, {}),
-    'opfer': ('onset', 4.5, {'presence': True}), 'opfer-2': ('onset', 4.5, {'presence': True}),
-    'ereignis': ('onset', 3.0, {'presence': True}), 'hauptmann': ('onset', 4.0, {}),
-    'suendenbock': ('onset', 2.5, {'knopf': True}), 'dorfdepp': ('onset', 2.5, {'knopf': True}),
-    'alter': ('onset', 3.0, {'knopf': True}),
+    'floetenspieler': ('onset', 4.0, {}), 'floetenspieler-2': ('onset', 3.5, {}),
+    'verzauberte': ('at', 3.0, {'hit': 1.45}), 'verzauberte-2': ('loud', 3.0, {}),
+    'opfer': ('at', 3.7, {'hit': 0.9, 'presence': True}), 'opfer-2': ('at', 4.5, {'hit': 1.2, 'presence': True}),
+    'ereignis': ('onset', 3.0, {'presence': True}), 'hauptmann': ('at', 4.5, {'hit': 2.35}),
+    'suendenbock': ('onset', 2.5, {'knopf': True}), 'dorfdepp': ('onset', 4.2, {'knopf': True}),
+    'alter': ('onset', 3.8, {'knopf': True}),
     'sieg-dorf': ('onset', 10.0, {'br': '112k'}), 'sieg-werwoelfe': ('onset', 10.0, {'br': '112k'}),
     'sieg-verliebte': ('onset', 10.0, {'br': '112k'}), 'sieg-floete': ('onset', 10.0, {'br': '112k'}),
 }
@@ -55,10 +58,10 @@ def rise(a, lo=0.0, hi=None):
 
 
 def loudest(a, span=0.4):
-    m = (a ** 2).mean(axis=1)
+    m = (a ** 2).mean(axis=1).astype(np.float64)
     w = int(span * SR)
-    c = np.convolve(m, np.ones(w) / w, 'valid')
-    return float(np.argmax(c) / SR)
+    c = np.concatenate([[0.0], np.cumsum(m)])  # Gleitmittel per Summenfolge: O(n), ohne BLAS
+    return float(np.argmax(c[w:] - c[:-w]) / SR)
 
 
 def mono_malus(a):
@@ -93,12 +96,13 @@ def cut(name):
     out = a[int(start * SR): int((start + length) * SR)]
     if len(out) < 0.75 * length * SR:  # Höhepunkt lag am Dateiende: mit Hallfahne auf Länge bringen
         out = ring(out, 0.8 * length)
-    out = fade(out, 0.003, min(0.6, len(out) / SR / 4))
+    out = fade(out, opt.get('fin', 0.003), opt.get('fout', min(0.6, len(out) / SR / 4)))
     out = trim_tail(out, keep=0.03)  # MP3 hängt selbst noch ≈ 50 ms an
     if mode == 'onset':
         out = trim_lead(out)
-    if opt.get('presence'):
-        out = presence(out)
+    extra = opt.get('presence')
+    if extra:
+        out = presence(out, **(extra if isinstance(extra, dict) else {}))
     out = mono_safe(out)
     return {'a': out, 'lufs': opt.get('lufs', -16.0), 'tp': -1.5, 'br': opt.get('br', '96k')}
 

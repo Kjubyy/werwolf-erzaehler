@@ -1,6 +1,6 @@
 {
  "alter": {
-  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (3.8 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:alter"
   ]
@@ -54,7 +54,7 @@
   ]
  },
  "dorfdepp": {
-  "note": "Überarbeitet: gekürzt (2.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (4.2 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:dorfdepp"
   ]
@@ -72,7 +72,7 @@
   ]
  },
  "floetenspieler": {
-  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:floetenspieler"
   ]
@@ -84,7 +84,7 @@
   ]
  },
  "hauptmann": {
-  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:hauptmann"
   ]
@@ -126,7 +126,7 @@
   ]
  },
  "opfer": {
-  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (3.7 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:opfer"
   ]
@@ -192,19 +192,19 @@
   ]
  },
  "werwolf": {
-  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:werwolf"
   ]
  },
  "werwolf-2": {
-  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:werwolf-2"
   ]
  },
  "werwolf-3": {
-  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:werwolf-3"
   ]
