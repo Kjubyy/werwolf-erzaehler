@@ -242,10 +242,22 @@ export function undo(g) {
 
 export const history = (g) => [...withPlayerFields(g).log].reverse();
 
-// Verlaufs-Text fürs Menü: Eine Rolle steht dort nur bei Spielern, die gerade tot sind (Karte aufgedeckt).
-// Erst beim Anzeigen, damit auch gespeicherte Einträge nichts verraten.
+// Verlaufs-Text fürs Menü: Rollen und Geheimnisse (verliebt, verzaubert, geschützt) stehen dort nur bei
+// Spielern, die gerade tot sind. Erst beim Anzeigen, damit auch gespeicherte Einträge nichts verraten.
+// Der Bürgermeister ist öffentlich gewählt und bleibt.
+const SECRETS = [
+  [/^(.*) ist verliebt$/, 'Amor hat jemanden verbunden'],
+  [/^(.*) nicht mehr verliebt$/, 'Amor: Verbindung zurückgenommen'],
+  [/^(.*) ist verzaubert$/, 'Flötenspieler hat jemanden verzaubert'],
+  [/^(.*) nicht mehr verzaubert$/, 'Flötenspieler: Verzauberung zurückgenommen'],
+  [/^Heiler schützt (.*)$/, 'Heiler hat jemanden geschützt'],
+];
 export function publicLogText(g, text) {
   const dead = new Set(withPlayerFields(g).players.filter((p) => p.dead).map((p) => p.name));
+  for (const [pattern, hidden] of SECRETS) {
+    const who = pattern.exec(text)?.[1];
+    if (who !== undefined) return dead.has(who) ? text : hidden;
+  }
   for (const { name: role } of assignableRoles(g)) {
     if (text.endsWith(` ist ${role}`)) {
       const who = text.slice(0, -` ist ${role}`.length);

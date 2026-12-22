@@ -676,12 +676,15 @@ const checks = {
       await t.page.click('#calldead-row'); // Hausregel „Tote trotzdem aufrufen“
       await t.page.click('#btn-close');
       await toStep(t.page, 'Opfer verkünden');
-      await t.page.click('#dead-chips button[data-role="seherin"]');
+      ok(!(await t.page.isVisible('#dead-chips')), 'Hausregel: Rollen-Chips auf der Bühne');
+      await t.page.click('#btn-menu');
+      await t.page.check('#dead-list input[value="seherin"]');
+      await t.page.click('#btn-close');
       await t.page.click('#btn-next');
       await toStep(t.page, 'Seherin');
       await shot(t.page, `a12-hausregel-${viewport.width}`);
       if (viewport.width > 900) {
-        const struck = await t.page.locator('#round-list li.dead').count();
+        const struck = await t.page.$$eval('#round-list li', (els) => els.filter((el) => getComputedStyle(el).textDecorationLine.includes('line-through')).length);
         ok(struck === 0, `Hausregel: ${struck} gestrichene Rolle(n) in der Ablaufliste`);
         ok(!(await t.page.isVisible('#step-sham')), 'Erzähler-Hinweis auf dem TV sichtbar');
       } else {
@@ -714,6 +717,46 @@ const checks = {
     ok(!/Seherin|Hexe(?!:)/.test(text), `nach „Rückgängig“ stehen Rollen offen: ${text}`);
     await context.close();
     return { errors, info: 'nur Tote mit Rolle' };
+  },
+  // Hausregel (Karten bleiben verdeckt): Die Bühne zeigt beim Opfer keine toten Rollen, auch nicht mit Spielerliste
+  async A12c_hausregel_buehne(browser) {
+    const errors = [];
+    for (const dashboard of [false, true]) {
+      const t = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, dashboard, names: dashboard ? NAMES : [], callDead: true } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      if (dashboard) await giveRoles(p, ['seherin', 'hexe']);
+      await p.click('#btn-menu');
+      await p.check('#dead-list input[value="jaeger"]');
+      await p.click('#btn-close');
+      await toStep(p, 'Opfer verkünden');
+      if (dashboard) await p.click('#track-panel .chip:has-text("Anna")');
+      await shot(p, `a12c-buehne-${dashboard ? 'spieler' : 'ohne'}`);
+      const stage = await p.$eval('.stage', (el) => el.innerText);
+      ok(!/Seherin|Welche Karte/.test(stage), `Bühne zeigt Rollen (${dashboard ? 'mit' : 'ohne'} Spielerliste): ${stage.replace(/\s+/g, ' ').slice(0, 160)}`);
+      ok(!(await p.isVisible('#dead-chips')), 'Rollen-Chips trotz Hausregel');
+      if (dashboard) ok((await p.getAttribute('#track-panel .chip:has-text("Anna")', 'aria-pressed')) === 'true', 'Tod nicht markiert');
+      errors.push(...t.errors);
+      await t.context.close();
+    }
+    return { errors, info: 'ohne und mit Spielerliste verdeckt' };
+  },
+  // SLOP-GATE-09, SLOP-AUDIT-08, CRIT-A-23: Symbol und Text mit Abstand; SLOP-GATE-11, CRIT-A-18: Aufklapp-Zeichen
+  async A23_icon_abstand(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'neumond' } });
+    await p.click('#btn-quick');
+    await p.click('#btn-menu');
+    await p.click('#btn-end-open');
+    const gap = await p.$eval('#winners button', (b) => { const s = getComputedStyle(b); return `${s.display}|${s.columnGap}`; });
+    ok(gap === 'flex|8px', `Sieger-Knopf ohne Abstand zwischen Symbol und Text (${gap})`);
+    await p.click('#end-dialog [data-close]:not(.icon)');
+    await p.click('#btn-close');
+    await toStep(p, 'Ereignis ziehen');
+    const mark = await p.$eval('#event-help summary', (s) => getComputedStyle(s, '::before').borderRightStyle);
+    await shot(p, 'a23-ereignis');
+    await context.close();
+    ok(mark === 'solid', 'Ereignis-Hilfe ohne Aufklapp-Zeichen');
+    return { errors, info: 'Abstand 8px, Aufklapp-Zeichen da' };
   },
 };
 

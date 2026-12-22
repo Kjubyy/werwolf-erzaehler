@@ -31,9 +31,9 @@ function chips(list, { pressed = () => false, disabled = () => false, note = () 
 }
 
 // Unterzeile eines Spieler-Chips auf der Bühne: Die Bühne sehen alle mit offenen Augen,
-// deshalb steht die Rolle nur bei Toten (deren Karte ist aufgedeckt).
+// deshalb steht die Rolle nur bei Toten (deren Karte ist aufgedeckt). Mit der Hausregel bleiben die Karten verdeckt.
 export function stageNote(g, p) {
-  if (!p.dead || !p.role || p.role === VILLAGER) return null;
+  if (g.callDead || !p.dead || !p.role || p.role === VILLAGER) return null;
   return assignableRoles(g).find((r) => r.id === p.role)?.name ?? null;
 }
 
@@ -198,7 +198,7 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         // Die Karte wird beim Tod aufgedeckt: Ohne diese Angabe riefe die App die tote Rolle weiter auf.
         // Über alle Toten, nicht nur die Liste: Eine übergangene Frage kommt so wieder.
         // Immer nur eine Frage; die nächste rückt nach der Antwort nach.
-        const [p, ...rest] = openCards(g);
+        const [p, ...rest] = g.callDead ? [] : openCards(g); // Hausregel: keine Karte aufgedeckt, keine Kartenfrage
         if (p) {
           const wait = cardLock - performance.now();
           const cards = chips(cardChoices(g), {

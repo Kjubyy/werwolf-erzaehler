@@ -312,14 +312,15 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 var(--fo
 .mixer { margin: 0; }
 .mixer summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--space-2); color: var(--muted); }
 .mixer[open] summary { color: var(--text); }
-.mixer summary { list-style: none; }
-.mixer summary::-webkit-details-marker { display: none; }
-.mixer summary::before {
+/* Aufklapp-Zeichen aller Klapp-Bereiche: gezeichneter Winkel, zeigt zu nach rechts und offen nach unten */
+.mixer summary, .event-help summary, .players-setup summary { list-style: none; }
+.mixer summary::-webkit-details-marker, .event-help summary::-webkit-details-marker, .players-setup summary::-webkit-details-marker { display: none; }
+.mixer summary::before, .event-help summary::before, .players-setup summary::before {
   content: ''; flex: none; width: 7px; height: 7px; margin: 0 var(--space-1) 0 2px;
   border-right: var(--border-w-strong) solid currentColor; border-bottom: var(--border-w-strong) solid currentColor;
   rotate: -45deg; transition: rotate var(--dur) var(--ease-out);
 }
-.mixer[open] summary::before { rotate: 45deg; }
+.mixer[open] summary::before, .event-help[open] summary::before, .players-setup[open] summary::before { rotate: 45deg; }
 .mixer .note { margin: 0 0 var(--space-1); }
 .mix-row { gap: var(--space-2); }
 .vol-label { display: flex; align-items: center; gap: var(--space-3); }
@@ -567,16 +568,16 @@ body.playing #step-card .card-front { animation: glow 1.6s ease-in-out infinite;
 }
 #step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-size: var(--text-l); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
 /* Tot sieht überall gleich aus: Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche */
-#round-list li.dead, .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
+.dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
 .players-list li.is-dead, dialog .checklist label:has(input:checked) {
   border-color: var(--danger); background: transparent; color: var(--muted); font-weight: 400;
 }
 /* bei den Chips bleibt der Rand 1 px schmal; der Innenabstand wie ungedrückt */
 .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"] { border-width: var(--border-w); padding: var(--space-1) var(--space-3); }
-#round-list li.dead, .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
+.dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
 .players-list li.is-dead .p-name, dialog .checklist label:has(input:checked) { text-decoration: line-through; }
 .chip.death[aria-pressed="true"] small { color: var(--muted); }
-#round-list li.dead svg.art, .dead-chips .chip[aria-pressed="true"] svg.art, dialog .checklist label:has(input:checked) svg.art { color: var(--muted); opacity: 0.45; }
+.dead-chips .chip[aria-pressed="true"] svg.art, dialog .checklist label:has(input:checked) svg.art { color: var(--muted); opacity: 0.45; }
 /* Hausregel: Hinweis nur für den Erzähler; auf dem großen Bildschirm (TV) sehen ihn alle, dort entfällt er */
 #step-sham { margin: 0; color: var(--muted); font-size: var(--text-s); font-style: italic; font-family: var(--book); }
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) { #step-sham { display: none; } }
@@ -724,6 +725,8 @@ dialog .checklist label { background: var(--bg); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .grid2 button, .seg button { min-width: 0; }
 .grid2 button:not(.primary):not(.danger):not(.quiet) { background: var(--bg); }
+/* Knöpfe mit Symbol (Sieger, Sonder-Sounds): Symbol und Text mit festem Abstand, auch beim Umbruch */
+.grid2 button:has(> svg.art) { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding-inline: var(--space-2); text-align: left; }
 #confirm p { font-size: var(--text-xl); margin: var(--space-1) 0 var(--space-4); line-height: 1.4; }
 .help-list { padding-left: 1.2em; line-height: 1.5; }
 .help-list li { margin-bottom: var(--space-2); }

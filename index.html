@@ -98,7 +98,7 @@
           <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-atmo"/></svg> <span class="vol-text">Atmosphäre</span>
             <input id="atmo-volume" type="range" min="0" max="1" step="0.05" value="0.7" /></label>
         </div>
-        <button class="test-tone" data-preview="fx"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg> Testton abspielen</button>
+        <button class="test-tone" data-preview="fx"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-play"/></svg> Testton abspielen</button>
         <p class="note" id="test-tone-note" role="status">Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.</p>
         <h3 id="fx-setup-title">Effekte <small>(Mond, Nebel, Morgenrot, Funken)</small></h3>
         <div id="fx-quality-setup" class="seg seg3 fx-seg" role="group" aria-labelledby="fx-setup-title">
@@ -250,7 +250,7 @@
       <button id="btn-close-x" class="icon" aria-label="Menü schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
     </div>
     <section class="menu-group" aria-labelledby="quick-title">
-      <h3 class="menu-h" id="quick-title"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg> Schnellaktionen</h3>
+      <h3 class="menu-h" id="quick-title"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-volume"/></svg> Schnellaktionen</h3>
       <div class="quick grid2">
         <button id="btn-repeat"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg> Nochmal abspielen</button>
         <button id="btn-skip"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-skip"/></svg> Ohne Ton weiter</button>
@@ -287,19 +287,19 @@
       </div>
       <details class="mixer">
         <summary>Klang-Mischung</summary>
-        <p class="note" id="mix-note" role="status">Jede Ebene einzeln einstellen. Der Pfeil spielt eine kurze Probe.</p>
+        <p class="note" id="mix-note" role="status">Jede Ebene einzeln einstellen.</p>
         <div class="vol mix-row"><label class="vol-label" for="menu-level-fx"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#seherin"/></svg> <span class="vol-text">Rollen</span></label>
           <input id="menu-level-fx" data-level="fx" type="range" min="0" max="1" step="0.05" value="1" />
-          <button class="icon preview" data-preview="fx" aria-label="Probehören: Rollen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button></div>
+          <button class="icon preview" data-preview="fx" aria-label="Probehören: Rollen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-play"/></svg></button></div>
         <div class="vol mix-row"><label class="vol-label" for="menu-level-atmo"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-atmo"/></svg> <span class="vol-text">Atmosphäre</span></label>
           <input id="menu-level-atmo" data-level="atmo" type="range" min="0" max="1" step="0.05" value="0.7" />
-          <button class="icon preview" data-preview="atmo" aria-label="Probehören: Atmosphäre"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button></div>
+          <button class="icon preview" data-preview="atmo" aria-label="Probehören: Atmosphäre"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-play"/></svg></button></div>
         <div class="vol mix-row"><label class="vol-label" for="menu-level-bed"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#werwolf"/></svg> <span class="vol-text">Spannung</span></label>
           <input id="menu-level-bed" data-level="bed" type="range" min="0" max="1" step="0.05" value="0.7" />
-          <button class="icon preview" data-preview="bed" aria-label="Probehören: Spannung"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button></div>
+          <button class="icon preview" data-preview="bed" aria-label="Probehören: Spannung"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-play"/></svg></button></div>
         <div class="vol mix-row"><label class="vol-label" for="menu-level-ev"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#dorf"/></svg> <span class="vol-text">Umgebung</span></label>
           <input id="menu-level-ev" data-level="ev" type="range" min="0" max="1" step="0.05" value="0.7" />
-          <button class="icon preview" data-preview="ev" aria-label="Probehören: Umgebung"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button></div>
+          <button class="icon preview" data-preview="ev" aria-label="Probehören: Umgebung"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-play"/></svg></button></div>
       </details>
       <label class="switch"><input id="dash-toggle-menu" class="dash-toggle" type="checkbox" /> <span>Spieler-Dashboard<br><small class="note">Namen, Tracker, Verlauf</small></span></label>
       <label class="switch"><input id="cues-toggle" type="checkbox" checked /> <span>Erzähler-Tipps unter jedem Schritt</span></label>
@@ -314,7 +314,7 @@
     </section>
     <section class="menu-group" aria-labelledby="game-title">
       <h3 class="menu-h" id="game-title"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#nacht"/></svg> Spiel</h3>
-      <button id="btn-chronicle" class="quiet help-row"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg> Chronik ansehen</button>
+      <button id="btn-chronicle" class="quiet help-row"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-book"/></svg> Chronik ansehen</button>
       <button class="quiet help-row" data-help><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-help"/></svg> So funktioniert's</button>
       <div class="grid2 menu-actions">
         <button id="btn-end-open" class="quiet">Spiel beenden …</button>

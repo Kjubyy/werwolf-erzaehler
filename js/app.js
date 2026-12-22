@@ -531,7 +531,6 @@ function renderRoundList() {
       if (i < game.index) li.className = 'past';
       if (i === game.index) { li.className = 'now'; li.setAttribute('aria-current', 'step'); }
       if (st.optional) li.classList.add('opt');
-      if (st.dead && !game.callDead) li.classList.add('dead'); // Hausregel: niemand soll sehen, wer tot ist
       ol.append(li);
     }
     nodes.push(h, ol);
@@ -846,7 +845,8 @@ function renderDeadChips(step) {
   const roles = roleState();
   // Sind Spieler erfasst, fragt allein die Spielerliste des Dashboards (samt Karte); Rollen-Chips wären dieselbe Frage zweimal
   const byPlayers = dash.enabled && withPlayerFields(game).players.length > 0;
-  box.hidden = !step || step.id !== 'opfer' || roles.length === 0 || byPlayers;
+  // Hausregel: Karten bleiben verdeckt, tote Rollen hakt der Erzähler nur im Menü ab
+  box.hidden = !step || step.id !== 'opfer' || roles.length === 0 || byPlayers || !!game.callDead;
   if (box.hidden) return;
   document.body.classList.add('track'); // Abfrage auf der Bühne: liegende Karte, Frage über dem Falz
   box.querySelector('.chips').replaceChildren(...roles.map((r) => {
@@ -918,7 +918,7 @@ function syncSilentControls() {
   const on = audio.silent;
   document.querySelectorAll('[data-preview], #menu-sounds button').forEach((b) => { b.disabled = on; });
   $('test-tone-note').textContent = on ? '„Ohne Ton spielen“ ist an, deshalb kein Testton.' : 'Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.';
-  $('mix-note').textContent = `Jede Ebene einzeln einstellen. Der Pfeil spielt eine kurze Probe.${on ? ' Ohne Ton ist keine Probe möglich.' : ''}`;
+  $('mix-note').textContent = `Jede Ebene einzeln einstellen.${on ? ' Ohne Ton ist keine Probe möglich.' : ''}`;
 }
 
 // „Nochmal“ (unten und im Menü): ohne Ton wirkungslos, auf dem Sonderfall-Schritt spielen die Fall-Knöpfe
