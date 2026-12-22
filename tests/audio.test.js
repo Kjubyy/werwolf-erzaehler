@@ -496,3 +496,17 @@ test('preload: ein während des Wartens überholter Auftrag lädt nichts mehr', 
   await Promise.all([playing, old, job]);
   assert.deepEqual(fake.fetched, ['seherin', 'd']);
 });
+
+test('Nochmal spielt dieselbe Fassung, Weiter wählt eine andere', async () => {
+  const one = { duration: 1 };
+  const fake = installFakeAudio({ a: one, b: one, c: one });
+  const board = new SoundBoard();
+  await board.unlock();
+  const pool = ['a', 'b', 'c'];
+  await board.play(pool);
+  const first = board.fx.name;
+  for (let i = 0; i < 5; i++) { await board.play(pool, { again: true }); assert.equal(board.fx.name, first); }
+  await board.play(pool);
+  assert.notEqual(board.fx.name, first);
+  assert.ok(fake.fetched.length >= 2);
+});

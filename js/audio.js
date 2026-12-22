@@ -363,12 +363,14 @@ export class SoundBoard {
     g.linearRampToValueAtTime(on ? DUCK : 1, t + (on ? 0.8 : 3)); // sanft weg, träge zurück
   }
 
-  async play(sound, opts = {}) {
+  async play(sound, { again = false } = {}) {
     if (!this.ctx || !sound) return false;
     this.previewGen++;
     this.stopFx();
     const gen = this.fxGen;
-    const name = this.pick(sound);
+    const key = Array.isArray(sound) ? sound.join('|') : null;
+    // „Nochmal“: dieselbe Fassung wie zuletzt; sonst eine neue, nie zweimal hintereinander dieselbe
+    const name = again && key && this.lastVariant.has(key) ? this.lastVariant.get(key) : this.pick(sound);
     let ready;
     this.fxLoading = new Promise((r) => { ready = r; }); // Schleifen und Vorladen warten, bis der Rollen-Sound dekodiert ist
     this.fxReady = ready;

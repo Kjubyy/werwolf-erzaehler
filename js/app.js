@@ -457,9 +457,9 @@ function mutedText() {
 }
 
 let soundGen = 0;
-async function playSound(name) {
+async function playSound(name, opts = {}) {
   const my = ++soundGen;
-  const ok = await audio.play(name);
+  const ok = await audio.play(name, opts);
   if (my !== soundGen) return false; // überholt
   const silent = !ok || audio.volume === 0;
   $('step-muted').hidden = !silent;
@@ -1006,7 +1006,7 @@ const doRepeat = () => {
   audio.resume();
   if (game.ended) return playSound(winnerOf(game).sound);
   const step = currentStep(game);
-  if (step.sound) playSound(step.sound);
+  if (step.sound) playSound(step.sound, { again: true }); // dieselbe Fassung, wie die Hilfe verspricht
 };
 $('btn-next').addEventListener('click', doNext);
 $('btn-prev').addEventListener('click', doPrev);
