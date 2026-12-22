@@ -614,6 +614,46 @@ const checks = {
     await context.close();
     return { errors, info: `Neu einrichten ${again.height} px hoch` };
   },
+  // Niedrige Bildschirme: Das Namensband der Sieger-Karte ist ganz zu sehen oder gar nicht, nie halb
+  async A13b_siegerkarte(browser) {
+    const errors = [];
+    const bad = [];
+    const infos = [];
+    for (const [w, h] of [[320, 568], [360, 640], [667, 375], [390, 844]]) {
+      const { context, page: p, errors: e } = await open(browser, { viewport: { width: w, height: h }, setup: { mode: 'neumond', chosen: { neumond: ['werwolf', 'amor', 'floetenspieler'] } } });
+      await p.click('#btn-quick');
+      await p.click('#btn-menu');
+      await p.click('#btn-end-open');
+      const count = await p.locator('#winners button').count();
+      await p.click('#end-dialog [data-close].icon');
+      await p.click('#btn-close');
+      for (let i = 0; i < count; i++) {
+        await p.click('#btn-menu');
+        await p.click('#btn-end-open');
+        await p.locator('#winners button').nth(i).click();
+        await shot(p, `a13b-${w}-${i}`);
+        const r = await p.evaluate(() => {
+          const label = document.getElementById('step-label');
+          const l = label.getBoundingClientRect();
+          const c = document.querySelector('#step-card .card-front').getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const t = range.getBoundingClientRect();
+          return {
+            name: label.textContent.replace(/\u00ad/g, ''), hidden: l.width <= 1,
+            inside: t.top >= c.top + 4 && t.bottom <= c.bottom - 4 && t.left >= c.left + 4 && t.right <= c.right - 4 && label.scrollWidth <= label.clientWidth + 1,
+          };
+        });
+        if (!r.hidden && !r.inside) bad.push(`${w}×${h} „${r.name}“ angeschnitten`);
+        if (i === 0) infos.push(`${w}×${h} ${r.hidden ? 'ohne Band' : 'mit Band'}`);
+        await p.click('#btn-unend');
+      }
+      errors.push(...e);
+      await context.close();
+    }
+    ok(!bad.length, bad.join('; '));
+    return { errors, info: infos.join(', ') };
+  },
 };
 
 (async () => {

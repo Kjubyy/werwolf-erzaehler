@@ -887,3 +887,10 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 @media (max-width: 699px) and (orientation: portrait) {
   body.ended #step-card { --card-h: min(30vh, 260px, 60cqh); }
 }
+
+/* Niedrige Bildschirme: Figur und Namensband der Sieger-Karte teilen sich die Höhe, der Name ist nie angeschnitten */
+@media (max-height: 700px) {
+  body.ended .card-front { padding-block: 8% 7%; justify-content: space-evenly; }
+  body.ended #step-icon { width: calc(var(--card-h) * 0.34); height: calc(var(--card-h) * 0.34); min-height: 0; }
+  body.ended #step-label { padding-block: 0.2em; font-size: clamp(var(--text-m), calc(var(--card-h) * 0.085), var(--text-2xl)); }
+}
