@@ -426,3 +426,73 @@ test('Cache: der gerade geladene Puffer wird nicht sofort wieder verworfen', asy
   assert.equal(board.bytes, 2 * PCM);
   board.stopAtmo();
 });
+
+// Wartet mehrere Runden, ohne auf ein Versprechen zu warten, das im Fehlerfall nie erfüllt wird
+const settle = async () => { for (let i = 0; i < 5; i++) await flush(); };
+const slow = () => installFakeAudio({ lang: { duration: 4 }, seherin: { duration: 3 }, c: { duration: 1 }, d: { duration: 1 }, 'atmo-nacht': { duration: 30 } });
+
+test('Ein hängender, abgelöster Rollen-Sound hält die Schleifen nicht fest', async () => {
+  const fake = slow();
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('lang');
+  const first = b.play('lang');
+  b.atmo('atmo-nacht');
+  await settle();
+  assert.equal(await b.play('seherin'), true);
+  await settle();
+  assert.equal(b.atmoSlot.node?.name, 'atmo-nacht');
+  release();
+  assert.equal(await first, false);
+  b.stopAtmo();
+});
+
+test('Abgebrochener Rollen-Sound (stopFx) gibt die Schleifen frei', async () => {
+  const fake = slow();
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('lang');
+  const first = b.play('lang');
+  b.atmo('atmo-nacht');
+  await settle();
+  b.stopFx();
+  await settle();
+  assert.equal(b.atmoSlot.node?.name, 'atmo-nacht');
+  release();
+  await first;
+  b.stopAtmo();
+});
+
+test('preload wartet auf den Rollen-Sound, auch auf den, der ihn ablöst', async () => {
+  const fake = slow();
+  const b = new SoundBoard();
+  await b.unlock();
+  const releaseFirst = fake.hold('lang');
+  const releaseSecond = fake.hold('seherin');
+  const first = b.play('lang');
+  const job = b.preload(['c']);
+  await settle();
+  assert.deepEqual(fake.fetched, ['lang']);
+  const second = b.play('seherin');
+  await settle();
+  assert.deepEqual(fake.fetched, ['lang', 'seherin']);
+  releaseSecond();
+  await job;
+  assert.deepEqual(fake.fetched, ['lang', 'seherin', 'c']);
+  releaseFirst();
+  await Promise.all([first, second]);
+});
+
+test('preload: ein während des Wartens überholter Auftrag lädt nichts mehr', async () => {
+  const fake = slow();
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('seherin');
+  const playing = b.play('seherin');
+  const old = b.preload(['c']);
+  await settle();
+  const job = b.preload(['d']);
+  release();
+  await Promise.all([playing, old, job]);
+  assert.deepEqual(fake.fetched, ['seherin', 'd']);
+});

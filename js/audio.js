@@ -102,14 +102,8 @@ class LoopSlot {
     if (!name) return;
     if (back) { this.revive(back); return; }
     this.loading = name;
-    // Der Rollen-Sound wird zuerst dekodiert. render() setzt die Schleifen vor dem play() desselben Schritts:
-    // erst nach dem ersten Warten zeigt fxLoading dessen Stand, deshalb warten, bis er sich nicht mehr ändert.
-    let waited;
-    do {
-      waited = b.fxLoading;
-      await waited;
-      if (req !== this.req) return;
-    } while (waited !== b.fxLoading);
+    await b.fxSettled(); // der Rollen-Sound wird zuerst dekodiert
+    if (req !== this.req) return;
     const buf = await b.load(name);
     if (req !== this.req) return;
     this.loading = null;
@@ -208,6 +202,7 @@ export class SoundBoard {
     this.bytes = 0; // belegte Bytes aller dekodierten Puffer
     this.keep = new Set(); // vorgemerkte Namen (Vorladen), werden nicht verworfen
     this.fxLoading = Promise.resolve(); // erfüllt, sobald der laufende Rollen-Sound geladen ist
+    this.fxReady = null; // erfüllt fxLoading vorzeitig, wenn der Rollen-Sound abgebrochen oder abgelöst wird
     this.preloadJob = 0;
     this.fx = null;
     this.fxGen = 0;
@@ -376,6 +371,7 @@ export class SoundBoard {
     const name = this.pick(sound);
     let ready;
     this.fxLoading = new Promise((r) => { ready = r; }); // Schleifen und Vorladen warten, bis der Rollen-Sound dekodiert ist
+    this.fxReady = ready;
     try {
       await this.resume();
       if (this.ctx.state !== 'running') { this.lastFail = 'blocked'; return false; } // Browser sperrt den Ton weiterhin
@@ -408,6 +404,16 @@ export class SoundBoard {
     }
   }
 
+  // Wartet, bis kein Rollen-Sound mehr lädt. Auch ein erst danach, im selben Zug gestartetes play() zählt
+  // (render() setzt die Schleifen davor): deshalb warten, bis sich fxLoading nicht mehr ändert.
+  async fxSettled() {
+    let waited;
+    do {
+      waited = this.fxLoading;
+      await waited;
+    } while (waited !== this.fxLoading);
+  }
+
   // Lädt und dekodiert Sounds im Voraus: nacheinander (nie mehrere Dekodierungen gleichzeitig)
   // und erst, wenn der laufende Rollen-Sound geladen ist. names: Namen oder Varianten-Listen.
   preload(names = []) {
@@ -417,7 +423,8 @@ export class SoundBoard {
     const run = async () => {
       for (const n of list) {
         if (job !== this.preloadJob || !this.ctx) return;
-        await this.fxLoading;
+        await this.fxSettled();
+        if (job !== this.preloadJob) return; // während des Wartens überholt
         await this.load(n);
       }
     };
@@ -428,6 +435,7 @@ export class SoundBoard {
   // Weich ausblenden statt hart abschneiden, damit kein Knacken entsteht.
   stopFx() {
     this.fxGen++;
+    this.fxReady?.(); // Wartende aufwecken: Ein überholter, noch ladender Rollen-Sound darf sie nicht festhalten
     const had = !!this.fx;
     if (this.fx) this.fadeNode(this.fx, FX_FADE);
     this.fx = null;
