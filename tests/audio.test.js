@@ -510,3 +510,17 @@ test('Nochmal spielt dieselbe Fassung, Weiter wählt eine andere', async () => {
   assert.notEqual(board.fx.name, first);
   assert.ok(fake.fetched.length >= 2);
 });
+
+test('Probehören ändert nicht, welche Fassung „Nochmal“ spielt', async () => {
+  const one = { duration: 1 };
+  installFakeAudio({ a: one, b: one });
+  const board = new SoundBoard();
+  await board.unlock();
+  const pool = ['a', 'b'];
+  await board.play(pool);
+  const first = board.fx.name;
+  board.stopFx();
+  await board.preview('fx', pool);
+  await board.play(pool, { again: true });
+  assert.equal(board.fx.name, first);
+});

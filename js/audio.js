@@ -344,13 +344,14 @@ export class SoundBoard {
   }
 
   // Aus mehreren Varianten zufällig eine wählen, aber nicht zweimal hintereinander dieselbe.
-  pick(name) {
+  // remember: false beim Probehören, damit „Nochmal“ weiter die Fassung des Schritts kennt.
+  pick(name, { remember = true } = {}) {
     if (!Array.isArray(name)) return name;
     if (name.length < 2) return name[0];
     const key = name.join('|');
     const options = name.filter((n) => n !== this.lastVariant.get(key));
     const chosen = options[Math.floor(Math.random() * options.length)];
-    this.lastVariant.set(key, chosen);
+    if (remember) this.lastVariant.set(key, chosen);
     return chosen;
   }
 
@@ -464,7 +465,7 @@ export class SoundBoard {
     const gen = ++this.previewGen;
     await this.resume();
     this.stopPreview(false);
-    const pickName = this.pick(name);
+    const pickName = this.pick(name, { remember: false });
     const buf = await this.load(pickName);
     if (gen !== this.previewGen || this.fx || !buf || this.ctx.state !== 'running') return false; // überholt
     const src = this.ctx.createBufferSource();
