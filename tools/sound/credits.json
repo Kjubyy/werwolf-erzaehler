@@ -1,4 +1,16 @@
 {
+ "alter": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:alter"
+  ]
+ },
+ "amor": {
+  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:amor"
+  ]
+ },
  "atmo-bach": {
   "note": "Als Mono gespeichert (war Dual-Mono)",
   "refs": [
@@ -33,6 +45,168 @@
   "note": "Schleife mit gleicher Leistung neu überblendet, linear gepegelt",
   "refs": [
    "alt:bett-wolf"
+  ]
+ },
+ "dieb": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:dieb"
+  ]
+ },
+ "dorfdepp": {
+  "note": "Überarbeitet: gekürzt (2.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:dorfdepp"
+  ]
+ },
+ "ereignis": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:ereignis"
+  ]
+ },
+ "ev-fledermaus": {
+  "note": "True Peak gesenkt",
+  "refs": [
+   "alt:ev-fledermaus"
+  ]
+ },
+ "floetenspieler": {
+  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:floetenspieler"
+  ]
+ },
+ "floetenspieler-2": {
+  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:floetenspieler-2"
+  ]
+ },
+ "hauptmann": {
+  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:hauptmann"
+  ]
+ },
+ "heiler": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:heiler"
+  ]
+ },
+ "heiler-2": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:heiler-2"
+  ]
+ },
+ "liebende": {
+  "note": "Überarbeitet: gekürzt (2.85 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:liebende"
+  ]
+ },
+ "nacht": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:nacht"
+  ]
+ },
+ "nacht-2": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:nacht-2"
+  ]
+ },
+ "nacht-3": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:nacht-3"
+  ]
+ },
+ "opfer": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:opfer"
+  ]
+ },
+ "opfer-2": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:opfer-2"
+  ]
+ },
+ "seherin": {
+  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:seherin"
+  ]
+ },
+ "seherin-2": {
+  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:seherin-2"
+  ]
+ },
+ "sieg-dorf": {
+  "note": "Überarbeitet: gekürzt (10 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:sieg-dorf"
+  ]
+ },
+ "sieg-floete": {
+  "note": "Überarbeitet: gekürzt (10 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:sieg-floete"
+  ]
+ },
+ "sieg-verliebte": {
+  "note": "Überarbeitet: gekürzt (10 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:sieg-verliebte"
+  ]
+ },
+ "sieg-werwoelfe": {
+  "note": "Überarbeitet: gekürzt (10 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:sieg-werwoelfe"
+  ]
+ },
+ "suendenbock": {
+  "note": "Überarbeitet: gekürzt (2.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:suendenbock"
+  ]
+ },
+ "verzauberte": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:verzauberte"
+  ]
+ },
+ "verzauberte-2": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:verzauberte-2"
+  ]
+ },
+ "werwolf": {
+  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:werwolf"
+  ]
+ },
+ "werwolf-2": {
+  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:werwolf-2"
+  ]
+ },
+ "werwolf-3": {
+  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:werwolf-3"
   ]
  }
 }
