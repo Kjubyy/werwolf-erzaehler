@@ -801,8 +801,8 @@ function renderChronicle(box) {
 function renderDeadChips(step) {
   const box = $('dead-chips');
   const roles = roleState();
-  // Haben Spieler Rollen, fragt die Spielerliste des Dashboards; Rollen-Chips wären dieselbe Frage zweimal
-  const byPlayers = dash.enabled && withPlayerFields(game).players.some((p) => p.role);
+  // Sind Spieler erfasst, fragt allein die Spielerliste des Dashboards (samt Karte); Rollen-Chips wären dieselbe Frage zweimal
+  const byPlayers = dash.enabled && withPlayerFields(game).players.length > 0;
   box.hidden = !step || step.id !== 'opfer' || roles.length === 0 || byPlayers;
   if (box.hidden) return;
   document.body.classList.add('track'); // Abfrage auf der Bühne: liegende Karte, Frage über dem Falz

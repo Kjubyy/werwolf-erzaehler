@@ -24,6 +24,7 @@ test('Spieler: Rolle stirbt erst, wenn alle ihre Spieler tot sind', () => {
   g = setRole(g, 'p1', 'werwolf');
   g = setRole(g, 'p2', 'werwolf');
   g = setRole(g, 'p3', 'seherin');
+  g = setRole(g, 'p4', 'dorf'); // alle Karten bekannt: erst dann steht fest, wie viele Werwölfe es sind
   g = setPlayerDead(g, 'p1', true);
   assert.ok(!g.dead.includes('werwolf'));
   g = setPlayerDead(g, 'p2', true);
@@ -182,4 +183,26 @@ test('Rückgängig einer Wiederbelebung: kein neuer Fall-Knopf, Schritt bleibt',
   assert.deepEqual(back.deadAt, { jaeger: 1 });
   assert.equal(currentStep(back).id, 'abstimmung');
   assert.deepEqual(currentStep(back).cases, []);
+});
+
+test('Spieler: Werwölfe sind erst tot, wenn kein lebender Spieler ohne Karte mehr einer sein kann', () => {
+  let g = setPlayerDead(base(), 'p1', true);
+  g = setRole(g, 'p1', 'werwolf'); // Karte beim Tod aufgedeckt, die Zahl der Werwölfe kennt die App nicht
+  assert.ok(!g.dead.includes('werwolf'));
+  g = setRole(setRole(g, 'p2', 'dorf'), 'p3', 'dorf');
+  assert.ok(!g.dead.includes('werwolf')); // Dora könnte noch einer sein
+  const offen = g;
+  g = setRole(g, 'p4', 'dorf');
+  assert.ok(g.dead.includes('werwolf'));
+  assert.ok(!undo(g).dead.includes('werwolf'));
+  assert.ok(!setRole(offen, 'p4', 'werwolf').dead.includes('werwolf'));
+});
+
+test('Spieler: Karte beim Tod zuweisen hakt die Rolle ab, Rückgängig bleibt stimmig', () => {
+  const dead = setPlayerDead(base(), 'p1', true);
+  const g = setRole(dead, 'p1', 'seherin');
+  assert.ok(g.dead.includes('seherin'));
+  assert.ok(!undo(g).dead.includes('seherin'));
+  assert.equal(undo(g).players[0].dead, true);
+  assert.equal(undo(undo(g)).players[0].dead, false);
 });

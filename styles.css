@@ -456,7 +456,7 @@ body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .chip[aria-pressed="true"] small { color: var(--on-accent); }
 .chip:disabled { opacity: 0.45; }
-.dead-chips { width: 100%; display: grid; gap: var(--space-1); }
+.dead-chips, .card-q { width: 100%; display: grid; gap: var(--space-1); }
 .dead-chips .chip { flex-direction: row; gap: var(--space-1); }
 .dead-chips .chip svg.art { width: 22px; height: 22px; }
 .dead-chips .chip[aria-pressed="true"] { background: transparent; color: var(--muted); border-color: var(--danger); text-decoration: line-through; font-weight: 400; }

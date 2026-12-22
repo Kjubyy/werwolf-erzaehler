@@ -4,7 +4,8 @@
 // game.players: [{ id, name, role, dead }]          role: Rollen-ID, 'dorf' (Dorfbewohner) oder null
 // game.track:   { heal, poison, protect, mayor, lovers, charmed }
 //               heal/poison: Runde des Einsatzes oder null; protect: { [runde]: spielerId }
-// game.log:     [{ n, round, phase, text, before }] – before erlaubt das Rückgängigmachen
+// game.log:     [{ n, round, phase, step, text, before }] – before erlaubt das Rückgängigmachen;
+//               step: Schritt-ID beim Eintrag (fehlt in älteren Spielständen)
 import { currentStep, setDead } from './game.js';
 import { rolesForMode } from './roles.js';
 
@@ -80,16 +81,19 @@ function act(g, text, change) {
   if (changed === base) return g;
   const n = (base.log.at(-1)?.n ?? 0) + 1;
   // after.dead: damit „Rückgängig“ nur die Rollen zurücksetzt, die DIESER Eintrag geändert hat
-  return { ...changed, log: [...base.log, { n, round: g.round, phase: label(g), text, before, after: { dead: changed.dead } }] };
+  const entry = { n, round: g.round, phase: label(g), step: currentStep(g)?.id, text, before, after: { dead: changed.dead } };
+  return { ...changed, log: [...base.log, entry] };
 }
 
 // Rollen-Tod aus den Spielern ableiten: Eine Rolle ist tot, wenn alle Spieler mit ihr tot sind.
 // Nur Rollen, deren Spieler sich gerade geändert haben (alte und neue Rolle des Spielers): von Hand im Menü
 // gesetzte Tode anderer Rollen bleiben unangetastet (z. B. alle Fähigkeiten weg, weil der Alte starb).
+// Werwölfe sind eine Gruppe unbekannter Größe: Tot sind sie erst, wenn auch kein lebender Spieler ohne Karte
+// mehr einer sein kann. Jede Zuordnung kann das entscheiden, deshalb werden sie immer mitgeprüft.
 function syncRoles(g, changedId, oldRole) {
   let out = g;
   const changed = g.players.find((p) => p.id === changedId);
-  const affected = new Set([oldRole, changed?.role]);
+  const affected = new Set([oldRole, changed?.role, 'werwolf']);
   for (const id of g.roles) {
     if (!affected.has(id)) continue;
     const holders = g.players.filter((p) => p.role === id);
@@ -98,7 +102,8 @@ function syncRoles(g, changedId, oldRole) {
       if (id === oldRole && changed?.dead && out.dead.includes(id)) out = setDead(out, id, false);
       continue;
     }
-    const allDead = holders.every((p) => p.dead);
+    const unknown = id === 'werwolf' && g.players.some((p) => !p.dead && !p.role);
+    const allDead = !unknown && holders.every((p) => p.dead);
     if (allDead !== out.dead.includes(id)) out = setDead(out, id, allDead);
   }
   return out;

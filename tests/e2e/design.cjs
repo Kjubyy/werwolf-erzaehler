@@ -105,6 +105,7 @@ const checks = {
   // CRIT-A-02/03/04, SLOP-AUDIT-01, SLOP-GATE-05, PLAYTEST-03: eine Frage, erste Chip-Reihe über „Weiter“, keine alten Toten
   async A02_opfer_eine_frage(browser) {
     const infos = [];
+    const errors = [];
     for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
       // ohne Dashboard: Rollen-Chips
       const a = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD } } });
@@ -114,6 +115,7 @@ const checks = {
       const chipA = await box(a.page, '#dead-chips .chip');
       const ctrlA = await box(a.page, '#controls');
       ok(chipA && chipA.y + chipA.height <= ctrlA.y, `${viewport.width}px ohne Dashboard: Chips unter dem Falz (${Math.round(chipA?.y)} > ${Math.round(ctrlA.y)})`);
+      errors.push(...a.errors);
       await a.context.close();
       // mit Dashboard und Rollen: nur Spieler-Chips, eine Frage
       const b = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
@@ -133,10 +135,47 @@ const checks = {
       await toStep(b.page, 'Opfer verkünden');
       const names = await b.page.locator('#track-panel .chip').allTextContents();
       ok(!names.some((n) => n.startsWith('Ben')), `alter Toter in Runde 2 auswählbar: ${names.join(', ')}`);
+      errors.push(...b.errors);
       await b.context.close();
       infos.push(`${viewport.width}px ok`);
     }
-    return { errors: [], info: infos.join(', ') };
+    return { errors, info: infos.join(', ') };
+  },
+  // Namen ohne Rollen (Normalfall): eine Liste; beim Tod fragt die App nach der aufgedeckten Karte
+  async A02b_namen_ohne_rollen(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+    await p.click('#btn-quick');
+    await toStep(p, 'Opfer verkünden');
+    ok(!(await p.isVisible('#dead-chips')), 'Rollen-Chips neben der Spielerliste');
+    const qs = await p.locator('#play .stage-text :is(.event-q, .track-q):visible').allTextContents();
+    ok(qs.length === 1, `${qs.length} Fragen: ${qs.join(' | ')}`);
+    const chip = (n) => p.click(`#track-panel > .chips .chip:has-text("${n}")`);
+    const asked = () => p.locator('.card-q .track-q').allTextContents();
+    await chip('Ben');
+    ok((await asked()).join() === 'Welche Karte hatte Ben?', `Kartenfrage: ${(await asked()).join()}`);
+    await chip('Ben');
+    ok((await asked()).length === 0, 'Frage bleibt nach dem Wiederbeleben');
+    await chip('Anna');
+    const card = await p.locator('.card-q .chip').allTextContents();
+    ok(['Dorfbewohner', 'Werwölfe', 'Seherin'].every((r) => card.includes(r)) && !card.includes('Bürgermeister'), `Karten: ${card.join(', ')}`);
+    await shot(p, 'a02b-vor');
+    const ctrl = await box(p, '#controls');
+    const first = await box(p, '.card-q .chip');
+    ok(first.y + first.height <= ctrl.y, 'Kartenfrage unter dem Falz');
+    await p.click('.card-q .chip:has-text("Seherin")');
+    await shot(p, 'a02b-nach');
+    ok((await asked()).length === 0, 'Frage bleibt nach der Wahl');
+    const dead = await p.evaluate(() => JSON.parse(localStorage.getItem('werwolf-game')).dead);
+    ok(dead.join() === 'seherin', `tote Rollen: ${dead.join()}`);
+    await toStep(p, 'Diskussion & Abstimmung');
+    const vote = await p.locator('#track-panel > .chips .chip').allTextContents();
+    ok(!vote.some((n) => n.startsWith('Anna')), `Nacht-Tote unter „verurteilt“: ${vote.join(', ')}`);
+    const seen = [];
+    await p.click('#btn-next');
+    for (let i = 0; i < 40 && (await label(p)) !== 'Opfer verkünden'; i++) { seen.push(await label(p)); await advance(p); }
+    ok(seen.includes('Werwölfe') && !seen.includes('Seherin'), `Nacht 2: ${seen.join(', ')}`);
+    await context.close();
+    return { errors, info: 'eine Liste, Kartenfrage, Seherin nicht mehr aufgerufen' };
   },
 };
 

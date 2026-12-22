@@ -105,6 +105,7 @@ export function parseGame(text) {
         n: Number.isInteger(e.n) ? e.n : 0,
         round: round(e.round) ?? 1,
         phase: typeof e.phase === 'string' ? e.phase : '',
+        ...(typeof e.step === 'string' ? { step: e.step } : {}),
         text: e.text,
         before: { players, track: cleanTrack(e.before.track, pid), dead, deadAt: cleanDeadAt(e.before.deadAt, dead) },
         ...(isObj(e.after) && Array.isArray(e.after.dead) ? { after: { dead: strings(e.after.dead) } } : {}),
