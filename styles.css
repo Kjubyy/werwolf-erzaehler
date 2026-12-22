@@ -352,10 +352,11 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 var(--fo
 #play { gap: var(--space-2); padding-bottom: max(var(--gutter), env(safe-area-inset-bottom)); overflow: clip; } /* Umblättern ragt nicht über den Rand */
 .playbar { display: flex; flex-direction: column; gap: var(--space-1); }
 .playbar-top { display: flex; align-items: baseline; gap: var(--space-2); }
-#phase { margin: 0; font-size: var(--text-2xl); color: var(--accent); white-space: nowrap; }
+/* das Kapitel darf als Letztes kürzen, damit die Kopfzeile den Menü-Knopf nie aus dem Bild schiebt */
+#phase { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-2xl); color: var(--accent); white-space: nowrap; }
 #count { font-size: var(--text-s); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Kopfzeile bricht nie um (sonst springt die Karte): die Spielart kürzt sich notfalls */
-#mode-badge { font-size: var(--text-s); color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mode-badge { flex-shrink: 100; font-size: var(--text-s); color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mode-badge::before { content: '· '; }
 /* Handy: mit aktivem Ereignis ist kein Platz für die Spielart; die Ereignis-Anzeige zeigt Neumond ohnehin an */
 @media (max-width: 699px) { .playbar-top:has(#events-badge:not([hidden])) #mode-badge { display: none; } }
@@ -425,7 +426,14 @@ body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f
 
 /* --- Ereigniskarte (Neumond) --------------------------------------------- */
 #event-every-box .note { margin-top: 6px; }
-#events-badge { min-height: var(--tap); padding: 0 var(--space-2); font-size: var(--text-s); color: var(--accent); white-space: nowrap; }
+#events-badge { flex-shrink: 0; align-self: center; min-height: var(--tap); padding: 0 var(--space-2); font-size: var(--text-s); color: var(--accent); white-space: nowrap; }
+#events-badge svg.art { display: none; width: 18px; height: 18px; }
+@media (max-width: 479px) {
+  #events-badge:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: var(--tap); }
+  #events-badge svg.art { display: block; }
+  #events-badge .long { display: none; }
+  .playbar-top:has(#events-badge:not([hidden])) #phase { font-size: clamp(1.1rem, 6vw, var(--text-2xl)); }
+}
 #event-panel { width: 100%; max-width: 520px; flex: none; display: grid; gap: var(--space-2); text-align: left; }
 #event-form, #event-done { display: grid; gap: var(--space-2); }
 .track-q small, .event-q small, .event-title small { color: var(--muted); font-weight: 400; }

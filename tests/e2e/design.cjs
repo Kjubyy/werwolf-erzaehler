@@ -346,22 +346,60 @@ const checks = {
     ok(v < 186, `Mond hellster Punkt ${v.toFixed(0)} ≥ Nachttext 186`);
     return { errors, info: `Mond max ${v.toFixed(0)}` };
   },
-  // CRIT-A-08, SLOP-GATE-04, IMP-AUDIT-15: Kopfzeile bleibt einzeilig, auch mit aktivem Ereignis
+  // CRIT-A-08, SLOP-GATE-04, IMP-AUDIT-15: Kopfzeile bleibt einzeilig und ☰ im Seitenrand, auch mit aktivem Ereignis
   async A08_kopfzeile(browser) {
-    const { context, page: p, errors } = await open(browser, { setup: { mode: 'neumond' } });
-    await p.click('#btn-quick');
-    const before = (await box(p, '.playbar-top')).height;
-    await toStep(p, 'Ereignis ziehen');
-    await p.click('#event-kind button[data-kind="dauerhaft"]');
-    await p.click('#btn-event-done');
-    await p.click('#btn-next');
-    await shot(p, 'a08-kopf');
-    const after = (await box(p, '.playbar-top')).height;
-    const cut = await p.$eval('#mode-badge', (b) => getComputedStyle(b).display !== 'none' && b.scrollWidth > b.clientWidth + 1);
-    await context.close();
-    ok(after <= before + 1, `Kopfzeile wächst von ${before} auf ${after} px`);
-    ok(!cut, 'Spielart abgeschnitten („·…“)');
-    return { errors, info: `Kopf ${before} → ${after} px` };
+    const infos = [];
+    const errors = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
+      const { context, page: p, errors: e } = await open(browser, { viewport, setup: { mode: 'neumond' } });
+      const w = viewport.width;
+      await p.click('#btn-quick');
+      const before = (await box(p, '.playbar-top')).height;
+      const head = () => p.evaluate(() => {
+        const top = document.querySelector('.playbar-top');
+        const cut = (s) => { const el = document.querySelector(s); return getComputedStyle(el).display !== 'none' && !el.hidden && el.scrollWidth > el.clientWidth + 1; };
+        return {
+          height: top.getBoundingClientRect().height, over: top.scrollWidth - top.clientWidth,
+          right: document.querySelector('#btn-menu').getBoundingClientRect().right,
+          gutter: parseFloat(getComputedStyle(document.querySelector('#play')).paddingRight),
+          phase: cut('#phase'), mode: cut('#mode-badge'),
+          label: document.querySelector('#events-badge').getAttribute('aria-label'),
+        };
+      });
+      const check = (h, where) => {
+        ok(h.right <= w - h.gutter + 0.5, `${w}px ${where}: ☰ endet bei ${Math.round(h.right)} px (Soll ≤ ${w - h.gutter})`);
+        ok(h.over <= 0, `${w}px ${where}: Kopfzeile läuft ${h.over} px über`);
+        ok(h.height <= before + 1, `${w}px ${where}: Kopfzeile wächst von ${before} auf ${h.height} px`);
+      };
+      await toStep(p, 'Ereignis ziehen');
+      await p.click('#event-kind button[data-kind="dauerhaft"]');
+      await p.click('#btn-event-done');
+      await p.click('#btn-next');
+      const day = await head();
+      await shot(p, `a08-tag-${w}`);
+      check(day, 'Tag 2');
+      ok(!day.mode, `${w}px: Spielart abgeschnitten („·…“)`);
+      await toStep(p, 'Nacht beginnt');
+      const night = await head();
+      await shot(p, `a08-nacht-${w}`);
+      check(night, 'Nacht 3');
+      ok(!night.phase, `${w}px: Kapitel abgeschnitten`);
+      ok(night.label === '1 Ereignis', `${w}px: Anzeige ohne Namen (${night.label})`);
+      // Nacht 2, 7 und 12 (längere Kapitel, viele Schritte). Kürzen darf das Kapitel nur jenseits von Nacht 2.
+      for (const round of [2, 7, 12]) {
+        await p.evaluate((r) => { const g = JSON.parse(localStorage.getItem('werwolf-game')); g.round = r; g.index = 0; delete g.stepId; localStorage.setItem('werwolf-game', JSON.stringify(g)); }, round);
+        await p.reload();
+        await p.click('#btn-resume');
+        const h = await head();
+        if (round === 2) await shot(p, `a08-nacht2-${w}`);
+        check(h, `Nacht ${round}`);
+        ok(round !== 2 || !h.phase, `${w}px: „Die zweite Nacht“ abgeschnitten`);
+      }
+      infos.push(`${w}px Kopf ${before} → ${night.height} px, ☰ bis ${Math.round(night.right)}`);
+      errors.push(...e);
+      await context.close();
+    }
+    return { errors, info: infos.join('; ') };
   },
 };
 
