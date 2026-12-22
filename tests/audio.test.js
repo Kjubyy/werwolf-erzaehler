@@ -883,3 +883,16 @@ test('Ein Ereignis, das beim Wechsel in den Hintergrund noch lädt, spielt dort 
   assert.equal(fake.ctxs[0].started.filter((s) => s.name === 'ev-eule-1').length, 0);
   b.background(false);
 });
+
+test('Ereignis bleibt weg, wenn während des Ladens eine Probe beginnt', async () => {
+  const fake = installFakeAudio({ 'ev-eule-1': { duration: 1 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  b.events = ['ev-eule-1'];
+  const release = fake.hold('ev-eule-1');
+  const playing = b.playEvent();
+  b.previewNode = { name: 'probe' };
+  release();
+  await playing;
+  assert.equal(fake.ctxs[0].started.filter((s) => s.name === 'ev-eule-1').length, 0);
+});

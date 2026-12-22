@@ -99,7 +99,7 @@
             <input id="atmo-volume" type="range" min="0" max="1" step="0.05" value="0.7" /></label>
         </div>
         <button class="test-tone" data-preview="fx"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-repeat"/></svg> Testton abspielen</button>
-        <p class="note" id="test-tone-note">Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.</p>
+        <p class="note" id="test-tone-note" role="status">Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.</p>
         <h3 id="fx-setup-title">Effekte <small>(Mond, Nebel, Morgenrot, Funken)</small></h3>
         <div id="fx-quality-setup" class="seg seg3 fx-seg" role="group" aria-labelledby="fx-setup-title">
           <button data-fx="aus" aria-pressed="false">Aus</button>
@@ -284,7 +284,7 @@
       </div>
       <details class="mixer">
         <summary>Klang-Mischung</summary>
-        <p class="note" id="mix-note">Jede Ebene einzeln einstellen. Der Pfeil spielt eine kurze Probe.</p>
+        <p class="note" id="mix-note" role="status">Jede Ebene einzeln einstellen. Der Pfeil spielt eine kurze Probe.</p>
         <div class="vol mix-row"><label class="vol-label" for="menu-level-fx"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#seherin"/></svg> <span class="vol-text">Rollen</span></label>
           <input id="menu-level-fx" data-level="fx" type="range" min="0" max="1" step="0.05" value="1" />
           <button class="icon preview" data-preview="fx" aria-label="Probehören: Rollen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-next"/></svg></button></div>

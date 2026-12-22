@@ -727,7 +727,7 @@ export class SoundBoard {
     this.eventLast.set(name, now);
     const list = this.events;
     const buf = await this.load(name);
-    if (!buf || this.fx || this.events !== list || this.hidden || this.silent) return; // Phase gewechselt, Hintergrund oder ohne Ton
+    if (!buf || this.fx || this.previewNode || this.events !== list || this.hidden || this.silent) return; // inzwischen überholt
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = 0.94 + Math.random() * 0.12; // leicht verstimmt: jedes Mal etwas anders
