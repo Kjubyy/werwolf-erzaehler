@@ -332,3 +332,12 @@ test('Anzeigetexte der Tode', () => {
   assert.equal(deathText('seherin', undefined, roles), 'Seherin stirbt');
   assert.equal(deathText('werwolf', list, roles), 'Die Werwölfe sind alle tot');
 });
+
+test('Neuladen: returnApp beim Laden lässt die Spielzeit danach zählen (T6)', () => {
+  let c = enterStep(createChronicle(), step(1, 'night', 'nacht'), 0);
+  c = leaveApp(c, 6 * MIN); // Neuladen feuert visibilitychange → hidden
+  c = returnApp(c, 6 * MIN + 2 * S); // Fix: beim Laden zurückkehren
+  c = finish(c, 36 * MIN);
+  assert.deepEqual(c.pauses, []);
+  assert.ok(summarize(c).total > 35 * MIN, `erfasst ${summarize(c).total / MIN} min`);
+});
