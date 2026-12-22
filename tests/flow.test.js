@@ -161,3 +161,25 @@ test('Hausregel: tote Rollen werden weiter aufgerufen und markiert', () => {
   // ein toter Jäger schießt trotzdem nicht
   assert.ok(!steps.some((x) => x.cases.some((c) => c.id === 'jaeger')));
 });
+
+test('Hausregel: Verzauberte nach Tod des Flötenspielers zum Schein, Werwölfe nie (T22)', () => {
+  const steps = buildRound({ mode: 'neumond', roles: all('neumond'), round: 2, dead: ['floetenspieler', 'werwolf'], callDead: true });
+  const get = (id) => steps.find((s) => s.id === id);
+  assert.equal(get('floetenspieler').dead, true);
+  assert.equal(get('verzauberte').dead, true);
+  assert.equal(get('werwolf').dead, false);
+});
+
+test('Regelhinweise: Heiler und Mädchen, Sündenbock-Vorrecht, Tod bei der Abstimmung, Dorfdepp (LOGIK-10)', () => {
+  const r = (round, extra = {}) => buildRound({ mode: 'neumond', roles: all('neumond'), round, dead: [], ...extra });
+  const get = (list, id) => list.find((s) => s.id === id);
+  assert.match(get(r(1), 'heiler').cue, /Mädchen schützt er nicht/); // S. 27
+  const ohneMaedchen = buildRound({ mode: 'neumond', roles: ['werwolf', 'heiler'], round: 1, dead: [] });
+  assert.doesNotMatch(get(ohneMaedchen, 'heiler').cue, /Mädchen/);
+  const tag3 = r(3, { dead: ['suendenbock'], deadAt: { suendenbock: 2 } });
+  assert.match(get(tag3, 'abstimmung').cue, /nur die von ihm Bestimmten/); // S. 26
+  assert.doesNotMatch(get(r(4, { dead: ['suendenbock'], deadAt: { suendenbock: 2 } }), 'abstimmung').cue, /Bestimmten/);
+  assert.doesNotMatch(get(r(1, { dead: ['suendenbock'] }), 'abstimmung').cue, /Bestimmten/, 'alter Spielstand ohne Todesrunde');
+  assert.match(get(r(2), 'abstimmung').cue, /Verliebter.*Bürgermeister/); // Basis S. 6, 8
+  assert.match(get(r(2), 'sonderfaelle').cases.find((c) => c.id === 'dorfdepp').hint, /Bürgermeister, ist er es nicht mehr/); // S. 24
+});
