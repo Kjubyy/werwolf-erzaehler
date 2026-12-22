@@ -1,6 +1,6 @@
 // Spielstand lesen und schreiben (rein, ohne DOM und localStorage): prüft jedes Feld und verwirft,
 // was nicht passt. Ein beschädigter Spielstand wird so verworfen oder repariert statt die App abstürzen zu lassen.
-import { currentStep, EVENT_KINDS } from './game.js';
+import { currentStep, roundSteps, EVENT_KINDS } from './game.js';
 import { winnersFor } from './flow.js';
 import { emptyTrack, assignableRoles } from './players.js';
 import { parseChronicle } from './chronicle.js';
@@ -62,8 +62,10 @@ export function parseGame(text) {
   if (g.v !== undefined && g.v !== SCHEMA) return null;
   if (g.mode !== 'standard' && g.mode !== 'neumond') return null;
   if (!Number.isInteger(g.index) || g.index < 0 || !round(g.round)) return null;
-  if (!Array.isArray(g.roles) || !Array.isArray(g.dead)) return null;
-  if (g.ended !== null && !winnersFor(g.mode).some((w) => w.id === g.ended)) return null;
+  if (!Array.isArray(g.roles)) return null;
+  // eindeutig reparierbar: fehlendes Spielende = läuft noch; kaputte Totenliste = niemand tot (strings() unten)
+  const ended = g.ended === undefined ? null : g.ended;
+  if (ended !== null && !winnersFor(g.mode).some((w) => w.id === ended)) return null;
   const roles = strings(g.roles);
   const out = {
     v: SCHEMA,
@@ -73,7 +75,7 @@ export function parseGame(text) {
     deadAt: {},
     round: g.round,
     index: g.index,
-    ended: g.ended,
+    ended,
     eventEvery: [1, 2, 3].includes(g.eventEvery) ? g.eventEvery : 1,
     callDead: g.callDead === true,
     events: cleanEvents(g.events),
@@ -101,6 +103,11 @@ export function parseGame(text) {
       };
     }).slice(-MAX_LOG);
   out.chronicle = parseChronicle(g.chronicle);
+  // Schritt über seine ID wiederfinden: Hat ein Update die Schrittfolge geändert, zeigt der Index sonst daneben
+  if (typeof g.stepId === 'string' && currentStep(out)?.id !== g.stepId) {
+    const found = roundSteps(out).findIndex((s) => s.id === g.stepId);
+    if (found >= 0) out.index = found;
+  }
   if (!currentStep(out)) return null;
   return out;
 }
@@ -108,5 +115,5 @@ export function parseGame(text) {
 // Spielstand → JSON-Text (mit Version, Verlauf gekürzt)
 export function serializeGame(g) {
   const log = Array.isArray(g.log) ? g.log.slice(-MAX_LOG) : [];
-  return JSON.stringify({ ...g, v: SCHEMA, log });
+  return JSON.stringify({ ...g, v: SCHEMA, log, stepId: currentStep(g)?.id });
 }
