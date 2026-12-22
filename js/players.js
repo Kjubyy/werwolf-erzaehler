@@ -24,7 +24,29 @@ export function withPlayerFields(g) {
   };
 }
 
-export const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+// nach Zeichen kürzen (nicht nach UTF-16-Einheiten, sonst zerfallen Emoji), danach erneut trimmen
+const cut = (s, n) => [...s].slice(0, n).join('').trim();
+export const cleanName = (s) => cut(squash(s), MAX_NAME);
+
+// Namensliste bereinigen: leere und doppelte Eingaben (ohne Rücksicht auf Groß- und Kleinschreibung) fallen weg.
+// Werden zwei verschiedene lange Namen durch das Kürzen gleich, bekommt der zweite eine Nummer („… 2“).
+export function uniqueNames(names) {
+  const typed = new Set();
+  const taken = new Set();
+  const out = [];
+  for (const raw of names) {
+    const full = squash(raw);
+    if (!full || typed.has(full.toLowerCase())) continue;
+    typed.add(full.toLowerCase());
+    let name = cut(full, MAX_NAME);
+    for (let k = 2; taken.has(name.toLowerCase()); k++) name = `${cut(full, MAX_NAME - String(k).length - 1)} ${k}`;
+    taken.add(name.toLowerCase());
+    out.push(name);
+    if (out.length === MAX_PLAYERS) break;
+  }
+  return out;
+}
 
 // Rollen, die man einem Spieler zuordnen kann: gewählte Rollenkarten plus Dorfbewohner.
 export function assignableRoles(g) {
@@ -66,11 +88,16 @@ function act(g, text, change) {
 // gesetzte Tode anderer Rollen bleiben unangetastet (z. B. alle Fähigkeiten weg, weil der Alte starb).
 function syncRoles(g, changedId, oldRole) {
   let out = g;
-  const affected = new Set([oldRole, g.players.find((p) => p.id === changedId)?.role]);
+  const changed = g.players.find((p) => p.id === changedId);
+  const affected = new Set([oldRole, changed?.role]);
   for (const id of g.roles) {
     if (!affected.has(id)) continue;
     const holders = g.players.filter((p) => p.role === id);
-    if (!holders.length) continue;
+    if (!holders.length) {
+      // Rolle eines toten Spielers korrigiert: Der Tod der alten Rolle kam nur von ihm, also zurücknehmen
+      if (id === oldRole && changed?.dead && out.dead.includes(id)) out = setDead(out, id, false);
+      continue;
+    }
     const allDead = holders.every((p) => p.dead);
     if (allDead !== out.dead.includes(id)) out = setDead(out, id, allDead);
   }
@@ -79,8 +106,7 @@ function syncRoles(g, changedId, oldRole) {
 
 // --- Spielerliste -------------------------------------------------------
 export function setPlayers(g, names) {
-  const seen = new Set();
-  const list = names.map(cleanName).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, MAX_PLAYERS);
+  const list = uniqueNames(names);
   return { ...withPlayerFields(g), players: list.map((name, i) => ({ id: `p${i + 1}`, name, role: null, dead: false })) };
 }
 
@@ -96,8 +122,8 @@ export function setRole(g, id, role) {
   const p = player(g, id);
   const ok = role === null || assignableRoles(g).some((r) => r.id === role);
   if (!p || !ok || p.role === role) return g;
-  const roleName = role ? assignableRoles(g).find((r) => r.id === role).name : 'keine Rolle';
-  return act(g, `${p.name} ist ${roleName}`, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, role } : q)) }, id, p.role));
+  const text = role ? `${p.name} ist ${assignableRoles(g).find((r) => r.id === role).name}` : `${p.name} hat keine Rolle`;
+  return act(g, text, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, role } : q)) }, id, p.role));
 }
 
 export function setPlayerDead(g, id, dead) {
@@ -147,6 +173,8 @@ export function toggleCharmed(g, id) {
   const charmed = withPlayerFields(g).track.charmed;
   if (!p) return g;
   const on = charmed.includes(id);
+  // Neumond S. 28: Der Flötenspieler verzaubert sich nicht selbst; Tote werden nicht mehr verzaubert
+  if (!on && (p.dead || p.role === 'floetenspieler')) return g;
   const next = on ? charmed.filter((x) => x !== id) : [...charmed, id];
   return act(g, on ? `${p.name} nicht mehr verzaubert` : `${p.name} ist verzaubert`, (x) => ({ ...x, track: { ...x.track, charmed: next } }));
 }
