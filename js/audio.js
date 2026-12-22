@@ -156,6 +156,7 @@ export class SoundBoard {
     this.eventLast = new Map();
     this.fxEnd = -Infinity;
     this.previewNode = null;
+    this.previewGen = 0; // jede neue Probe und jeder Rollen-Sound macht ältere, noch ladende Proben ungültig
     this.onPlaying = null; // Rückmeldung: Effekt läuft (true) / ist zu Ende (false)
     this.lastFail = null; // 'blocked' (Browser sperrt Ton) oder 'missing' (Datei fehlt)
   }
@@ -263,6 +264,7 @@ export class SoundBoard {
 
   async play(sound) {
     if (!this.ctx || !sound) return false;
+    this.previewGen++;
     this.stopFx();
     const gen = this.fxGen;
     const name = this.pick(sound);
@@ -320,10 +322,12 @@ export class SoundBoard {
   // Probehören einer Ebene in den Einstellungen: kurzer Ausschnitt mit Ein- und Ausblenden.
   async preview(kind, name, secs = 4) {
     if (!this.ctx || !LEVELS.includes(kind) || !name) return false;
+    const gen = ++this.previewGen;
     await this.resume();
-    this.stopPreview();
-    const buf = await this.load(this.pick(name));
-    if (!buf || this.ctx.state !== 'running') return false;
+    this.stopPreview(false);
+    const pickName = this.pick(name);
+    const buf = await this.load(pickName);
+    if (gen !== this.previewGen || this.fx || !buf || this.ctx.state !== 'running') return false; // überholt
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const gain = this.ctx.createGain();
@@ -337,11 +341,14 @@ export class SoundBoard {
     src.connect(gain).connect(this.bus[kind]);
     src.start(t, kind === 'fx' || kind === 'ev' ? 0 : Math.random() * Math.max(0, buf.duration - len));
     src.stop(t + len + 0.05);
-    this.previewNode = { src, gain };
+    const node = { src, gain, name: pickName };
+    src.onended = () => { if (this.previewNode === node) this.previewNode = null; }; // Ende der Probe gibt Ereignisse frei
+    this.previewNode = node;
     return true;
   }
 
-  stopPreview() {
+  stopPreview(bump = true) {
+    if (bump) this.previewGen++;
     if (this.previewNode) this.fadeNode(this.previewNode, 0.2);
     this.previewNode = null;
   }

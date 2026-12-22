@@ -73,3 +73,43 @@ test('Schleife blendet ab 0 ein (kein Start mit voller Verstärkung)', async () 
   assert.equal(fake.ctxs.length, 1);
   b.stopAtmo();
 });
+
+test('Probehören gibt die Umgebungs-Ereignisse nach dem Ende wieder frei', async () => {
+  const fake = installFakeAudio({ 'atmo-nacht': { duration: 30 }, 'ev-eule-1': { duration: 3 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const ctx = fake.ctxs[0];
+  await b.preview('atmo', 'atmo-nacht');
+  ctx.advance(5);
+  ctx.started.at(-1).end();
+  assert.equal(b.previewNode, null);
+  b.events = ['ev-eule-1'];
+  await b.playEvent();
+  assert.equal(ctx.started.at(-1).name, 'ev-eule-1');
+});
+
+test('Probehören, das noch lädt, startet nicht mehr nach einem Rollen-Sound', async () => {
+  const fake = installFakeAudio({ 'atmo-nacht': { duration: 30 }, seherin: { duration: 3 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('atmo-nacht');
+  const probe = b.preview('atmo', 'atmo-nacht');
+  await flush();
+  await b.play('seherin');
+  release();
+  assert.equal(await probe, false);
+  assert.deepEqual(fake.ctxs[0].started.map((s) => s.name).filter(Boolean), ['seherin']);
+});
+
+test('Zwei schnelle Probe-Taps erzeugen nur eine Quelle', async () => {
+  const fake = installFakeAudio({ 'atmo-nacht': { duration: 30 } });
+  const b = new SoundBoard();
+  await b.unlock();
+  const release = fake.hold('atmo-nacht');
+  const first = b.preview('atmo', 'atmo-nacht');
+  const second = b.preview('atmo', 'atmo-nacht');
+  await flush();
+  release();
+  assert.deepEqual([await first, await second], [false, true]);
+  assert.equal(fake.ctxs[0].started.filter((s) => s.name === 'atmo-nacht').length, 1);
+});
