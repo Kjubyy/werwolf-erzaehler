@@ -5,7 +5,8 @@
 // game.track:   { heal, poison, protect, mayor, lovers, charmed }
 //               heal/poison: Runde des Einsatzes oder null; protect: { [runde]: spielerId }
 // game.log:     [{ n, round, phase, step, text, before }] – before erlaubt das Rückgängigmachen;
-//               step: Schritt-ID beim Eintrag (fehlt in älteren Spielständen)
+//               step: Schritt-ID beim Eintrag; roleOf: Spieler, dessen Rolle gesetzt wurde; card: über die
+//               Kartenfrage (alle drei fehlen in älteren Spielständen)
 import { currentStep, setDead } from './game.js';
 import { rolesForMode } from './roles.js';
 
@@ -74,14 +75,14 @@ function nameOf(g, id) {
 }
 
 // Jede Änderung über act(): schreibt einen Verlaufs-Eintrag mit dem Zustand davor.
-function act(g, text, change) {
+function act(g, text, change, extra = {}) {
   const base = withPlayerFields(g);
   const before = { players: base.players, track: base.track, dead: base.dead, deadAt: base.deadAt };
   const changed = change(base);
   if (changed === base) return g;
   const n = (base.log.at(-1)?.n ?? 0) + 1;
   // after.dead: damit „Rückgängig“ nur die Rollen zurücksetzt, die DIESER Eintrag geändert hat
-  const entry = { n, round: g.round, phase: label(g), step: currentStep(g)?.id, text, before, after: { dead: changed.dead } };
+  const entry = { n, round: g.round, phase: label(g), step: currentStep(g)?.id, ...extra, text, before, after: { dead: changed.dead } };
   return { ...changed, log: [...base.log, entry] };
 }
 
@@ -123,12 +124,30 @@ export function addPlayer(g, name) {
   return act(base, `${n} kommt dazu`, (x) => ({ ...x, players: [...x.players, { id, name: n, role: null, dead: false }] }));
 }
 
-export function setRole(g, id, role) {
+export function setRole(g, id, role, extra = {}) {
   const p = player(g, id);
   const ok = role === null || assignableRoles(g).some((r) => r.id === role);
   if (!p || !ok || p.role === role) return g;
   const text = role ? `${p.name} ist ${assignableRoles(g).find((r) => r.id === role).name}` : `${p.name} hat keine Rolle`;
-  return act(g, text, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, role } : q)) }, id, p.role));
+  return act(g, text, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, role } : q)) }, id, p.role),
+  { roleOf: id, ...extra });
+}
+
+// Antwort auf „Welche Karte hatte …?“ (beim Tod aufgedeckt)
+export const setCard = (g, id, role) => setRole(g, id, role, { card: true });
+
+// Haken eines eben Gestorbenen zurücknehmen (Fehltipp): Eine in dieser Runde über die Kartenfrage gesetzte
+// Rolle geht mit, sonst bliebe die Karte beim Falschen. Vorab oder im Dialog vergebene Rollen bleiben.
+export function revive(g, id) {
+  const p = player(g, id);
+  if (!p?.dead) return g;
+  const last = withPlayerFields(g).log.findLast((e) => e.roleOf === id);
+  const drop = !!p.role && last?.card === true && last.round === g.round;
+  const patch = (x, fields) => ({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, ...fields } : q)) });
+  return act(g, `${nameOf(g, id)} lebt wieder`, (x) => {
+    const alive = syncRoles(patch(x, { dead: false }), id, p.role); // erst lebt die Rolle wieder
+    return drop ? syncRoles(patch(alive, { role: null }), id, p.role) : alive;
+  });
 }
 
 export function setPlayerDead(g, id, dead) {

@@ -2,7 +2,7 @@
 // Alle Änderungen laufen über players.js; die App übergibt nur Zugriff auf den Spielstand.
 import {
   assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, protect, lastProtected,
-  setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER,
+  setCard, revive, setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER,
 } from './players.js';
 
 const $ = (id) => document.getElementById(id);
@@ -49,7 +49,7 @@ export function victimChoices(g, stepId) {
     for (const p of e.before.players) if (!p.dead) fresh.add(p.id);
   }
   const early = stepId === 'abstimmung' ? diedBeforeVote(w) : new Set();
-  return w.players.filter((p) => (!p.dead || fresh.has(p.id)) && !early.has(p.id));
+  return w.players.filter((p) => !p.dead || (fresh.has(p.id) && !early.has(p.id)));
 }
 
 // Für jeden Spieler zählt sein letzter Tod in dieser Runde; Einträge ohne Schritt (ältere Spielstände) zählen nicht.
@@ -71,7 +71,9 @@ function diedBeforeVote(w) {
 // und Werwölfe (davon gibt es mehrere).
 export function cardChoices(g) {
   const taken = new Set(withPlayerFields(g).players.map((p) => p.role));
-  return assignableRoles(g).filter((r) => r.id === VILLAGER || r.id === 'werwolf' || !taken.has(r.id));
+  return assignableRoles(g)
+    .filter((r) => r.id === VILLAGER || r.id === 'werwolf' || !taken.has(r.id))
+    .map((r) => (r.id === 'werwolf' ? { ...r, name: 'Werwolf' } : r)); // eine Karte, nicht die Gruppe
 }
 
 export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
@@ -175,12 +177,13 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(victims, {
           pressed: (p) => p.dead,
           note: (p) => stageNote(g, p),
-          onPick: (p) => go(setPlayerDead(getGame(), p.id, !p.dead)),
+          onPick: (p) => go(p.dead ? revive(getGame(), p.id) : setPlayerDead(getGame(), p.id, true)),
         }));
-        // Die Karte wird beim Tod aufgedeckt: Ohne diese Angabe riefe die App die tote Rolle weiter auf
-        for (const p of victims.filter((v) => v.dead && !v.role)) {
+        // Die Karte wird beim Tod aufgedeckt: Ohne diese Angabe riefe die App die tote Rolle weiter auf.
+        // Über alle Toten, nicht nur die Liste: Eine übergangene Frage kommt so wieder.
+        for (const p of withPlayerFields(g).players.filter((v) => v.dead && !v.role)) {
           parts.push(el('div', { class: 'card-q' }, el('p', { class: 'track-q' }, `Welche Karte hatte ${p.name}?`),
-            chips(cardChoices(g), { onPick: (r) => go(setRole(getGame(), p.id, r.id)) })));
+            chips(cardChoices(g), { onPick: (r) => go(setCard(getGame(), p.id, r.id)) })));
         }
       }
       // Folgen nur vorschlagen, nie selbst ausführen

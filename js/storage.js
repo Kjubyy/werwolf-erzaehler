@@ -106,6 +106,8 @@ export function parseGame(text) {
         round: round(e.round) ?? 1,
         phase: typeof e.phase === 'string' ? e.phase : '',
         ...(typeof e.step === 'string' ? { step: e.step } : {}),
+        ...(typeof e.roleOf === 'string' ? { roleOf: e.roleOf } : {}),
+        ...(e.card === true ? { card: true } : {}),
         text: e.text,
         before: { players, track: cleanTrack(e.before.track, pid), dead, deadAt: cleanDeadAt(e.before.deadAt, dead) },
         ...(isObj(e.after) && Array.isArray(e.after.dead) ? { after: { dead: strings(e.after.dead) } } : {}),

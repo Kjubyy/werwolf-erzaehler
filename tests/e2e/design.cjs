@@ -157,7 +157,7 @@ const checks = {
     ok((await asked()).length === 0, 'Frage bleibt nach dem Wiederbeleben');
     await chip('Anna');
     const card = await p.locator('.card-q .chip').allTextContents();
-    ok(['Dorfbewohner', 'Werwölfe', 'Seherin'].every((r) => card.includes(r)) && !card.includes('Bürgermeister'), `Karten: ${card.join(', ')}`);
+    ok(['Dorfbewohner', 'Werwolf', 'Seherin'].every((r) => card.includes(r)) && !card.includes('Bürgermeister'), `Karten: ${card.join(', ')}`);
     await shot(p, 'a02b-vor');
     const ctrl = await box(p, '#controls');
     const first = await box(p, '.card-q .chip');
@@ -167,9 +167,15 @@ const checks = {
     ok((await asked()).length === 0, 'Frage bleibt nach der Wahl');
     const dead = await p.evaluate(() => JSON.parse(localStorage.getItem('werwolf-game')).dead);
     ok(dead.join() === 'seherin', `tote Rollen: ${dead.join()}`);
+    // Weiter ohne Antwort: Bei der Abstimmung kommt die Frage wieder, auch wenn Cem dort nicht in der Liste steht
+    await chip('Cem');
     await toStep(p, 'Diskussion & Abstimmung');
+    ok((await asked()).join() === 'Welche Karte hatte Cem?', `Frage bei der Abstimmung: ${(await asked()).join()}`);
+    await shot(p, 'a02b-abstimmung');
+    await p.click('.card-q .chip:has-text("Dorfbewohner")');
+    ok((await asked()).length === 0, 'Frage bleibt nach „Dorfbewohner“');
     const vote = await p.locator('#track-panel > .chips .chip').allTextContents();
-    ok(!vote.some((n) => n.startsWith('Anna')), `Nacht-Tote unter „verurteilt“: ${vote.join(', ')}`);
+    ok(vote.join() === 'Ben,Dora,Emil,Fritz', `unter „verurteilt“: ${vote.join(', ')}`); // ohne Nacht-Tote, mit dem wiederbelebten Ben
     const seen = [];
     await p.click('#btn-next');
     for (let i = 0; i < 40 && (await label(p)) !== 'Opfer verkünden'; i++) { seen.push(await label(p)); await advance(p); }

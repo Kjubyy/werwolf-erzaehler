@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, next, currentStep, setDead } from '../js/game.js';
+import { parseGame, serializeGame } from '../js/storage.js';
 import {
   setPlayers, addPlayer, setRole, setPlayerDead, usePotion, protect, lastProtected, setMayor,
   toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, assignableRoles, withPlayerFields,
-  cleanName, uniqueNames,
+  cleanName, uniqueNames, setCard, revive,
 } from '../js/players.js';
 
 const base = () => setPlayers(createGame('neumond', ['werwolf', 'seherin', 'hexe', 'heiler', 'amor', 'hauptmann']), ['Anna', 'Ben', 'Cem', 'Dora', ' anna ', '']);
@@ -205,4 +206,31 @@ test('Spieler: Karte beim Tod zuweisen hakt die Rolle ab, Rückgängig bleibt st
   assert.ok(!undo(g).dead.includes('seherin'));
   assert.equal(undo(g).players[0].dead, true);
   assert.equal(undo(undo(g)).players[0].dead, false);
+});
+
+test('Spieler: Wiederbeleben nimmt die in dieser Runde beim Tod gewählte Karte zurück', () => {
+  const card = setCard(setPlayerDead(base(), 'p1', true), 'p1', 'seherin');
+  assert.ok(card.dead.includes('seherin'));
+  for (const g of [card, parseGame(serializeGame(card))]) { // auch nach Speichern und Laden
+    const back = revive(g, 'p1');
+    assert.equal(back.players[0].dead, false);
+    assert.equal(back.players[0].role, null);
+    assert.ok(!back.dead.includes('seherin'));
+    const again = undo(back); // ein Schritt Rückgängig: tot, mit Karte
+    assert.equal(again.players[0].role, 'seherin');
+    assert.ok(again.players[0].dead && again.dead.includes('seherin'));
+  }
+});
+
+test('Spieler: Wiederbeleben lässt anders vergebene oder ältere Karten stehen', () => {
+  // vorab im Dialog vergeben
+  let g = revive(setPlayerDead(setRole(base(), 'p1', 'seherin'), 'p1', true), 'p1');
+  assert.equal(g.players[0].role, 'seherin');
+  assert.ok(!g.dead.includes('seherin'));
+  // Karte später im Dialog geändert
+  g = revive(setRole(setCard(setPlayerDead(base(), 'p1', true), 'p1', 'seherin'), 'p1', 'hexe'), 'p1');
+  assert.equal(g.players[0].role, 'hexe');
+  // Karte aus einer früheren Runde
+  g = revive({ ...setCard(setPlayerDead(base(), 'p1', true), 'p1', 'seherin'), round: 2 }, 'p1');
+  assert.equal(g.players[0].role, 'seherin');
 });
