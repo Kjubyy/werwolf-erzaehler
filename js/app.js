@@ -692,7 +692,7 @@ function render(autoplay) {
   applyLiving(livingState(game), fx); // lebendiger Hintergrund: bei jedem Rendern, kostet nichts ohne Änderung
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
-  if (locked) { $('btn-repeat').disabled = false; $('btn-skip').disabled = true; $('dead-chips').hidden = true; }
+  if (locked) { syncRepeat(); $('btn-skip').disabled = true; $('dead-chips').hidden = true; }
   $('mode-badge').hidden = game.mode !== 'neumond';
   renderDots();
   renderEventsBadge();
@@ -743,7 +743,7 @@ function render(autoplay) {
 
   $('btn-prev').disabled = !canPrev(game);
   // Auf dem Sonderfall-Schritt spielen die Fall-Knöpfe den Ton; „Nochmal“ und „Ohne Ton“ entfallen.
-  $('btn-repeat').disabled = step.optional;
+  syncRepeat();
   // Pflicht-Schritt (Ereigniskarte): Weiter erst nach der Bestätigung
   const blocked = !canNext(game);
   $('btn-skip').disabled = step.optional || blocked;
@@ -916,6 +916,16 @@ function syncSilentControls() {
   $('test-tone-note').textContent = on ? '„Ohne Ton spielen“ ist an, deshalb kein Testton.' : 'Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.';
   $('mix-note').textContent = `Jede Ebene einzeln einstellen. Der Pfeil spielt eine kurze Probe.${on ? ' Ohne Ton ist keine Probe möglich.' : ''}`;
 }
+
+// „Nochmal“ (unten und im Menü): ohne Ton wirkungslos, auf dem Sonderfall-Schritt spielen die Fall-Knöpfe
+function syncRepeat() {
+  if (!game) return;
+  const cases = !game.ended && !!currentStep(game).optional;
+  $('btn-repeat').disabled = $('btn-replay').disabled = audio.silent || cases;
+  $('quick-note').hidden = !(audio.silent || cases);
+  $('quick-note').textContent = audio.silent ? 'Ohne Ton gibt es nichts abzuspielen.' : 'Hier spielen die Fall-Knöpfe den Ton.';
+}
+
 function setSilent(on) {
   audio.setSilent(on);
   $('silent-setup').checked = on;
@@ -923,6 +933,7 @@ function setSilent(on) {
   $('btn-mute').querySelector('span').textContent = on ? 'Ton an' : 'Ton aus';
   syncSilentControls();
   if (on) $('step-muted').hidden = true;
+  syncRepeat();
   saveSetup();
 }
 $('silent-setup').addEventListener('change', (e) => setSilent(e.target.checked));
@@ -1068,6 +1079,7 @@ const doRepeat = () => {
 };
 $('btn-next').addEventListener('click', doNext);
 $('btn-prev').addEventListener('click', doPrev);
+$('btn-replay').addEventListener('click', doRepeat);
 $('calldead-toggle').addEventListener('change', (e) => { callDead = e.target.checked; saveSetup(); go(setCallDead(game, callDead), false); });
 // Schnellaktionen im Menü: erst schließen, dann ausführen
 $('btn-repeat').addEventListener('click', () => { $('menu').close(); doRepeat(); });

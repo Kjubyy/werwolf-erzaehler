@@ -127,4 +127,20 @@ run({
     ok(/T Ton aus\/an/.test(help), `Hilfe nennt T nicht: ${help}`);
     return { errors, info: 'T steht in der Hilfe' };
   },
+
+  // „Nochmal“ kann ohne Ton nichts tun: unten und im Menü gesperrt, sofort beim Umschalten
+  async G_ohne_ton_nochmal_gesperrt(browser) {
+    const { page: p, errors } = await open(browser, { setup: { silent: true } });
+    const off = async () => [await p.isDisabled('#btn-replay'), await p.$eval('#btn-repeat', (b) => b.disabled)];
+    await p.click('#btn-quick');
+    ok((await off()).every(Boolean), `ohne Ton nicht gesperrt: ${await off()}`);
+    const note = () => p.$eval('#quick-note', (el) => (el.hidden ? '' : el.textContent));
+    ok((await note()) === 'Ohne Ton gibt es nichts abzuspielen.', `Hinweis ohne Ton: „${await note()}“`);
+    await p.keyboard.press('t');
+    ok((await off()).every((v) => !v), `mit Ton noch gesperrt: ${await off()}`);
+    ok((await note()) === '', `Hinweis mit Ton: „${await note()}“`);
+    await toggle(p, '#btn-mute');
+    ok((await off()).every(Boolean), `nach „Ton aus“ nicht gesperrt: ${await off()}`);
+    return { errors, info: 'gesperrt ohne Ton, frei mit Ton' };
+  },
 });

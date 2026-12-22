@@ -364,6 +364,14 @@ const checks = {
           gutter: parseFloat(getComputedStyle(document.querySelector('#play')).paddingRight),
           phase: cut('#phase'), mode: cut('#mode-badge'),
           label: document.querySelector('#events-badge').getAttribute('aria-label'),
+          size: parseFloat(getComputedStyle(document.querySelector('#phase')).fontSize),
+          // Unterkante des Textes: Zähler und Anzeige (gleiche Schrift) stehen auf einer Grundlinie
+          base: ['#count', '#events-badge'].map((s) => {
+            const t = [...document.querySelector(s).childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+            const range = document.createRange();
+            range.selectNodeContents(t);
+            return range.getBoundingClientRect().bottom;
+          }),
         };
       });
       const check = (h, where) => {
@@ -385,6 +393,9 @@ const checks = {
       check(night, 'Nacht 3');
       ok(!night.phase, `${w}px: Kapitel abgeschnitten`);
       ok(night.label === '1 Ereignis', `${w}px: Anzeige ohne Namen (${night.label})`);
+      const [min, max] = { 390: [28, 28], 360: [25.5, 26.5], 320: [19.5, 20.5] }[w];
+      ok(night.size >= min && night.size <= max, `${w}px: Kapitel ${night.size} px (Soll ${min}–${max})`);
+      ok(Math.abs(night.base[0] - night.base[1]) <= 1, `${w}px: Anzeige nicht auf der Grundlinie (${night.base.map(Math.round).join(' / ')})`);
       // Nacht 2, 7 und 12 (längere Kapitel, viele Schritte). Kürzen darf das Kapitel nur jenseits von Nacht 2.
       for (const round of [2, 7, 12]) {
         await p.evaluate((r) => { const g = JSON.parse(localStorage.getItem('werwolf-game')); g.round = r; g.index = 0; delete g.stepId; localStorage.setItem('werwolf-game', JSON.stringify(g)); }, round);
@@ -400,6 +411,145 @@ const checks = {
       await context.close();
     }
     return { errors, info: infos.join('; ') };
+  },
+  // CRIT-A-07, SLOP-GATE-20: Nochmal unten erreichbar; gesperrte Schnellaktionen erklärt
+  async A07_nochmal_unten(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD } } });
+    // mitschreiben, welche Sounds (nicht Schleifen, nicht der stumme Weck-Puffer) wirklich starten
+    await p.addInitScript(() => {
+      window.__played = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...a) {
+        if (!this.loop && this.buffer?.duration > 0.1) window.__played.push(this.buffer.duration);
+        return start.apply(this, a);
+      };
+    });
+    await p.reload();
+    await p.click('#btn-quick');
+    ok(await p.isVisible('#btn-replay'), 'kein Nochmal-Knopf unten');
+    const b = await box(p, '#btn-replay');
+    ok(b.y > 844 * 0.75, `Nochmal nicht in Daumenreichweite (y=${Math.round(b.y)})`);
+    const before = await label(p);
+    await p.waitForFunction(() => window.__played.length === 1);
+    await p.click('#btn-replay');
+    await p.waitForFunction(() => window.__played.length === 2, null, { timeout: 5000 });
+    const [first, again] = await p.evaluate(() => window.__played);
+    ok(first === again, `Nochmal spielt etwas anderes (${first} s / ${again} s)`);
+    ok((await label(p)) === before, 'Nochmal wechselt den Schritt');
+    await toStep(p, 'Was ist heute passiert?');
+    ok(await p.isDisabled('#btn-replay'), 'Nochmal auf dem Sonderfall-Schritt nicht gesperrt');
+    await p.click('#btn-menu');
+    ok(await p.isVisible('#quick-note'), 'gesperrte Schnellaktionen ohne Hinweis');
+    ok((await p.textContent('#quick-note')) === 'Hier spielen die Fall-Knöpfe den Ton.', 'falscher Hinweis auf dem Sonderfall-Schritt');
+    await shot(p, 'a07-menu-sonderfall');
+    await context.close();
+    return { errors, info: `Nochmal bei y=${Math.round(b.y)}` };
+  },
+  // Neumond ohne Ereignis-Anzeige: Kapitel nie gekürzt, ☰ im Seitenrand, Spielart ganz oder gar nicht „·…“
+  async A08b_kopfzeile_ohne_anzeige(browser) {
+    const errors = [];
+    const bad = [];
+    for (const [w, h] of [[390, 844], [375, 667], [360, 640], [320, 568]]) {
+      const { context, page: p, errors: e } = await open(browser, { viewport: { width: w, height: h }, setup: { mode: 'neumond' } });
+      await p.click('#btn-quick');
+      for (const round of [2, 3, 11, 12]) {
+        await p.evaluate((r) => {
+          const g = JSON.parse(localStorage.getItem('werwolf-game'));
+          g.round = r; g.index = 0; delete g.stepId;
+          localStorage.setItem('werwolf-game', JSON.stringify(g));
+          sessionStorage.clear();
+        }, round);
+        await p.reload();
+        await p.click('#btn-resume');
+        for (const time of ['Nacht', 'Tag']) {
+          if (time === 'Tag') await toStep(p, 'Ereignis ziehen');
+          const r = await p.evaluate(() => {
+            const phase = document.querySelector('#phase');
+            const mode = document.querySelector('#mode-badge');
+            const shown = getComputedStyle(mode).display !== 'none';
+            return {
+              title: phase.textContent, cut: phase.scrollWidth - phase.clientWidth,
+              right: document.querySelector('#btn-menu').getBoundingClientRect().right,
+              gutter: parseFloat(getComputedStyle(document.querySelector('#play')).paddingRight),
+              stub: shown && mode.clientWidth < 36, // nur „·…“
+              badge: !document.querySelector('#events-badge').hidden,
+            };
+          });
+          const where = `${w}px „${r.title}“`;
+          ok(!r.badge, `${where}: unerwartete Ereignis-Anzeige`);
+          if (r.cut > 0) bad.push(`${where} um ${r.cut} px gekürzt`);
+          if (r.right > w - r.gutter + 0.5) bad.push(`${where}: ☰ endet bei ${Math.round(r.right)}`);
+          if (r.stub) bad.push(`${where}: Spielart nur „·…“`);
+          if (round === 2) await shot(p, `a08b-${time.toLowerCase()}-${w}`);
+        }
+      }
+      errors.push(...e);
+      await context.close();
+    }
+    ok(!bad.length, bad.join('; '));
+    return { errors, info: 'Runden 2/3/11/12, Tag und Nacht, 390/375/360/320' };
+  },
+  // Chips „Tote Rollen“ bleiben auch auf 320 px in ihrem Rahmen
+  async A07b_chips_im_menue(browser) {
+    const { context, page: p, errors } = await open(browser, { viewport: { width: 320, height: 568 }, setup: { mode: 'standard', chosen: { standard: STD } } });
+    await p.click('#btn-quick');
+    await p.click('#btn-menu');
+    const over = await p.$$eval('#dead-list label', (els) => els.filter((el) => {
+      const chip = el.getBoundingClientRect();
+      const cell = el.parentElement.getBoundingClientRect();
+      // Chip bleibt in seiner Spalte, Name bleibt im Chip
+      return chip.right > cell.right + 0.5 || el.querySelector('.name').getBoundingClientRect().right > chip.right - 2;
+    }).map((el) => el.textContent.trim()));
+    await p.locator('#dead-list').scrollIntoViewIfNeeded();
+    await shot(p, 'a07b-tote-rollen-320');
+    ok(!over.length, `über den Rahmen: ${over.join(', ')}`);
+    await context.close();
+    return { errors, info: 'alle Namen im Rahmen' };
+  },
+  // Neumond mit Ereignis-Anzeige: Kapitel auch auf schmalen Handys nie gekürzt, ☰ im Seitenrand
+  async A08c_kopfzeile_mit_anzeige(browser) {
+    const errors = [];
+    const bad = [];
+    for (const [w, h] of [[360, 640], [340, 640], [320, 568]]) {
+      const { context, page: p, errors: e } = await open(browser, { viewport: { width: w, height: h }, setup: { mode: 'neumond' } });
+      await p.click('#btn-quick');
+      await toStep(p, 'Ereignis ziehen');
+      await p.click('#event-kind button[data-kind="dauerhaft"]');
+      await p.click('#btn-event-done');
+      for (let round = 1; round <= 13; round++) {
+        await p.evaluate((r) => {
+          const g = JSON.parse(localStorage.getItem('werwolf-game'));
+          g.round = r; g.index = 0; delete g.stepId;
+          localStorage.setItem('werwolf-game', JSON.stringify(g));
+          sessionStorage.clear();
+        }, round);
+        await p.reload();
+        await p.click('#btn-resume');
+        for (const time of ['Nacht', 'Tag']) {
+          if (time === 'Tag') for (let i = 0; i < 30 && await p.evaluate(() => document.body.classList.contains('night')); i++) await advance(p);
+          const r = await p.evaluate(() => {
+            const phase = document.querySelector('#phase');
+            return {
+              title: phase.textContent, cut: phase.scrollWidth - phase.clientWidth,
+              right: document.querySelector('#btn-menu').getBoundingClientRect().right,
+              gutter: parseFloat(getComputedStyle(document.querySelector('#play')).paddingRight),
+              badge: !document.querySelector('#events-badge').hidden,
+              night: document.body.classList.contains('night'),
+            };
+          });
+          const where = `${w}px „${r.title}“`;
+          ok(r.badge, `${where}: Ereignis-Anzeige fehlt`);
+          ok(r.night === (time === 'Nacht'), `${where}: ${time} nicht erreicht`);
+          if (r.cut > 0) bad.push(`${where} um ${r.cut} px gekürzt`);
+          if (r.right > w - r.gutter + 0.5) bad.push(`${where}: ☰ endet bei ${Math.round(r.right)}`);
+          if (round === 12) await shot(p, `a08c-${time.toLowerCase()}-${w}`);
+        }
+      }
+      errors.push(...e);
+      await context.close();
+    }
+    ok(!bad.length, bad.join('; '));
+    return { errors, info: 'Runden 1–13, Tag und Nacht, 360/340/320' };
   },
 };
 
