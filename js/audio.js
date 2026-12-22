@@ -15,6 +15,8 @@ const ATMO_LEVEL = 0.5; // Pegel der Atmo-Schleife innerhalb ihrer Ebene
 const BED_LEVEL = 0.7; // Pegel des Spannungs-Betts innerhalb seiner Ebene
 const DUCK = 0.35; // Hintergrund-Pegel während ein Rollen-Sound läuft
 const FX_FADE = 0.25; // Sekunden Ausblenden, wenn ein Rollen-Sound abgebrochen wird
+export const RETRY_MISSING = 60; // s, bis eine fehlende Datei erneut angefragt wird
+const KILL_PAD = 0.1; // s nach dem Ausblenden, dann wird die Quelle gestoppt
 export const EVENT_GAP = { night: [6, 18], day: [9, 26] }; // Sekunden zwischen zwei Umgebungs-Ereignissen (zufällig)
 export const EVENT_COOLDOWN = 60; // dasselbe Ereignis frühestens nach so vielen Sekunden wieder
 export const EVENT_AFTER_FX = 4; // so lange nach einem Rollen-Sound kein Ereignis
@@ -52,6 +54,7 @@ function glide(param, to, t, secs, from = param.value) {
 
 // Eine Schleife (Atmo-Schicht oder Bett), die bei Wechseln weich überblendet.
 // swell: Lautstärke wandert träge in zufälligen Wellen (Wind in den Bäumen).
+// Je Platz klingen höchstens zwei Quellen: die aktuelle und eine auslaufende.
 class LoopSlot {
   constructor(board, level, kind, fade = FADE) {
     this.board = board;
@@ -62,39 +65,52 @@ class LoopSlot {
     this.name = null;
     this.req = 0;
     this.node = null;
+    this.fading = null;
+    this.loading = null;
   }
 
-  async set(name, { level = this.level, swell = false } = {}) {
+  async set(name, { level = this.level, swell = false, fade = this.fade } = {}) {
     const b = this.board;
-    if (!b.ctx || (name === this.name && level === this.level && swell === this.swell)) return;
-    if (name === this.name && this.node) { // gleiche Datei, nur Pegel/Wellen ändern: sanft nachführen
-      this.level = level;
+    if (!b.ctx) return;
+    this.fade = fade;
+    if (name === this.name && (this.node || this.loading === name)) {
+      if (level === this.level && swell === this.swell) return;
+      this.level = level; // gleiche Datei, nur Pegel/Wellen ändern: sanft nachführen
       this.swell = swell;
-      glide(this.node.gain.gain, level, b.ctx.currentTime, this.fade);
-      this.startSwell();
+      if (this.node) { glide(this.node.gain.gain, level, b.ctx.currentTime, this.fade); this.startSwell(); }
       return;
     }
     this.name = name;
     this.level = level;
     this.swell = swell;
     const req = ++this.req;
+    const back = name && this.fading?.name === name ? this.fading : null; // dieselbe Datei läuft gerade noch aus
+    if (back) { clearTimeout(back.kill); this.fading = null; }
     this.fadeOut();
     if (!name) return;
+    if (back) { this.revive(back); return; }
+    this.loading = name;
     const buf = await b.load(name);
     if (req !== this.req) return;
-    if (!buf) { this.name = null; return; } // fehlt: beim nächsten Aufruf erneut laden
-    this.fadeOut();
+    this.loading = null;
+    if (!buf) { this.name = null; return; } // fehlt: load() fragt erst nach RETRY_MISSING erneut
     const src = b.ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
     const gain = b.ctx.createGain();
     gain.gain.value = 0; // value folgt Ereignissen erst nach dem nächsten Render-Schritt: sonst blendet ein sofortiger Wechsel von 1 aus
     const wave = b.ctx.createGain(); // eigene Stufe für die Wellen, damit Überblendung und Wellen sich nicht stören
-    const t = b.ctx.currentTime;
-    glide(gain.gain, this.level, t, this.fade, 0); // ab 0 einblenden
+    glide(gain.gain, this.level, b.ctx.currentTime, this.fade, 0); // ab 0 einblenden
     src.connect(wave).connect(gain).connect(this.bus());
     src.start(0, Math.random() * buf.duration); // zufälliger Einstieg: klingt nicht jedes Mal gleich
-    this.node = { src, gain, wave };
+    this.node = { src, gain, wave, name };
+    this.startSwell();
+  }
+
+  // Dieselbe Datei lief gerade aus: wieder hochblenden statt eine zweite Quelle zu starten.
+  revive(node) {
+    glide(node.gain.gain, this.level, this.board.ctx.currentTime, this.fade);
+    this.node = node;
     this.startSwell();
   }
 
@@ -120,16 +136,29 @@ class LoopSlot {
 
   fadeOut() {
     if (!this.node) return;
-    const { src, gain } = this.node;
-    const t = this.board.ctx.currentTime;
     clearTimeout(this.swellTimer);
-    glide(gain.gain, 0, t, this.fade);
-    src.stop(t + this.fade + 0.05);
+    if (this.fading) this.kill(this.fading, 0.3); // höchstens eine auslaufende Quelle je Platz
+    const node = this.node;
+    glide(node.gain.gain, 0, this.board.ctx.currentTime, this.fade);
+    node.kill = setTimeout(() => {
+      if (this.fading === node) this.fading = null;
+      try { node.src.stop(); } catch { /* schon beendet */ }
+    }, (this.fade + KILL_PAD) * 1000);
+    this.fading = node;
     this.node = null;
+  }
+
+  kill(node, secs) {
+    clearTimeout(node.kill);
+    const t = this.board.ctx.currentTime;
+    glide(node.gain.gain, 0, t, secs);
+    try { node.src.stop(t + secs); } catch { /* schon beendet */ }
+    if (this.fading === node) this.fading = null;
   }
 
   stop() {
     this.name = null;
+    this.loading = null;
     this.req++;
     this.fadeOut();
   }
@@ -145,6 +174,7 @@ export class SoundBoard {
     this.volume = 0.8;
     this.levels = { ...DEFAULT_LEVELS };
     this.buffers = new Map();
+    this.failedAt = new Map(); // Name → Zeitpunkt (s) des letzten Fehlschlags
     this.fx = null;
     this.fxGen = 0;
     this.lastVariant = new Map();
@@ -160,6 +190,11 @@ export class SoundBoard {
     this.previewGen = 0; // jede neue Probe und jeder Rollen-Sound macht ältere, noch ladende Proben ungültig
     this.onPlaying = null; // Rückmeldung: Effekt läuft (true) / ist zu Ende (false)
     this.lastFail = null; // 'blocked' (Browser sperrt Ton) oder 'missing' (Datei fehlt)
+  }
+
+  // Uhr für Wartezeiten (s); in Tests ersetzbar.
+  clock() {
+    return Date.now() / 1000;
   }
 
   get atmoName() {
@@ -228,6 +263,8 @@ export class SoundBoard {
 
   load(name) {
     if (!this.buffers.has(name)) {
+      const failed = this.failedAt.get(name);
+      if (failed !== undefined && this.clock() - failed < RETRY_MISSING) return Promise.resolve(null);
       const p = fetch(`${this.base}${name}.mp3`)
         .then((r) => {
           if (!r.ok) throw new Error(String(r.status));
@@ -235,7 +272,8 @@ export class SoundBoard {
         })
         .then((b) => this.ctx.decodeAudioData(b))
         .catch(() => {
-          this.buffers.delete(name); // Fehlschlag nicht merken: beim nächsten Mal erneut versuchen
+          this.buffers.delete(name);
+          this.failedAt.set(name, this.clock()); // erst nach RETRY_MISSING erneut versuchen
           return null;
         });
       this.buffers.set(name, p);

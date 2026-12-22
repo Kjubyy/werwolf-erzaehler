@@ -1,7 +1,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
-import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard } from '../js/audio.js';
+import { pickEvent, EVENT_COOLDOWN, EVENT_AFTER_FX, LEVELS, DEFAULT_LEVELS, SoundBoard, RETRY_MISSING } from '../js/audio.js';
 import { SOUND_NAMES } from '../js/flow.js';
 import { installFakeAudio, FakeBuffer, flush } from './helpers/fake-audio.js';
 
@@ -157,4 +157,45 @@ test('Dieselbe Schleife mit neuem Pegel wird nachgeführt, ohne auf 0 zu springe
   assert.ok(Math.abs(node.gain.gain.at(10) - 0.4) < 1e-6, 'Start am alten Pegel');
   assert.ok(Math.abs(node.gain.gain.at(10 + b.layerSlots[0].fade) - 0.2) < 1e-6, 'neuer Pegel');
   b.stopAtmo();
+});
+
+test('Schnelles Hin und Her: dieselbe auslaufende Schleife wird wiederbelebt', async () => {
+  const fake = installFakeAudio({ a: { duration: 30 }, b: { duration: 30 } });
+  const board = new SoundBoard();
+  await board.unlock();
+  const ctx = fake.ctxs[0];
+  for (let i = 0; i < 8; i++) {
+    await board.atmo('a'); ctx.advance(0.2);
+    await board.atmo('b'); ctx.advance(0.2);
+  }
+  assert.equal(ctx.started.filter((s) => s.loop).length, 2);
+  board.stopAtmo();
+});
+
+test('Höchstens eine auslaufende Quelle je Platz: die ältere stoppt in 0,3 s', async () => {
+  const fake = installFakeAudio({ a: { duration: 30 }, b: { duration: 30 }, c: { duration: 30 } });
+  const board = new SoundBoard();
+  await board.unlock();
+  const ctx = fake.ctxs[0];
+  await board.atmo('a'); ctx.advance(0.1);
+  await board.atmo('b'); ctx.advance(0.1);
+  await board.atmo('c');
+  const a = ctx.started.find((s) => s.name === 'a');
+  assert.ok(Math.abs(a.stopAt - (ctx.currentTime + 0.3)) < 1e-9, `Stopp bei ${a.stopAt}`);
+  board.stopAtmo();
+});
+
+test('Fehlende Schleife wird erst nach 60 s erneut angefragt', async () => {
+  const fake = installFakeAudio({});
+  const b = new SoundBoard();
+  await b.unlock();
+  let now = 1000;
+  b.clock = () => now;
+  await b.atmo('atmo-nacht');
+  await b.atmo('atmo-nacht');
+  await b.atmo('atmo-nacht');
+  assert.equal(fake.fetched.filter((n) => n === 'atmo-nacht').length, 1);
+  now += RETRY_MISSING + 1;
+  await b.atmo('atmo-nacht');
+  assert.equal(fake.fetched.filter((n) => n === 'atmo-nacht').length, 2);
 });
