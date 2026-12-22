@@ -63,7 +63,9 @@ Effekte: Ausschnitt aus [three.js](https://github.com/mrdoob/three.js) r187, Liz
 - Dokumentation: [`docs/README.md`](docs/README.md)
 
 ## Hosting
-GitHub Pages: *Settings → Pages → Deploy from a branch → `main` / `(root)`*
+GitHub Pages über GitHub Actions (`.github/workflows/pages.yml`): Bei jedem Push auf `main` laufen die Tests,
+danach wird nur die App veröffentlicht (`index.html`, `styles.css`, `sw.js`, `manifest.webmanifest`, `js/`, `icons/`,
+`fonts/`, `sounds/`, `vendor/`). Einmalig einstellen: *Settings → Pages → Source → GitHub Actions*.
 
 ## Lizenz
 Code: alle Rechte vorbehalten (keine offene Lizenz, Entscheidung E1). Fremdmaterial mit eigenen Lizenzen:
