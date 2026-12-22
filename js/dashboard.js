@@ -2,7 +2,7 @@
 // Alle Änderungen laufen über players.js; die App übergibt nur Zugriff auf den Spielstand.
 import {
   assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, protect, lastProtected,
-  setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, cleanName,
+  setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames,
 } from './players.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,9 +35,10 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
   const has = () => (getGame()?.players?.length ?? 0) > 0;
 
   // --- Start-Bildschirm: Namen eintragen ---------------------------------
-  const names = () => $('player-names').value.split('\n').map(cleanName).filter(Boolean);
+  // dieselbe Regel wie setPlayers: Zähler, Schnellstart-Info und neues Spiel nennen dieselbe Zahl
+  const names = () => uniqueNames($('player-names').value.split('\n'));
   const countText = () => {
-    const n = new Set(names().map((x) => x.toLowerCase())).size;
+    const n = names().length;
     $('player-count').textContent = n ? `${n} Spieler` : 'Leer lassen für den Schnellstart ohne Namen.';
   };
   $('player-names').addEventListener('input', countText);
@@ -114,6 +115,8 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
       if (has() && step.id === 'floetenspieler') {
         parts.push(el('p', { class: 'track-q' }, 'Verzaubert'), chips(alive, {
           pressed: (p) => t.charmed.includes(p.id),
+          disabled: (p) => p.role === 'floetenspieler' && !t.charmed.includes(p.id), // verzaubert sich nicht selbst
+          note: (p) => (p.role === 'floetenspieler' ? 'Flötenspieler' : null),
           onPick: (p) => go(toggleCharmed(getGame(), p.id)),
         }));
       }

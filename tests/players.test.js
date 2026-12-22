@@ -4,6 +4,7 @@ import { createGame, next, currentStep, setDead } from '../js/game.js';
 import {
   setPlayers, addPlayer, setRole, setPlayerDead, usePotion, protect, lastProtected, setMayor,
   toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, assignableRoles, withPlayerFields,
+  cleanName, uniqueNames,
 } from '../js/players.js';
 
 const base = () => setPlayers(createGame('neumond', ['werwolf', 'seherin', 'hexe', 'heiler', 'amor', 'hauptmann']), ['Anna', 'Ben', 'Cem', 'Dora', ' anna ', '']);
@@ -113,4 +114,47 @@ test('Rückgängig setzt nur die Rollen zurück, die der Eintrag geändert hat',
   assert.ok(g.dead.includes('seherin'));
   g = undo(g);
   assert.ok(!g.dead.includes('seherin') && g.dead.includes('hexe'));
+});
+
+test('Rolle eines toten Spielers korrigieren belebt die alte Rolle (T7)', () => {
+  const dead = setPlayerDead(setRole(base(), 'p3', 'seherin'), 'p3', true);
+  assert.deepEqual(dead.dead, ['seherin']);
+  const fixed = setRole(dead, 'p3', 'hexe');
+  assert.deepEqual(fixed.dead, ['hexe']);
+  assert.deepEqual(undo(fixed).dead, ['seherin'], 'Rückgängig stellt den alten Stand her');
+  assert.deepEqual(setRole(dead, 'p3', null).dead, [], 'Rolle entfernt: alte Rolle lebt wieder');
+});
+
+test('Rolle korrigieren lässt einen von Hand gesetzten Tod stehen', () => {
+  const g = setRole(setDead(setRole(base(), 'p3', 'seherin'), 'hexe', true), 'p3', 'heiler');
+  assert.deepEqual(g.dead, ['hexe']);
+});
+
+test('setRole(null) und setMayor(null): Verlauf und Rückgängig (T20)', () => {
+  const g = setRole(base(), 'p1', 'seherin');
+  const none = setRole(g, 'p1', null);
+  assert.equal(none.log.at(-1).text, 'Anna hat keine Rolle');
+  assert.equal(undo(none).players[0].role, 'seherin');
+  const m = setMayor(g, 'p2');
+  const off = setMayor(m, null);
+  assert.equal(off.log.at(-1).text, 'Kein Bürgermeister');
+  assert.equal(undo(off).track.mayor, 'p2');
+});
+
+test('Flötenspieler kann sich nicht selbst verzaubern, Tote werden nicht verzaubert (T17)', () => {
+  let g = setPlayers(createGame('neumond', ['werwolf', 'floetenspieler']), ['Anna', 'Ben', 'Cem']);
+  g = setRole(g, 'p1', 'floetenspieler');
+  assert.equal(toggleCharmed(g, 'p1'), g);
+  const dead = setPlayerDead(g, 'p3', true);
+  assert.equal(toggleCharmed(dead, 'p3'), dead);
+  assert.deepEqual(toggleCharmed(g, 'p2').track.charmed, ['p2']);
+});
+
+test('Lange Namen: nach dem Kürzen ohne Leerzeichen am Ende, Kollisionen nummeriert', () => {
+  assert.equal(cleanName('abcdefghijklmnopqrstuvw xyz'), 'abcdefghijklmnopqrstuvw');
+  assert.equal(cleanName(`${'a'.repeat(23)}😀😀`), `${'a'.repeat(23)}😀`, 'Emoji wird nicht zerteilt');
+  assert.deepEqual(uniqueNames(['Maximilian Mustermann-Schulze', 'Maximilian Mustermann-Schmidt', 'Anna', ' anna ', '']),
+    ['Maximilian Mustermann-Sc', 'Maximilian Mustermann- 2', 'Anna']);
+  const g = setPlayers(createGame('standard', ['werwolf']), ['Maximilian Mustermann-Schulze', 'Maximilian Mustermann-Schmidt']);
+  assert.equal(g.players.length, 2, 'kein Spieler fällt still weg');
 });
