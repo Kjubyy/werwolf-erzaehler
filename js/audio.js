@@ -244,7 +244,8 @@ export class SoundBoard {
     this.planned = new Map(); // beim Vorladen gewählte nächste Fassung je Varianten-Liste
     this.lastPreview = new Map(); // eigene Merkliste: Probehören lässt die Fassungen des Spiels unberührt
     this.atmoSlot = new LoopSlot(this, ATMO_LEVEL, 'atmo');
-    this.layerSlots = [new LoopSlot(this, ATMO_LEVEL, 'atmo'), new LoopSlot(this, ATMO_LEVEL, 'atmo')]; // Natur-Schichten
+    // Natur-Schichten: höchstens vier zugleich (Abstimmung mit Regen: Bäume, Bach, Grillen, Regen)
+    this.layerSlots = Array.from({ length: 4 }, () => new LoopSlot(this, ATMO_LEVEL, 'atmo'));
     this.bedSlot = new LoopSlot(this, BED_LEVEL, 'bed', BED_FADE);
     this.eventGap = EVENT_GAP.day;
     this.events = [];

@@ -18,6 +18,7 @@ const SHELL = [
   'js/controls.js',
   'js/dashboard.js',
   'js/audio.js',
+  'js/soundscape.js',
   'js/flow.js',
   'js/fx.js',
   'js/fxevents.js',
