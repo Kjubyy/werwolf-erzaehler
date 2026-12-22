@@ -436,7 +436,6 @@ body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f
 #round-list li.past svg.art { color: var(--muted); opacity: 0.5; }
 #round-list li.opt { color: var(--muted); }
 #round-list li.now { border-color: var(--accent); color: var(--text); font-weight: 700; font-style: normal; }
-#round-list li.dead { color: var(--muted); text-decoration: line-through; }
 
 /* --- Ereigniskarte (Neumond) --------------------------------------------- */
 #event-every-box .note { margin-top: 6px; }
@@ -493,13 +492,11 @@ body.night #btn-next:not(.locked) { border: var(--border-w-strong) solid #b8913f
 .dead-chips, .card-q { width: 100%; display: grid; gap: var(--space-1); }
 .dead-chips .chip { flex-direction: row; gap: var(--space-1); }
 .dead-chips .chip svg.art { width: 22px; height: 22px; }
-.dead-chips .chip[aria-pressed="true"] { background: transparent; color: var(--muted); border: var(--border-w) solid var(--danger); padding: var(--space-1) var(--space-3); text-decoration: line-through; font-weight: 400; }
 .track-hint { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: var(--border-w) dashed var(--accent); border-radius: var(--radius); color: var(--text); font-size: var(--text-s); }
 .track-hint button { justify-self: start; }
 .players-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .players-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .players-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9em) auto; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border: var(--border-w) solid var(--line); border-radius: var(--radius-s); background: var(--bg); }
-.players-list li.is-dead .p-name { color: var(--muted); text-decoration: line-through; }
 .p-name { display: flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 .p-name .badge svg.art { width: 18px; height: 18px; color: var(--accent); }
 .players-list select { padding: var(--space-1) var(--space-2); width: 100%; }
@@ -569,6 +566,20 @@ body.playing #step-card .card-front { animation: glow 1.6s ease-in-out infinite;
   50% { box-shadow: inset 0 0 0 5px var(--panel), inset 0 0 0 6px var(--accent), inset 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent), 0 18px 40px rgb(0 0 0 / 0.45); }
 }
 #step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-size: var(--text-l); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+/* Tot sieht überall gleich aus: Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche */
+#round-list li.dead, .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
+.players-list li.is-dead, dialog .checklist label:has(input:checked) {
+  border-color: var(--danger); background: transparent; color: var(--muted); font-weight: 400;
+}
+/* bei den Chips bleibt der Rand 1 px schmal; der Innenabstand wie ungedrückt */
+.dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"] { border-width: var(--border-w); padding: var(--space-1) var(--space-3); }
+#round-list li.dead, .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
+.players-list li.is-dead .p-name, dialog .checklist label:has(input:checked) { text-decoration: line-through; }
+.chip.death[aria-pressed="true"] small { color: var(--muted); }
+#round-list li.dead svg.art, .dead-chips .chip[aria-pressed="true"] svg.art, dialog .checklist label:has(input:checked) svg.art { color: var(--muted); opacity: 0.45; }
+/* Hausregel: Hinweis nur für den Erzähler; auf dem großen Bildschirm (TV) sehen ihn alle, dort entfällt er */
+#step-sham { margin: 0; color: var(--muted); font-size: var(--text-s); font-style: italic; font-family: var(--book); }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) { #step-sham { display: none; } }
 .stage-text { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; }
 #play .stage .stage-text { min-height: 0; flex-shrink: 1; overflow-y: auto; scrollbar-width: thin; }
 body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { flex-shrink: 0; overflow: visible; }
@@ -708,9 +719,6 @@ dialog .checklist label { background: var(--bg); }
 /* 320 px: Kästchen, Symbol und „Seherin“ passen nur mit engeren Abständen in die halbe Breite */
 @media (max-width: 359px) { dialog#menu .checklist label { min-width: 0; gap: var(--space-1); padding-inline: var(--space-2); } }
 /* Tote Rollen im Menü: abgehakt = Karte gestrichen */
-dialog .checklist label:has(input:checked) { border-color: var(--danger); }
-dialog .checklist label:has(input:checked) .name { text-decoration: line-through; color: var(--muted); }
-dialog .checklist label:has(input:checked) svg.art { color: var(--muted); opacity: 0.45; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 .dialog-head h2 { margin: 0; font-family: var(--display); font-size: var(--text-2xl); color: var(--accent); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }

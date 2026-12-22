@@ -5,7 +5,7 @@ import { parseGame, serializeGame } from '../js/storage.js';
 import {
   setPlayers, addPlayer, setRole, setPlayerDead, usePotion, protect, lastProtected, setMayor,
   toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, assignableRoles, withPlayerFields,
-  cleanName, uniqueNames, setCard, revive,
+  cleanName, uniqueNames, setCard, revive, publicLogText,
 } from '../js/players.js';
 
 const base = () => setPlayers(createGame('neumond', ['werwolf', 'seherin', 'hexe', 'heiler', 'amor', 'hauptmann']), ['Anna', 'Ben', 'Cem', 'Dora', ' anna ', '']);
@@ -233,4 +233,17 @@ test('Spieler: Wiederbeleben lässt anders vergebene oder ältere Karten stehen'
   // Karte aus einer früheren Runde
   g = revive({ ...setCard(setPlayerDead(base(), 'p1', true), 'p1', 'seherin'), round: 2 }, 'p1');
   assert.equal(g.players[0].role, 'seherin');
+});
+
+test('Verlauf im Menü: Rollen nur bei Toten', () => {
+  let g = setRole(setRole(base(), 'p1', 'seherin'), 'p2', 'hexe');
+  g = setRole(g, 'p3', 'dorf');
+  g = setPlayerDead(g, 'p2', true);
+  const shown = () => history(g).map((e) => publicLogText(g, e.text));
+  assert.deepEqual(shown(), ['Ben (Hexe) ist tot', 'Cem: Karte vergeben', 'Ben ist Hexe', 'Anna: Karte vergeben']);
+  g = revive(g, 'p2');
+  assert.deepEqual(shown(), ['Ben lebt wieder', 'Ben ist tot', 'Cem: Karte vergeben', 'Ben: Karte vergeben', 'Anna: Karte vergeben']);
+  // Wer nicht (mehr) in der Liste steht, gilt nicht als tot
+  assert.equal(publicLogText(g, 'Zoe (Seherin) lebt wieder'), 'Zoe lebt wieder');
+  assert.equal(publicLogText(g, 'Bürgermeister: Anna'), 'Bürgermeister: Anna');
 });

@@ -531,7 +531,7 @@ function renderRoundList() {
       if (i < game.index) li.className = 'past';
       if (i === game.index) { li.className = 'now'; li.setAttribute('aria-current', 'step'); }
       if (st.optional) li.classList.add('opt');
-      if (st.dead) li.classList.add('dead');
+      if (st.dead && !game.callDead) li.classList.add('dead'); // Hausregel: niemand soll sehen, wer tot ist
       ol.append(li);
     }
     nodes.push(h, ol);
@@ -711,6 +711,7 @@ function render(autoplay) {
     $('step-icon').replaceChildren(art(w.art, 'figure'));
     $('step-label').textContent = w.label;
     $('step-cue').hidden = true;
+    $('step-sham').hidden = true;
     $('cases').hidden = true;
     $('event-panel').hidden = true;
     $('up-next').textContent = '';
@@ -730,6 +731,7 @@ function render(autoplay) {
   $('step-label').textContent = step.label;
   $('step-cue').hidden = !(showCues && step.cue);
   $('step-cue').textContent = step.cue;
+  $('step-sham').hidden = !step.dead; // nur mit Hausregel: der Erzähler ruft eine tote Rolle zum Schein auf
   const casesKey = step.cases.map((c) => `${c.id}:${c.hint}`).join('|');
   if (changed) playedCases = new Set();
   if (changed || casesKey !== lastCasesKey) { renderCases(step); lastCasesKey = casesKey; }
