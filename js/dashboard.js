@@ -154,7 +154,7 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         const potion = (kind, label) => {
           const used = t[kind];
           return el('button', { class: 'chip potion', 'aria-pressed': String(!!used), onclick: () => go(usePotion(getGame(), kind, !used)) },
-            label, el('small', {}, used ? `verbraucht in Nacht ${used}` : 'noch da'));
+            el('span', {}, label), el('small', {}, used ? `verbraucht in Nacht ${used}` : 'noch da'));
         };
         parts.push(el('p', { class: 'track-q' }, 'Tränke'), el('div', { class: 'chips' }, potion('heal', 'Heiltrank'), potion('poison', 'Gifttrank')));
       }
