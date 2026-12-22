@@ -1,12 +1,13 @@
 // Verbindet Oberfläche, Spielzustand und Audio.
 import { rolesForMode } from './roles.js';
 import { winnersFor, soundFor, AMBIENT_EVENTS, AMBIENT_LAYERS } from './flow.js';
+import { soundscape, soundsOf, upcomingSounds } from './soundscape.js';
 import {
   createGame, currentStep, peekNext, next, prev, setDead, endGame,
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
   canNext, confirmEvent, endEvent, eventList, setCallDead,
 } from './game.js';
-import { SoundBoard, LEVELS, DEFAULT_LEVELS, EVENT_GAP, PHASE_FADE, TEST_TONE, DEFAULT_VOLUME, VOLUME_CURVE, storedVolume } from './audio.js';
+import { SoundBoard, LEVELS, DEFAULT_LEVELS, TEST_TONE, DEFAULT_VOLUME, VOLUME_CURVE, storedVolume } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
 import { snapshot, fxEvents } from './fxevents.js';
 import { livingState, applyLiving } from './living.js';
@@ -652,14 +653,8 @@ function showPhaseBanner(step) {
   banner.classList.add('show');
 }
 
-// Sounds, die als Nächstes gebraucht werden: alle Fassungen des nächsten Schritts, sein Bett und die Schleifen seiner Phase.
-function upcomingSounds(g) {
-  const n = peekNext(g);
-  const amb = AMBIENT_LAYERS[n.phase];
-  return [n.sound, n.bed, amb.atmo, ...amb.layers.map((l) => l.name)];
-}
-
 let lastKey = null;
+let stepStinger = null; // Stinger-Liste des gezeigten Schritts: „Nochmal“ bleibt dabei, auch wenn die Stufe inzwischen steigt
 function render(autoplay) {
   const locked = !!game.ended;
   // Laufenden Effekt nur abbrechen, wenn sich der Schritt wirklich geändert hat (nicht z. B. beim Markieren im Menü).
@@ -692,7 +687,8 @@ function render(autoplay) {
     fx.handle(fxEvents(fxPrev, snap), $('step-card').getBoundingClientRect());
     fxPrev = snap;
   }
-  applyLiving(livingState(game), fx); // lebendiger Hintergrund: bei jedem Rendern, kostet nichts ohne Änderung
+  const living = livingState(game);
+  applyLiving(living, fx); // lebendiger Hintergrund: bei jedem Rendern, kostet nichts ohne Änderung
   $('controls').hidden = locked;
   $('end-controls').hidden = !locked;
   if (locked) { syncRepeat(); $('btn-skip').disabled = true; $('dead-chips').hidden = true; }
@@ -755,13 +751,10 @@ function render(autoplay) {
   $('btn-next').classList.toggle('locked', blocked);
   $('btn-next').title = blocked ? 'Erst „Karte vorgelesen & erledigt“ antippen' : '';
 
-  const amb = AMBIENT_LAYERS[step.phase];
-  const fade = PHASE_FADE[step.phase];
-  audio.atmo(amb.atmo, { fade });
-  audio.layers(amb.layers, { fade });
-  audio.bed(step.bed);
-  audio.ambience(AMBIENT_EVENTS[step.phase], EVENT_GAP[step.phase]);
-  if (autoplay && !step.optional) playSound(step.sound);
+  const scape = soundscape({ game, step, living });
+  audio.scene(scape); // Atmo, Schichten, Bett, Ereignisse, Musik und Nebel in einem Aufruf
+  if (changed) stepStinger = scape.stinger;
+  if (autoplay && scape.stinger) playSound(scape.stinger);
   audio.preload(upcomingSounds(game)); // beim nächsten Tippen nichts mehr dekodieren (kein Ruckler im Funken-Effekt)
 }
 
@@ -898,7 +891,7 @@ function renderEndDialog() {
     button(w.art, w.label, () => {
       audio.resume();
       for (const d of document.querySelectorAll('dialog[open]')) d.close();
-      audio.stopAtmo();
+      audio.scene(soundscape({ game: { ended: true }, step: null })); // Musik 1,5 s, Atmo 4 s aus
       go(endGame(game, w.id), false);
       playSound(w.sound);
       focusMain();
@@ -1027,9 +1020,11 @@ function explainBusyPreview(button) {
 }
 
 async function startGame() {
-  // sofort in der Geste entsperren (iOS), dann die erste Nacht im Leerlauf vorladen
-  const night = AMBIENT_LAYERS.night;
-  audio.unlock().then(() => audio.preload([soundFor('nacht'), night.atmo, ...night.layers.map((l) => l.name)])).catch(() => {});
+  // sofort in der Geste entsperren (iOS), dann die erste Nacht samt Musik im Leerlauf vorladen
+  // (eigener Probe-Stand: das neue Spiel entsteht erst weiter unten, womöglich erst nach einer Rückfrage)
+  const first = createGame(mode, [...chosenByMode[mode]], { eventEvery, callDead });
+  const firstNight = soundsOf(soundscape({ game: first, step: currentStep(first), living: livingState(first) }));
+  audio.unlock().then(() => audio.preload(firstNight)).catch(() => {});
   // Über einen neueren Stand wird nicht gespeichert: statt ungesichert zu spielen, erst neu laden
   syncIfChanged();
   if (newer) { goStart(); return; }
@@ -1078,8 +1073,7 @@ const doPrev = () => { if (!canPrev(game)) return; audio.resume(); go(prev(game)
 const doRepeat = () => {
   audio.resume();
   if (game.ended) return playSound(winnerOf(game).sound);
-  const step = currentStep(game);
-  if (step.sound) playSound(step.sound, { again: true }); // dieselbe Fassung, wie die Hilfe verspricht
+  if (stepStinger) playSound(stepStinger, { again: true }); // dieselbe Fassung, wie die Hilfe verspricht
 };
 $('btn-next').addEventListener('click', doNext);
 $('btn-prev').addEventListener('click', doPrev);

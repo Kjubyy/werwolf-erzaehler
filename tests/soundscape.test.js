@@ -1,7 +1,9 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { tierFor, sceneFor, soundscape, END, NIGHT_GAP } from '../js/soundscape.js';
-import { buildRound, SOUND_NAMES } from '../js/flow.js';
+import { tierFor, sceneFor, soundscape, upcomingSounds, END, NIGHT_GAP } from '../js/soundscape.js';
+import { createGame, currentStep, next } from '../js/game.js';
+import { livingState } from '../js/living.js';
+import { buildRound, SOUND_NAMES, soundFor } from '../js/flow.js';
 import { rolesForMode } from '../js/roles.js';
 import { SoundBoard } from '../js/audio.js';
 import { installFakeAudio } from './helpers/fake-audio.js';
@@ -173,4 +175,26 @@ test('tierFor ohne Spielerliste: kleine Rollenauswahl springt beim ersten Tod ni
 
 test('Stufe 1 ist auch am Handy spürbar: Nacht-Ereignisse kommen dichter als in Stufe 0', () => {
   assert.deepEqual(NIGHT_GAP[1], [5, 15]);
+});
+
+test('upcomingSounds: am Rundenwechsel zählt die Stufe des nächsten Schritts', () => {
+  const g = createGame('standard', roles);
+  const last = { ...g, round: 2, index: buildRound({ ...g, round: 2 }).length - 1 };
+  const [stinger] = upcomingSounds(last);
+  assert.deepEqual(stinger, soundFor('nacht', 2)); // Runde 3: auch die harte Fassung
+  assert.deepEqual(stinger, soundscape({ game: next(last), step: currentStep(next(last)), living: livingState(next(last)) }).stinger);
+});
+
+test('upcomingSounds: genau die Klänge, die der nächste Schritt spielt (Stinger, Bett, Schleifen, Stems, Regen)', () => {
+  let g = createGame('standard', roles);
+  for (let i = 0; i < 80; i++) {
+    const list = upcomingSounds(g).flat().filter(Boolean);
+    const h = g.events && currentStep(g).gate ? { ...g, events: { ...g.events, [g.round]: { kind: 'sofort' } } } : g;
+    const n = next(h);
+    const s = soundscape({ game: n, step: currentStep(n), living: livingState(n) });
+    const want = [s.stinger, s.bed, s.atmo, ...s.layers.map((l) => l.name), ...Object.keys(s.music?.stems ?? {})].flat().filter(Boolean);
+    assert.deepEqual(list, want, `Runde ${n.round} ${currentStep(n).id}`);
+    g = n;
+  }
+  assert.ok(g.round >= 4);
 });

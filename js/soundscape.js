@@ -2,7 +2,8 @@
 // Rein (ohne DOM, ohne Audio): app.js reicht das Ergebnis an audio.scene() weiter.
 // Geheimhaltung: Die Stufe hängt nur an der Runde und an den öffentlich bekannten Toten, nie an verdecktem Wissen.
 import { soundFor, bedFor, MUSIC, AMBIENT_EVENTS, AMBIENT_LAYERS, NIGHT_EXTRA, RAIN } from './flow.js';
-import { gloomFor } from './living.js';
+import { gloomFor, livingState } from './living.js';
+import { peekNext, roundSteps } from './game.js';
 import { PHASE_FADE } from './audio.js';
 
 const dB = (x) => 10 ** (x / 20);
@@ -110,4 +111,15 @@ export function soundscape({ game, step, living = {} }) {
     lowpass: living.weather === 'nebel' ? 1800 : null,
     stinger: step.optional || !step.sound ? null : soundFor(step.id, tier),
   };
+}
+
+// Alle Dateien eines Klangbilds, die vorab geladen werden sollen (Stinger kann eine Liste von Fassungen sein).
+export const soundsOf = (s) => [s.stinger, s.bed, s.atmo, ...s.layers.map((l) => l.name), ...Object.keys(s.music?.stems ?? {})];
+
+// Sounds des nächsten Schritts. Am Rundenwechsel gelten Stufe und Wetter der nächsten Runde,
+// sonst würde eine andere Fassungs-Liste vorgeladen als gespielt.
+export function upcomingSounds(game) {
+  const step = peekNext(game);
+  const ahead = game.index + 1 < roundSteps(game).length ? { ...game, index: game.index + 1 } : { ...game, round: game.round + 1, index: 0 };
+  return soundsOf(soundscape({ game: ahead, step, living: livingState(ahead) }));
 }
