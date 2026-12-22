@@ -151,7 +151,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Glutrot** (#e58a72): zerstörerische Aktionen, Stumm-Hinweis.
 - **Siegfarben** nur als Hintergrund am Spielende.
 
-**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins.
+**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins. Gewählt heißt deshalb überall: getönte Fläche (18 % Akzent; Spielart-Karte 12 %), 2 px Akzentrand, Text in `--text`, nie eine volle Goldfläche und kein Schein. Verbraucht (Hexentrank) ist gestrichelt, gedimmt und durchgestrichen. Der Mond ist nachts auf 78 % gedämpft.
 
 ## Typography
 - **Grenze Gotisch** (lokal, OFL): Schrittname (Display), App-Titel mit goldener Initiale (Headline), Kapitel und Dialog-Titel (Title), Hauptknöpfe.
@@ -185,7 +185,7 @@ Alle Werte stehen als CSS-Variablen in `:root` (styles.css). Neue Regeln verwend
 - **Bewegung:** `--press` 0,97 (Knopf gibt nach), `--dur-fast` 0,12s, `--dur` 0,2s.
 
 ## Bedienelemente
-- **Schalter** (`label.switch`): Text links, eigene Wippe rechts (48 × 28px, an = Kerzengold mit dunklem Griff). Die ganze Zeile ist antippbar und mindestens 44px hoch; das `<input type="checkbox">` bleibt darunter, Tastatur und Vorlesen funktionieren wie gewohnt.
+- **Schalter** (`label.switch`): Text links, eigene Wippe rechts (48 × 28px, an = getönte Fläche mit Akzentrand, Griff in Kerzengold). Die ganze Zeile ist antippbar und mindestens 44px hoch; das `<input type="checkbox">` bleibt darunter, Tastatur und Vorlesen funktionieren wie gewohnt.
 - **Kästchen** (Tote Rollen, Dashboard „tot“): eigener Rahmen (24px, 2px Linie), abgehakt mit goldenem Haken.
 - **Regler:** goldene Spur bis zum Griff, Rest in gedämpfter Linie; runder Griff 26px in Kerzengold. Die Spur liest `--fill`, das `js/controls.js` aus dem Wert setzt (Firefox: `::-moz-range-progress`).
 - **Menü in Gruppen:** Schnellaktionen · Spieler (nur mit Dashboard) · Tote Rollen · Sonder-Sounds · Ereignisse (Neumond) · Einstellungen · Spiel. Jede Gruppe hat dieselbe Überschrift: Buch-Serif kursiv, kleines Symbol in Kerzengold aus dem Sprite, feine Linie bis zum Rand. Gruppen ohne Inhalt verschwinden ganz.
@@ -205,7 +205,7 @@ Eine Spalte (max. 640px, ab 700px 760px), Abstände aus dem 8er-Raster (siehe To
 - **Sieger:** Figur wächst 0,7s auf.
 - **Mikro-Bewegungen:** Knöpfe und Karten geben beim Drücken auf 0,97 nach, aufgedeckte Rollenkarten heben sich 2px mit weichem Schatten, Schalter-Griff gleitet 0,2s, Haken wächst ein. Nur `transform`/`opacity`; bei `prefers-reduced-motion` alles sofort und ohne Nachgeben.
 - **Effekt-Ebene (Three.js, Phase 5):** Nacht 2,6s (abdunkeln, Mond geht an freier Stelle auf, Nebel), Tag 3,2s (Mond verblasst, Morgenrot mit Strahlen, Nebel löst sich), Funken beim Aufdecken nach 0,25s, Ring um die Ereigniskarte, Sieg je Partei (Dorf: Morgenrot in Gold, Werwölfe: Blutmond, Verliebte: Rosa, Flötenspieler: Blau). Liegt hinter allen Inhalten, blockiert nie.
-- **Mond-Platzierung:** Die Mondscheibe sitzt nur dort, wo kein Text, Knopf oder Bedienelement liegt (Kandidaten im oberen Teil gegen die Rechtecke der sichtbaren Inhalte, mit Abstand). Bleibt die Stelle frei, bleibt der Mond; muss er umziehen, blendet er kurz aus und an der neuen Stelle ein. Ist ein Dialog offen, ist er ausgeblendet. Ohne freien Platz bleibt nur sein Schein am oberen Rand. Geprüft wird nur bei Größenänderung, Schrittwechsel, Bildschirm- oder Inhaltsänderung und Dialog auf/zu, nie pro Bild. Stufen *Aus / Sparsam / Voll*; bei reduzierter Bewegung 0,6s Überblendung ohne Funken und ohne Drift.
+- **Mond-Platzierung:** Die Mondscheibe sitzt nur dort, wo kein Text, Knopf oder Bedienelement liegt (Kandidaten im oberen Teil gegen die Rechtecke der sichtbaren Inhalte, mit Abstand). Bleibt die Stelle frei, bleibt der Mond; muss er umziehen, blendet er kurz aus und an der neuen Stelle ein. Ist ein Dialog offen, ist er ausgeblendet. Ohne freien Platz bleibt nur sein Schein am oberen Rand. Geprüft wird nur bei Größenänderung, Schrittwechsel, Bildschirm- oder Inhaltsänderung, nach dem Ende der Auftritts-Animation (sie verschiebt Inhalte, ohne ihre Größe zu ändern) und Dialog auf/zu, nie pro Bild. Stufen *Aus / Sparsam / Voll*; bei reduzierter Bewegung 0,6s Überblendung ohne Funken und ohne Drift.
 
 ## Lebendiger Hintergrund (Paket D)
 Im Spiel liegt hinter allem **dieselbe Szene wie auf dem Titelbild** („Düsterwald bei Nacht“: Kirche, Dorf, Wald, Hügel, Nebelbänder, Glühwürmchen, Mond mit Wolken), damit man das Dorf wiedererkennt. Ein Shader für beide (`js/title-scene.js`, Spielmodus `GAME`), gezeichnet von der Effekt-Ebene (`js/fx.js`); während des Spiels gibt es nur diesen einen WebGL-Kontext.

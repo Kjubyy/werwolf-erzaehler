@@ -60,7 +60,10 @@ const shot = async (p, name) => {
 };
 // Relative Leuchtdichte (0–1) einer berechneten Farbe, z. B. lum(p, '#btn-next', 'backgroundColor')
 const lum = (p, sel, prop) => p.$eval(sel, (el, k) => {
-  const [r, g, b] = getComputedStyle(el)[k].match(/[\d.]+/g).map(Number).map((v) => v / 255)
+  // color-mix liefert „color(srgb r g b)“ mit Werten 0–1, sonst rgb() mit 0–255
+  const css = getComputedStyle(el)[k];
+  const max = css.startsWith('color(') ? 1 : 255;
+  const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => v / max)
     .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }, prop);
@@ -265,6 +268,42 @@ const checks = {
       await context.close();
     }
     return { errors, info: infos.join('; ') };
+  },
+  // CRIT-A-05, SLOP-GATE-02, SLOP-AUDIT-03, CRIT-B-01: nachts leuchtet keine Auswahl; kein Goldschein um die Spielart
+  async A05_kerzen_nachts(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES, started: false } });
+    await p.click('#btn-setup');
+    const glow = await p.$eval('#modes button.on', (b) => getComputedStyle(b).boxShadow);
+    ok(!/28px/.test(glow), `Goldschein um gewählte Spielart: ${glow}`);
+    await p.goto(url);
+    // sessionStorage leeren, sonst stellt die App nach dem Neuladen wieder die Einrichtung her
+    await p.evaluate(() => { sessionStorage.clear(); const s = JSON.parse(localStorage.getItem('werwolf-setup')); s.started = true; localStorage.setItem('werwolf-setup', JSON.stringify(s)); });
+    await p.reload();
+    await p.click('#btn-quick');
+    await toStep(p, 'Hexe');
+    await p.click('#track-panel .potion >> nth=0');
+    const potion = await p.$eval('#track-panel .potion[aria-pressed="true"]', (b) => getComputedStyle(b).textDecorationLine);
+    ok(potion.includes('line-through'), `verbrauchter Trank sieht aktiv aus (${potion})`);
+    await p.click('#btn-menu');
+    const seg = await lum(p, '#fx-quality [aria-pressed="true"]', 'backgroundColor');
+    const sw = await lum(p, '#cues-toggle', 'backgroundColor');
+    await shot(p, 'a05-menu-nacht');
+    ok(seg < 0.05 && sw < 0.05, `nachts helle Auswahl: Segment ${seg.toFixed(3)}, Schalter ${sw.toFixed(3)} (Ziel < 0,05)`);
+    await context.close();
+    return { errors, info: `Segment ${seg.toFixed(3)}, Schalter ${sw.toFixed(3)}` };
+  },
+  // SLOP-GATE-03, CRIT-A-17: der Spiel-Mond ist nachts nicht heller als der Nachttext (#c4b9a2 ≈ 186)
+  async A17_mond_gedaempft(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { fx: 'voll', mode: 'standard', chosen: { standard: STD } } });
+    await p.click('#btn-quick');
+    await toStep(p, 'Seherin');
+    await p.waitForTimeout(4000);
+    const m = await p.evaluate(() => window.__fx.moon);
+    if (!m?.disc) { await context.close(); return { errors, info: 'keine Mondscheibe (kein Platz)' }; }
+    const v = await maxLum(p, { x: Math.max(0, m.x - m.r), y: Math.max(0, m.y - m.r), width: 2 * m.r, height: 2 * m.r });
+    await context.close();
+    ok(v < 186, `Mond hellster Punkt ${v.toFixed(0)} ≥ Nachttext 186`);
+    return { errors, info: `Mond max ${v.toFixed(0)}` };
   },
 };
 
