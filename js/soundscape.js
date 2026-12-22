@@ -1,12 +1,12 @@
 // Klangbild je Spielschritt: Szene, Steigerungsstufe 0–3, Atmo-Schichten, Ereignisse, Musik-Stems.
 // Rein (ohne DOM, ohne Audio): app.js reicht das Ergebnis an audio.scene() weiter.
-// Geheimhaltung: Die Stufe hängt nur an der Runde und an der Zahl der Toten, nie an geheimem Wissen.
+// Geheimhaltung: Die Stufe hängt nur an der Runde und an den öffentlich bekannten Toten, nie an verdecktem Wissen.
 import { soundFor, bedFor, MUSIC, AMBIENT_EVENTS, AMBIENT_LAYERS, NIGHT_EXTRA, RAIN } from './flow.js';
 import { gloomFor } from './living.js';
 import { PHASE_FADE } from './audio.js';
 
 const dB = (x) => 10 ** (x / 20);
-export const NIGHT_GAP = [[6, 18], [6, 18], [5, 14], [4, 12]]; // Abstand der Nacht-Ereignisse je Stufe (s)
+export const NIGHT_GAP = [[6, 18], [5, 15], [5, 14], [4, 12]]; // Abstand der Nacht-Ereignisse je Stufe (s)
 const DAY_GAP = [9, 26];
 const RARE_GAP = [20, 50];
 const PREDATOR = ['ev-wolf-fern', 'ev-rudel-fern', 'ev-unterholz-1', 'ev-unterholz-2', 'ev-unterholz-3'];
@@ -27,16 +27,17 @@ const TENSION_STEMS = [
   { 'mus-spannung-0': 1, 'mus-spannung-1': dB(-2), 'mus-spannung-2': dB(-4) },
 ];
 
+// Ohne Spielerliste zählt game.dead nur Rollenarten: Bei verdeckten Karten (callDead) verriete die Stufe sonst, dass eine
+// Sonderrolle gestorben ist. „Nur noch drei leben“ gibt es deshalb nur mit Spielerliste.
 export function tierFor(game) {
   if (!game) return 0;
   const round = Math.max(1, game.round | 0);
   let tier = Math.min(3, round - 1);
-  const gloom = gloomFor(game);
-  if (gloom >= 0.5) tier = Math.max(tier, 2);
   const players = game.players ?? [];
-  const dead = players.length ? players.filter((p) => p.dead).length : (game.dead ?? []).length;
-  const alive = players.length ? players.length - dead : (game.roles ?? []).length - dead;
-  if (gloom >= 0.75 || (dead > 0 && alive <= 3)) tier = 3;
+  const dead = players.filter((p) => p.dead).length;
+  const gloom = players.length ? dead / players.length : game.callDead ? 0 : gloomFor(game);
+  if (gloom >= 0.5) tier = Math.max(tier, 2);
+  if (gloom >= 0.75 || (dead > 0 && players.length - dead <= 3)) tier = 3;
   return tier;
 }
 

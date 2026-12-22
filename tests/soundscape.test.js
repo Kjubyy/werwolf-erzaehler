@@ -147,3 +147,30 @@ test('Gains aus der Lautheitsrechnung: Regen mono × 0,707, Spannung Stufe 3 ged
   const dawn = soundscape({ game: game(), step: stepOf('morgen'), living: {} });
   assert.equal(dbOf(dawn.music.stems['mus-tag-hell']), 1.5);
 });
+
+test('tierFor, Karten verdeckt: eine tote Sonderrolle klingt wie ein toter Dorfbewohner', () => {
+  const few = ['werwolf', 'seherin', 'hexe', 'dorfbewohner'];
+  for (const list of [few, roles]) {
+    for (const dead of [['seherin'], ['seherin', 'hexe'], ['seherin', 'hexe', 'werwolf']]) {
+      const hidden = (d) => tierFor(game({ round: 1, roles: list, dead: d, callDead: true }));
+      assert.equal(hidden(dead), hidden([]), `ohne Spielerliste: ${dead.join(', ')}`);
+    }
+  }
+  const players = Array.from({ length: 10 }, (_, i) => ({ name: `S${i}`, dead: i < 1 }));
+  const withList = (dead) => tierFor(game({ round: 1, roles: few, players, dead, callDead: true }));
+  for (const dead of [['seherin'], ['seherin', 'hexe'], ['seherin', 'hexe', 'werwolf']]) {
+    assert.equal(withList(dead), withList([]), `mit Spielerliste: ${dead.join(', ')}`);
+  }
+});
+
+test('tierFor ohne Spielerliste: kleine Rollenauswahl springt beim ersten Tod nicht auf 3', () => {
+  for (const callDead of [false, true]) {
+    for (const list of [['werwolf', 'seherin'], ['werwolf', 'seherin', 'dorfbewohner'], ['werwolf', 'seherin', 'hexe', 'dorfbewohner']]) {
+      assert.ok(tierFor(game({ round: 1, roles: list, dead: ['seherin'], callDead })) < 3, list.join(', '));
+    }
+  }
+});
+
+test('Stufe 1 ist auch am Handy spürbar: Nacht-Ereignisse kommen dichter als in Stufe 0', () => {
+  assert.deepEqual(NIGHT_GAP[1], [5, 15]);
+});
