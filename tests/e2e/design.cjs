@@ -905,6 +905,15 @@ const checks = {
       }
       const hz = await o.page.$eval('#horizon', (h) => parseFloat(getComputedStyle(h).opacity));
       if (hz > 0.7) fails.push(`${viewport.width}px: Horizont in der Einrichtung ungedimmt (${hz})`);
+      // Buchdeckel-Rahmen: die Unterkante liegt über der Leiste und bleibt sichtbar
+      if (viewport.width < 900) {
+        await settled(o.page);
+        const clip = { x: 100, y: viewport.height - 14, width: 100, height: 14 };
+        const framed = await o.page.screenshot({ clip });
+        const off = await o.page.addStyleTag({ content: 'body::after { display: none !important; }' });
+        if (framed.equals(await o.page.screenshot({ clip }))) fails.push(`${viewport.width}px: untere Rahmenlinie verdeckt`);
+        await off.evaluate((e) => e.remove());
+      }
       // lange Rollenliste: Weiter bleibt ohne Scrollen erreichbar
       await o.page.click('#modes button[data-mode="neumond"]');
       await o.page.click('#btn-wiz-next');
@@ -913,8 +922,19 @@ const checks = {
       await shot(o.page, `a13c-wiz-${viewport.width}`);
       await o.context.close();
     }
+    // Titel mit gespeichertem Spiel: auch kein Leer-Scroll
+    for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 390, height: 844 }, { width: 1280, height: 720 }]) {
+      const o = await open(browser, { viewport });
+      await o.page.click('#btn-quick');
+      await o.page.reload();
+      await o.page.waitForSelector('#btn-resume');
+      const over = await o.page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight);
+      if (over > 1) fails.push(`${viewport.width}x${viewport.height} Titel mit Spielstand: ${over} px Scroll`);
+      await shot(o.page, `a13c-titel-spielstand-${viewport.width}`);
+      await o.context.close();
+    }
     ok(fails.length === 0, fails.join(' · '));
-    return { errors: [], info: 'kein Leer-Scroll, Leiste am Rand, Desktop dicht' };
+    return { errors: [], info: 'kein Leer-Scroll, Leiste am Rand, Rahmen sichtbar, Desktop dicht' };
   },
 };
 

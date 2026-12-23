@@ -188,7 +188,15 @@ body:has(#start.active)::after {
 /* --- Paket B: Titelbild ------------------------------------------------ */
 .title-view {
   position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 20px; text-align: center; min-height: calc(100dvh - 40px); padding-bottom: 18vh;
+  gap: 20px; text-align: center; min-height: calc(100dvh - 40px);
+}
+/* Luft über dem Dorf: höchstens 18vh und nur so viel, wie Platz ist (sonst leerer Scrollweg) */
+.title-view::after { content: ''; flex: 1 1 0; max-height: 18vh; margin-top: -20px; }
+@media (max-height: 600px) and (orientation: portrait) { /* kleines Handy mit „Fortsetzen“: enger */
+  .title-view { gap: 12px; }
+  .title-view::after { margin-top: -12px; }
+  .masthead { padding-block: 0; }
+  .cover-art { width: 48px; margin-top: 0; }
 }
 #title-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; display: none; pointer-events: none; }
 body.scene #title-canvas { display: block; }
@@ -690,6 +698,8 @@ body:has(#play.active) #horizon { opacity: 0.7; }
 /* Einrichtung: Horizont so ruhig wie im Spiel, der Sichelmond konkurriert nicht mit „Weiter“ */
 body.wiz #horizon { opacity: 0.7; }
 body.wiz #horizon .moon { opacity: 0.45; }
+/* Buchdeckel-Rahmen über der bis zum Rand reichenden Leiste, sonst fehlt dort seine Unterkante */
+body.wiz:has(#start.active)::after { z-index: 4; }
 
 /* ===== Bewegung ====================================================== */
 /* Sonnenaufgang: warmes Leuchten vom unteren Rand, sobald der Tag beginnt */
@@ -821,7 +831,6 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   #play .stage .stage-text { flex: 1 1 0; min-width: 0; max-height: 100%; }
   body.optional .stage-text, body.gate .stage-text, body.track .stage-text { align-items: center; }
   body:has(#play.active) #horizon { display: none; } /* quer zu wenig Platz: Text bleibt lesbar */
-  .title-view { padding-bottom: 0; } /* sonst leerer Scrollweg unter dem Titel */
   #horizon { height: clamp(48px, 18.33vw, 30vh); }
   body.optional #step-icon, body.gate #step-icon, body.track #step-icon { width: 44px; }
   body.optional #step-label, body.gate #step-label, body.track #step-label { font-size: var(--text-xl); }
