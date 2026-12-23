@@ -28,6 +28,7 @@ const SHELL = [
   'js/storage.js',
   'js/title-scene.js',
   'js/roles.js',
+  'js/slider-guard.js',
 ];
 // Effekt-Bibliothek: groß, ändert sich nur mit dem Dateinamen; wie Sounds einzeln und nur aus dem Cache.
 const ASSETS = ['vendor/three-fx.min.js'];

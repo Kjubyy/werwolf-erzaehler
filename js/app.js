@@ -16,6 +16,7 @@ import { initDashboard } from './dashboard.js';
 import { parseGame, serializeGame, isNewerGame, writeStored } from './storage.js';
 import { TitleScene } from './title-scene.js';
 import { initControls } from './controls.js';
+import { guardSlider } from './slider-guard.js';
 import { createChronicle, enterStep, leaveApp, returnApp, recordChanges, deathPhase, deathText, finish, summarize, formatDuration } from './chronicle.js';
 
 const KEY = 'werwolf-game';
@@ -968,6 +969,8 @@ function setLevel(kind, v) {
   saveSetup();
 }
 $('atmo-volume').addEventListener('input', (e) => setLevel('atmo', Number(e.target.value)));
+// Wischen zum Scrollen darf keinen Regler verstellen (der Wächter hört in der Capture-Phase, also vor den übrigen input-Zuhörern)
+document.querySelectorAll('input[type="range"]').forEach(guardSlider);
 document.querySelectorAll('[data-level]').forEach((el) =>
   el.addEventListener('input', (e) => setLevel(el.dataset.level, Number(e.target.value))));
 

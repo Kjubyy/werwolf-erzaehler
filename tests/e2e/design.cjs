@@ -1016,6 +1016,55 @@ const checks = {
     ok(!/Sound/.test(heading), `Begriff gemischt: „${heading}“`);
     return { errors, info: `Fall-Hinweis ${small} px` };
   },
+  // IMP-AUDIT-06: senkrechtes Wischen auf einem Regler scrollt, verstellt aber nichts; waagerechtes Ziehen regelt
+  async A26_regler_wischen(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, volume: 0.8, started: false }, ctx: { hasTouch: true } });
+    const cdp = await context.newCDPSession(p);
+    const fails = [];
+    // Finger von der Reglermitte um (dx, dy) ziehen
+    const swipe = async (sel, dx, dy) => {
+      await p.locator(sel).scrollIntoViewIfNeeded();
+      const b = await p.locator(sel).boundingBox();
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 10, y: y + (dy * i) / 10 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await p.waitForTimeout(250);
+    };
+    const check = async (sel) => {
+      const before = await p.inputValue(sel);
+      for (const [dx, dy, was] of [[2, -250, 'hoch'], [2, 250, 'runter'], [0, 0, 'angetippt']]) {
+        await swipe(sel, dx, dy);
+        const after = await p.inputValue(sel);
+        if (after !== before) fails.push(`${sel} ${was}: ${before} → ${after}`);
+      }
+      const dir = Number(before) > 0.5 ? -1 : 1;
+      await swipe(sel, 60 * dir, 3);
+      const dragged = await p.inputValue(sel);
+      if (!((Number(dragged) - Number(before)) * dir > 0)) fails.push(`${sel} waagerecht: bleibt ${dragged} (vorher ${before})`);
+      const fill = await p.$eval(sel, (e) => [parseFloat(e.style.getPropertyValue('--fill')), Number(e.value) * 100]);
+      if (Math.abs(fill[0] - fill[1]) > 0.5) fails.push(`${sel}: Spur ${fill[0]} %, Wert ${fill[1]} %`);
+    };
+    await p.click('#btn-setup');
+    await p.click('.wiz-dots button[data-goto="4"]');
+    await check('#volume');
+    await check('#atmo-volume');
+    await p.click('#btn-start');
+    await p.click('#btn-menu');
+    await p.click('#menu .mixer summary');
+    const sliders = await p.$$eval('#menu input[type="range"]', (els) => els.map((e) => `#${e.id}`));
+    ok(sliders.length === 5, `Regler im Menü: ${sliders.join(' ')}`);
+    for (const sel of sliders) await check(sel);
+    // das Blatt scrollt trotz Start auf dem Regler
+    await p.locator('#menu-volume').scrollIntoViewIfNeeded();
+    const pos = () => p.$eval('#menu-volume', (e) => e.getBoundingClientRect().top);
+    const top = await pos();
+    await swipe('#menu-volume', 0, -200);
+    if (Math.abs((await pos()) - top) < 40) fails.push('Menü scrollt beim Wischen auf dem Regler nicht');
+    await context.close();
+    ok(fails.length === 0, fails.join(' · '));
+    return { errors, info: `7 Regler: Wischen ohne Wirkung, Ziehen regelt, Blatt scrollt` };
+  },
 };
 
 (async () => {
