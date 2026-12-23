@@ -820,6 +820,22 @@ const checks = {
     const cases = await box(o.page, '#cases');
     if (cases.width > 530) fails.push(`Desktop: Fallkarten ${Math.round(cases.width)} px breit`);
     await o.context.close();
+    // Desktop, 1 und 3 Fälle: letzter Knopf in voller Breite, Gruppe mittig zur Karte
+    for (const [chosen, n] of [[['werwolf', 'jaeger'], 1], [['werwolf', 'jaeger', 'suendenbock', 'dorfdepp'], 3]]) {
+      for (const viewport of [{ width: 1920, height: 1080 }, { width: 1024, height: 768 }]) {
+        o = await play(viewport, { mode: 'neumond', chosen: { neumond: chosen } });
+        await toStep(o.page, 'Was ist heute passiert?');
+        await o.page.waitForTimeout(900);
+        const c = await box(o.page, '#step-card');
+        const all = await o.page.$$eval('#cases button', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, width: r.width }; }));
+        const last = all[all.length - 1];
+        const off = last.x + last.width / 2 - (c.x + c.width / 2);
+        if (all.length !== n) fails.push(`${n} Fälle erwartet, ${all.length} da`);
+        else if (Math.abs(off) > 4 || Math.abs(last.width - c.width) > 4) fails.push(`${viewport.width}, ${n} Fälle: Knopf ${Math.round(last.width)} px, ${Math.round(off)} px neben der Kartenmitte`);
+        await shot(o.page, `a16-faelle-${n}-${viewport.width}`);
+        await o.context.close();
+      }
+    }
     // Spielende am Handy: Medaillon rund
     o = await play({ width: 390, height: 844 });
     await o.page.click('#btn-menu');

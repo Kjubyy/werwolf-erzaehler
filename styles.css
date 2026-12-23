@@ -855,7 +855,8 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   body.optional .stage-text, body.gate .stage-text, body.track .stage-text { flex: none; max-height: none; overflow: visible; }
   #step-cue { max-width: 46ch; }
   #up-next { justify-content: flex-start; }
-  #play .stage #cases { max-width: 520px; grid-template-columns: repeat(2, minmax(0, 1fr)); } /* so breit wie die liegende Karte */
+  #play .stage #cases { max-width: 520px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } /* so breit wie die liegende Karte */
+  #play .stage #cases > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   #controls, #end-controls { grid-area: ctrl; width: 100%; max-width: 900px; justify-self: center; }
   #round-list {
     grid-area: list; display: block; overflow-y: auto; align-self: stretch; min-height: 0;

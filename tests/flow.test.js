@@ -171,6 +171,16 @@ test('Hausregel: Verzauberte nach Tod des Flötenspielers zum Schein, Werwölfe 
   assert.equal(get('werwolf').dead, false);
 });
 
+test('Hausregel: Abstimmungs-Tipp bleibt nach dem Tod des Sündenbocks gleich', () => {
+  const cue = (callDead, extra) => buildRound({ mode: 'neumond', roles: all('neumond'), round: 3, dead: [], callDead, ...extra }).find((s) => s.id === 'abstimmung').cue;
+  const tot = { dead: ['suendenbock'], deadAt: { suendenbock: 2 } };
+  assert.equal(cue(true, tot), cue(true));
+  assert.match(cue(true), /Lebt der Sündenbock, stirbt er\. Sonst /);
+  assert.match(cue(true), /Starb der Sündenbock gestern bei Gleichstand/);
+  assert.match(cue(false), /Gleichstand: Der Sündenbock stirbt\./);
+  assert.doesNotMatch(cue(false, tot), /Gleichstand: Der Sündenbock stirbt/);
+});
+
 test('Regelhinweise: Heiler und Mädchen, Sündenbock-Vorrecht, Tod bei der Abstimmung, Dorfdepp (LOGIK-10)', () => {
   const r = (round, extra = {}) => buildRound({ mode: 'neumond', roles: all('neumond'), round, dead: [], ...extra });
   const get = (list, id) => list.find((s) => s.id === id);

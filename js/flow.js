@@ -51,12 +51,14 @@ export const DAY = [
     id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', when: () => true,
     // Basisspiel S. 17, Neumond S. 26: Gleichstand
     cue: (c) => [
+      // Hausregel: immer derselbe, bedingt formulierte Text, sonst verriete der Wechsel den Tod des Sündenbocks
       `Das Dorf diskutiert und stimmt ab, wer stirbt. Gleichstand: ${
-        c.living('suendenbock') ? 'Der Sündenbock stirbt.'
-          : c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
-            : 'Neu abstimmen. Wieder Gleichstand: Niemand stirbt.'}`,
+        !c.callDead && c.living('suendenbock') ? 'Der Sündenbock stirbt.'
+          : (c.callDead && c.has('suendenbock') ? 'Lebt der Sündenbock, stirbt er. Sonst ' : '')
+            + (c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
+              : 'Neu abstimmen. Wieder Gleichstand: Niemand stirbt.')}`,
       // Neumond S. 26: Vorrecht des Sündenbocks am Tag nach seinem Tod
-      c.round >= 2 && c.diedIn('suendenbock') === c.round - 1
+      c.round >= 2 && (c.callDead ? c.has('suendenbock') : c.diedIn('suendenbock') === c.round - 1)
         ? 'Starb der Sündenbock gestern bei Gleichstand, stimmen heute nur die von ihm Bestimmten ab. Wurde der einzige Bestimmte gefressen, entfällt die Abstimmung.' : '',
       // Basisspiel S. 6, 8: auch bei der Abstimmung
       c.has('amor') ? 'Stirbt ein Verliebter, stirbt der andere mit.' : '',
