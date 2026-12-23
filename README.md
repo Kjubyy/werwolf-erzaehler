@@ -51,7 +51,7 @@ Klang-Ebenen:
 - **Musik** je Szene (Nacht, Morgen, Tag, Abstimmung), steigert sich von Runde zu Runde; eigener Regler „Musik“
 - **Ducking:** Atmo wird leiser, solange ein Rollen-Sound läuft; eigener Regler „Atmosphäre“
 - Gemischt mit [`tools/mix-sounds.py`](tools/mix-sounds.py) (ffmpeg + numpy, teils eigene Synthese)
-- Zum Abhören aller Klänge, Szenen und Übergänge: lokal [`tools/hoerprobe.html`](tools/hoerprobe.html) öffnen (`python3 -m http.server 8080`, dann `http://localhost:8080/tools/hoerprobe.html`)
+- Zum Abhören aller Klänge, Szenen und Übergänge: lokal [`tools/hoerprobe.html`](tools/hoerprobe.html) öffnen (`python3 -m http.server 8080`, dann `http://localhost:8080/tools/hoerprobe.html`). Bis zur Abnahme auch online: https://kjubyy.github.io/werwolf-erzaehler/tools/hoerprobe.html (bei schon genutzter App ein privates Fenster nehmen)
 
 ## Bilder
 Die Figuren stammen von [game-icons.net](https://game-icons.net) (Lorc, Delapouite, DarkZaitzev, Skoll), Lizenz [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Liste pro Figur: [`icons/LICENSES.md`](icons/LICENSES.md). Bedien-Icons, Dorf-Horizont und Ornamente sind eigene Zeichnungen. Neu bauen: `tools/build-sprite.py` (Anleitung im Kopf der Datei).
@@ -70,7 +70,7 @@ Effekte: Ausschnitt aus [three.js](https://github.com/mrdoob/three.js) r187, Liz
 ## Hosting
 GitHub Pages über GitHub Actions (`.github/workflows/pages.yml`): Bei jedem Push auf `main` laufen die Tests,
 danach wird nur die App veröffentlicht (`index.html`, `styles.css`, `sw.js`, `manifest.webmanifest`, `js/`, `icons/`,
-`fonts/`, `sounds/`, `vendor/`). Einmalig einstellen: *Settings → Pages → Source → GitHub Actions*.
+`fonts/`, `sounds/`, `vendor/`; bis zur Hörprobe-Abnahme zusätzlich `tools/hoerprobe.html`). Einmalig einstellen: *Settings → Pages → Source → GitHub Actions*.
 
 ## Lizenz
 Code: alle Rechte vorbehalten (keine offene Lizenz, Entscheidung E1). Fremdmaterial mit eigenen Lizenzen:

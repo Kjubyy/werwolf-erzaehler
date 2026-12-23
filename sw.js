@@ -165,7 +165,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.includes('/tools/')) return; // Werkstatt-Seiten: nie cachen, nie durch die App ersetzen
+  // Werkstatt-Seiten (tools/ direkt im Scope): nie cachen, nie durch die App ersetzen
+  if (url.href.startsWith(new URL('tools/', self.registration.scope).href)) return;
   let update = Promise.resolve(); // Hintergrund-Aktualisierung des Caches (stale-while-revalidate)
   const answer = caches.open(CACHE).then(async (cache) => {
     const nav = e.request.mode === 'navigate';

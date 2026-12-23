@@ -18,7 +18,7 @@ function loadWorker({ cached = null } = {}) {
   };
   const net = { ok: true, status: 200, clone() { return this; } };
   vm.runInNewContext(code, {
-    self: { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} } },
+    self: { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} }, registration: { scope: `${ORIGIN}/` } },
     caches: { open: async () => cache, keys: async () => [], delete: async () => true },
     fetch: () => later(net),
     location: { origin: ORIGIN },

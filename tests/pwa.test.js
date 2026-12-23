@@ -29,7 +29,8 @@ test('Manifest: Scope und Start relativ, Icons vorhanden', () => {
 
 test('Service Worker lässt Werkstatt-Seiten in tools/ in Ruhe (nicht im Offline-Cache, nicht durch die App ersetzt)', () => {
   const handlers = {};
-  const self = { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} } };
+  const self = { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} },
+    registration: { scope: 'http://x/werwolf-erzaehler/' } };
   const cache = { match: async () => undefined, put: async () => {} };
   new Function('self', 'caches', 'location', 'fetch', sw)(self, { open: async () => cache }, { origin: 'http://x' },
     async () => ({ ok: true, clone: () => ({}) }));
@@ -40,4 +41,7 @@ test('Service Worker lässt Werkstatt-Seiten in tools/ in Ruhe (nicht im Offline
   };
   assert.equal(handled('http://x/werwolf-erzaehler/tools/hoerprobe.html', 'navigate'), false);
   assert.equal(handled('http://x/werwolf-erzaehler/index.html', 'navigate'), true);
+  // nur der Ordner tools/ direkt im Scope, nicht jeder Pfad, der „/tools/“ enthält
+  assert.equal(handled('http://x/werwolf-erzaehler/js/tools/x.js', 'no-cors'), true);
+  assert.equal(handled('http://x/tools/index.html', 'navigate'), true);
 });

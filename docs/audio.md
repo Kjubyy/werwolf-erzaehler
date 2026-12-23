@@ -31,7 +31,7 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 | Ducking | Je Ebene, solange ein Rollen-Sound läuft: Schritt-Stinger Musik −8 dB, Atmosphäre −5 dB, Umgebung −10 dB; Knopf-Stinger −6 / −4 / −10 dB. Kein Ducking bei Rollen-Regler 0 |
 | Überblendungen | Zeiten je Ebene oben; ein Rollen-Sound wird bei Weiter/Zurück ausgeblendet statt abgeschnitten; Regler mit kurzer Rampe (kein Knacken) |
 | Zufällige Ereignisse mit Abklingzeit | `pickEvent`: dasselbe Ereignis frühestens nach 60 s; keins in den ersten 4 s nach einem Rollen-Sound; nie über einem Rollen-Sound oder einer Probe |
-| Musik-Stems (`MusicPlayer`) | Alle Stems eines Sets laufen phasengleich; höhere Stufen steigen an derselben Taktstelle ein, ein Set-Wechsel beginnt auf der nächsten Taktgrenze, das alte Set blendet bis dorthin aus. Fehlt der Grund-Stem, bleiben die Aufbau-Stems weg. Pegel `MUSIC_LEVEL` 0,63, Stereo-Stems zusätzlich × √2. Gerechnet liegen Musik + Atmo damit 12–16 LU unter den Stingern |
+| Musik-Stems (`MusicPlayer`) | Alle Stems eines Sets laufen phasengleich; höhere Stufen steigen an derselben Taktstelle ein, ein Set-Wechsel beginnt auf der nächsten Taktgrenze, das alte Set blendet bis dorthin aus. Fehlt der Grund-Stem, bleiben die Aufbau-Stems weg. Pegel `MUSIC_LEVEL` 0,63, Stereo-Stems zusätzlich × √2. Gerechnet liegen Musik + Atmo damit in den Szenen mit Musik meist 12–15 LU unter den Stingern, nach der Abstimmung (Sonderfälle) 15–17,6 LU; „Opfer verkünden“ ohne Musik 22–25 LU |
 | Hintergrund-EQ und Nebel | Musik, Atmo und Umgebung: Hochpass 60 Hz, −4 dB bei 2,5 kHz (Sprache), bei Nebel Tiefpass in 6 s |
 | `scene()` | Ein Aufruf je Schritt setzt Atmo, Schichten, Bett, Ereignisse, Musik, Akzente (alle 25–60 s) und Nebel; die App ruft es bei jedem Neuzeichnen auf, das Klangbild kommt aus `js/soundscape.js` (Szene und Stufe 0–3 je Schritt) |
 | Puffer-Cache | 96 MiB dekodiertes PCM; Laufendes und Vorgemerktes wird nie verworfen und darf das Budget mit Musik-Stems kurz überschreiten. Von gestuften Fassungen wird nur die vorab gewählte geladen |
@@ -80,6 +80,6 @@ Jede neue Fassung behält das Erkennungsmerkmal der Rolle (Wolf heult, Hexe lach
 
 **Steigerung pro Runde – erledigt in Phase 7:** `js/soundscape.js` (Stufe 0–3 aus der Runde und den öffentlich bekannten Toten), harte Fassungen ab Stufe 2, dichtere Ereignisse, mehr Musik-Stems. Werkstatt: `tools/sound/` (`fetch.py` → `build.py` → `check.py`), Grenzwerte `tools/sound/limits.json`.
 
-**Hörprobe:** `tools/hoerprobe.html` spielt jeden Klang einzeln, jede Szene je Stufe 0–3 (auch mit Regen und Nebel) und die Übergänge. Nur lokal (`python3 -m http.server 8080`, dann `/tools/hoerprobe.html`); die Seite wird nicht veröffentlicht, steht nicht im Offline-Cache und ist in der App nicht verlinkt.
+**Hörprobe:** `tools/hoerprobe.html` spielt jeden Klang einzeln, jede Szene je Stufe 0–3 (auch mit Regen und Nebel) und die Übergänge. Lokal mit `python3 -m http.server 8080` unter `/tools/hoerprobe.html`; bis zur Abnahme zusätzlich online (`pages.yml`, danach wieder entfernen). Sie steht nicht im Offline-Cache und ist in der App nicht verlinkt.
 
 **Noch offen:** eigener Klang je Ereigniskarten-Art.
