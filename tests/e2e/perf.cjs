@@ -661,6 +661,21 @@ const checks = {
     ok(dark > 0.1, `Vignette dunkelt nur ${pct(dark)} der Bildpunkte ab (über der Szene erwartet: ≈ 30 %)`);
     return { errors, info: 'Korn aus, Vignette über der Szene' };
   },
+  // IMP-AUDIT-12: Ring der Ereigniskarte am richtigen Ort (Abweichung ≤ 2 px)
+  async IMP12_rechteck(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'neumond' } });
+    await p.click('#btn-quick');
+    await toStep(p, 'Ereignis ziehen');
+    await p.waitForTimeout(800);
+    const r = await p.evaluate(() => {
+      const a = window.__fx.lastRect, b = document.getElementById('step-card').getBoundingClientRect();
+      return a ? Math.max(Math.abs(a.top - b.top), Math.abs(a.left - b.left), Math.abs(a.height - b.height)) : -1;
+    });
+    await context.close();
+    console.log(`  IMP12: Abweichung ${r} px`);
+    ok(r >= 0 && r <= 2, `Funken-Rechteck weicht um ${r} px von der Karte ab`);
+    return { errors, info: `${r} px` };
+  },
   // ANIM-09 im kleinen Fenster: Titel und Spiel zeichnen 30 Bilder/s, deutlich unter dem Bildschirmtakt (60 Hz),
   // so dass sich zeigt, ob die Szenen zwischen zwei Bildern ruhen. Seit 6.4 „voll“: „sparsam“ ruht im Spiel ganz
   async ANIM09_takt_klein(browser) {

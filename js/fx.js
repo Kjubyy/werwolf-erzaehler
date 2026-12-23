@@ -430,6 +430,7 @@ export class FxLayer {
   // --- Ereignisse --------------------------------------------------------
   // rect: Bildschirm-Rechteck der Schrittkarte (für Funken); optional.
   async handle(events, rect) {
+    this.lastRect = rect; // für Tests: wo Funken und Ring ansetzen
     this.ad.ignoreUntil = performance.now() + 500; // Aufbau der Oberfläche ist kein Messwert
     this.activeAt = performance.now();
     if (!events.length) { if (this.renderer) this.schedulePlace(); return; } // Schrittwechsel: Inhalt kann sich verschoben haben

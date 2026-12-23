@@ -691,8 +691,11 @@ function render(autoplay) {
     stage.classList.add('enter');
     showPhaseBanner(locked ? null : step);
     const snap = snapshot(game);
-    fx.handle(fxEvents(fxPrev, snap), $('step-card').getBoundingClientRect());
+    const ev = fxEvents(fxPrev, snap);
     fxPrev = snap;
+    // erst nach dem vollständigen Aufbau messen (Fall-Knöpfe, Ereignis-Formular, Abfrage verschieben die Karte);
+    // wer bis dahin das Spiel verlassen hat, baut die Effekt-Ebene nicht wieder auf
+    requestAnimationFrame(() => { if (playActive()) fx.handle(ev, $('step-card').getBoundingClientRect()); });
   }
   const living = livingState(game);
   applyLiving(living, fx); // lebendiger Hintergrund: bei jedem Rendern, kostet nichts ohne Änderung
