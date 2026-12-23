@@ -4,7 +4,8 @@
 // und ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
 // Liest nur Ereignisse aus fxevents.js und den Zustand aus living.js, verändert nie den Spielzustand.
 // Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so viele Partikel, Szene vierfach langsamer.
-import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS } from './title-scene.js';
+import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState } from './title-scene.js';
+export { adaptScale, adaptState }; // Tests prüfen die Anpassung über fx.js
 
 export const QUALITIES = ['aus', 'sparsam', 'voll'];
 const CAPACITY = { sparsam: 90, voll: 260 };
@@ -154,8 +155,8 @@ export class FxLayer {
     this.alive = 0; // Zeitpunkt, bis zu dem Partikel sichtbar sind
     this.failed = false;
     this.scale = 1; // sinkt automatisch, wenn das Gerät die Bilder nicht schafft
-    this.slow = 0; // gleitender Schnitt der Bildzeit (ms)
-    this.frames = 0;
+    this.ad = adaptState(); // Messwerte der Auflösungs-Anpassung
+    this.planned = 0; // geplanter Abstand des laufenden Bildes (0 = nicht messen)
     this.onVisible = () => (document.hidden ? this.stop() : this.kick());
   }
 
@@ -166,6 +167,8 @@ export class FxLayer {
   async setQuality(q) {
     if (!QUALITIES.includes(q) || q === this.quality) return;
     this.quality = q;
+    this.scale = 1; // neue Stufe, neue Messung
+    this.ad = adaptState();
     if (q === 'aus') return this.dispose();
     if (this.renderer) { this.dispose(); await this.ensure(); }
   }
@@ -385,6 +388,7 @@ export class FxLayer {
   // Dialoge und Bildschirmwechsel beobachten: offener Dialog blendet den Mond aus, danach neu platzieren
   watchLayout() {
     const onDialog = () => {
+      this.ad.ignoreUntil = performance.now() + 500;
       const open = !!document.querySelector('dialog[open]');
       if (!open) this.schedulePlace();
       this.tween('hide', open ? 1 : 0, this.reduced ? 0.15 : 0.35);
@@ -411,6 +415,7 @@ export class FxLayer {
   // --- Ereignisse --------------------------------------------------------
   // rect: Bildschirm-Rechteck der Schrittkarte (für Funken); optional.
   async handle(events, rect) {
+    this.ad.ignoreUntil = performance.now() + 500; // Aufbau der Oberfläche ist kein Messwert
     if (!events.length) { if (this.renderer) this.schedulePlace(); return; } // Schrittwechsel: Inhalt kann sich verschoben haben
     if (!(await this.ensure())) return;
     this.placeMoon(); // sofort, damit der Mond gleich an der richtigen Stelle aufgeht
@@ -584,13 +589,15 @@ export class FxLayer {
   kick() {
     if (!this.renderer || this.raf || document.hidden) return;
     if (this.timer) { clearTimeout(this.timer); this.timer = 0; } else this.last = performance.now();
+    this.planned = 0; // außer der Reihe: kein Messwert
     this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 
   // nächstes Bild planen: kurz vor Ablauf per Zeitgeber, dann im Bildschirmtakt zeichnen
   schedule(gap) {
-    // schon geplant (z. B. kick() aus size() beim Drosseln in adapt()): keine zweite Schleife anlegen
+    // schon geplant (z. B. kick() aus size(), wenn adaptScale die Auflösung ändert): keine zweite Schleife anlegen
     if (this.raf || this.timer || gap === null || !this.renderer || document.hidden) return;
+    this.planned = gap; // geplanter Abstand des nächsten Bildes; Maßstab für die Auflösungs-Anpassung
     const wait = gap - (performance.now() - this.woke) - 4; // Wanduhr gegen Wanduhr, siehe frame()
     // kein Zeitgeber, wenn das nächste Bild ohnehin beim nächsten Takt fällig ist (z. B. „voll“ im Titel: 60 Bilder/s)
     if (wait <= 0) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
@@ -599,17 +606,6 @@ export class FxLayer {
 
   gap() {
     return frameGap({ quality: this.quality, sparks: this.clock < this.alive });
-  }
-
-  // Langsames Gerät: Auflösung der Szene schrittweise senken (nur Optik, nie die Spiellogik)
-  adapt(ms) {
-    if (ms > 250) return; // Pause, kein Messwert
-    const fps = GAME_FPS[this.quality] ?? 20;
-    this.slow = this.frames ? this.slow * 0.92 + ms * 0.08 : ms;
-    if (++this.frames < 40 || this.slow < (1000 / fps) * 1.5 || this.scale <= 0.5) return;
-    this.scale = Math.max(0.5, this.scale * 0.8);
-    this.frames = 0;
-    this.size();
   }
 
   stop() {
@@ -629,12 +625,11 @@ export class FxLayer {
       this.paused = setTimeout(() => { this.paused = 0; this.kick(); }, 500);
       return;
     }
-    // Funken laufen flüssig, sonst gedeckelt („voll“ 30, „sparsam“ 20 Bilder pro Sekunde, siehe frameGap)
-    const sparks = this.clock < this.alive;
     const real = now - this.last;
     const dt = Math.min(0.1, real / 1000) * this.speed;
     this.last = now;
-    if (!sparks) this.adapt(real);
+    const s = adaptScale(this.ad, real, this.planned, now);
+    if (s !== this.scale) { this.scale = s; this.size(); }
     this.clock += dt;
     this.sceneTime += dt * (this.reduced ? 0.25 : 1);
     const finished = [];

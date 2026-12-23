@@ -157,8 +157,8 @@ const checks = {
     const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' }, viewport: { width: 320, height: 568 } });
     await p.click('#btn-quick');
     await p.waitForTimeout(6000);
-    for (let i = 0; i < 3; i++) { // drei Drosselungen erzwingen: langsame Bilder vortäuschen
-      await p.evaluate(() => { window.__fx.frames = 100; window.__fx.slow = 5000; });
+    for (let i = 0; i < 3; i++) { // drei Drosselungen erzwingen: 24 langsame Bilder vortäuschen
+      await p.evaluate(() => { window.__fx.ad.samples = Array(24).fill(5); }); // Median 5 × geplanter Abstand
       await p.waitForTimeout(400);
     }
     const scale = await p.evaluate(() => window.__fx.scale);
@@ -171,6 +171,55 @@ const checks = {
     ok(run.frames > 5 && run.frames <= 20 + 8, `gedrosselt: ${run.frames} Bilder/s (Ziel 20)`);
     ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
     return { errors, info: `${run.frames} Bilder/s gedrosselt, ${rest.frames} nach stop()` };
+  },
+  // ANIM-04: Qualitätswechsel setzt die Auflösung zurück; Dialog-Spitzen senken sie nicht
+  async ANIM04_aufloesung(browser) {
+    const { context, page: p, cdp, errors } = await open(browser);
+    await p.click('#btn-quick');
+    await p.waitForTimeout(3000);
+    // Skala der Szene und ihrer Messung senken (sonst setzt die nächste Messung die Skala ohnehin zurück)
+    await p.evaluate(() => { const fx = window.__fx; fx.scale = 0.5; if (fx.ad) fx.ad.scale = 0.5; fx.size(); });
+    await p.click('#btn-menu');
+    await p.click('#fx-quality button[data-fx="sparsam"]');
+    await p.click('#fx-quality button[data-fx="voll"]');
+    await p.waitForFunction(() => window.__fx?.renderer);
+    const after = await p.evaluate(() => window.__fx.scale);
+    await p.click('#btn-close');
+    for (let i = 0; i < 6; i++) { await p.click('#btn-menu'); await p.waitForTimeout(300); await p.click('#btn-close'); await p.waitForTimeout(300); }
+    await measure(p, cdp, 2000);
+    const spikes = await p.evaluate(() => window.__fx.scale);
+    await context.close();
+    console.log(`  ANIM04: nach Qualitätswechsel ${after}, nach 6 Dialogen ${spikes}`);
+    ok(after === 1, `Qualitätswechsel lässt Auflösung bei ${after}`);
+    ok(spikes === 1, `Dialog-Spitzen senken die Auflösung auf ${spikes}`);
+    return { errors, info: `Skala ${after} / ${spikes}` };
+  },
+  // ANIM-04, Erholung: dreimal drosseln, dann dreimal hochschalten. Auch das Hochschalten (size() → kick())
+  // darf keine zweite Schleife anlegen: danach wieder 20 Bilder/s bei „sparsam“, nach stop() 0
+  async ANIM04_erholung(browser) {
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' }, viewport: { width: 320, height: 568 } });
+    await p.click('#btn-quick');
+    await p.waitForTimeout(6000);
+    for (let i = 0; i < 3; i++) {
+      await p.evaluate(() => { window.__fx.ad.samples = Array(24).fill(5); });
+      await p.waitForTimeout(400);
+    }
+    const low = await p.evaluate(() => window.__fx.scale);
+    for (let i = 0; i < 3; i++) { // 10 s pünktlicher Bilder vortäuschen; die 24 Messwerte sammelt die Szene selbst
+      await p.evaluate(() => { window.__fx.ad.okSince = -1e9; });
+      await p.waitForFunction((s) => window.__fx.scale > s, await p.evaluate(() => window.__fx.scale), { timeout: 6000 }).catch(() => {});
+    }
+    const high = await p.evaluate(() => window.__fx.scale);
+    const run = await measure(p, cdp, 3000);
+    await p.evaluate(() => window.__fx.stop());
+    const rest = await measure(p, cdp, 2000);
+    await context.close();
+    console.log(`  ANIM04e Skala ${low.toFixed(2)} → ${high.toFixed(2)}: ${fmt(run)}\n  ANIM04e nach stop(): ${fmt(rest)}`);
+    ok(low < 0.7, `Drosseln nicht ausgelöst (Skala ${low})`);
+    ok(high > 0.99, `keine Erholung: Skala ${high}`);
+    ok(run.frames > 5 && run.frames <= 20 + 8, `nach Erholung: ${run.frames} Bilder/s (Ziel 20)`);
+    ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
+    return { errors, info: `Skala ${low.toFixed(2)} → ${high.toFixed(2)}, ${run.frames} Bilder/s, ${rest.frames} nach stop()` };
   },
   // ANIM-09 bei „sparsam“: Titel 30, Spiel 20 Bilder/s. Hier liegt das Ziel deutlich unter dem Bildschirmtakt,
   // so dass auch die Titelszene zeigt, ob sie zwischen zwei Bildern ruht (bei „voll“ zeichnet sie jeden Takt)

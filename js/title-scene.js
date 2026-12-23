@@ -28,6 +28,31 @@ export function titleGap(st, { push = false } = {}) {
   return 1000 / st.fps;
 }
 
+// Auflösung an das Gerät anpassen (nur die Optik). Gemessen wird das Verhältnis echter zu geplanter Bildabstand:
+// Median über 24 Bilder > 1,5 → Auflösung × 0,8 (min. 0,5); 10 s lang ≤ 1,2 → × 1,25 (max. 1).
+// Bilder ohne Plan (erstes nach Pause/kick) und während der Sperrzeit nach Schrittwechsel oder Dialog zählen nicht.
+export function adaptState() {
+  return { scale: 1, samples: [], okSince: 0, ignoreUntil: 0 };
+}
+export function adaptScale(st, ms, target, now) {
+  if (!(target > 0) || now < st.ignoreUntil) return st.scale;
+  st.samples.push(Math.min(10, ms / target));
+  if (st.samples.length > 24) st.samples.shift();
+  if (st.samples.length < 24) return st.scale;
+  const median = [...st.samples].sort((a, b) => a - b)[12];
+  if (median > 1.5) {
+    st.okSince = now;
+    if (st.scale > 0.5) { st.scale = Math.max(0.5, st.scale * 0.8); st.samples = []; }
+  } else if (median > 1.2) {
+    st.okSince = now;
+  } else if (st.scale < 1 && now - st.okSince >= 10_000) {
+    st.scale = Math.min(1, st.scale * 1.25);
+    st.okSince = now;
+    st.samples = [];
+  }
+  return st.scale;
+}
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const num = (v) => (Number.isFinite(v) ? v : 0);
 
@@ -547,8 +572,8 @@ export class TitleScene {
     this.push = null; // laufende Kamerafahrt { t, resolve, timer }
     this.entered = false;
     this.scale = 1; // sinkt, wenn das Gerät die Bilder nicht schafft
-    this.slow = 0;
-    this.frames = 0;
+    this.ad = adaptState(); // Messwerte der Auflösungs-Anpassung
+    this.planned = 0; // geplanter Abstand des laufenden Bildes (0 = nicht messen)
     this.raf = 0;
     this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
     this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
@@ -689,13 +714,15 @@ export class TitleScene {
   kick() {
     if (!this.renderer || this.raf || this.entered || document.hidden) return;
     if (this.timer) { clearTimeout(this.timer); this.timer = 0; } else this.last = performance.now();
+    this.planned = 0; // außer der Reihe: kein Messwert
     this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 
   // nächstes Bild planen: kurz vor Ablauf per Zeitgeber, dann im Bildschirmtakt zeichnen
   schedule(gap) {
-    // schon geplant (z. B. kick() aus size() beim Drosseln in adapt()): keine zweite Schleife anlegen
+    // schon geplant (z. B. kick() aus size(), wenn adaptScale die Auflösung ändert): keine zweite Schleife anlegen
     if (this.raf || this.timer || gap === null || !this.renderer || this.entered || document.hidden) return;
+    this.planned = gap; // geplanter Abstand des nächsten Bildes; Maßstab für die Auflösungs-Anpassung
     const wait = gap - (performance.now() - this.woke) - 4; // Wanduhr gegen Wanduhr, siehe frame()
     // kein Zeitgeber, wenn das nächste Bild ohnehin beim nächsten Takt fällig ist (z. B. „voll“ im Titel: 60 Bilder/s)
     if (wait <= 0) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
@@ -708,16 +735,6 @@ export class TitleScene {
     this.raf = this.timer = 0;
   }
 
-  // Langsames Gerät: Auflösung schrittweise senken (nur die Optik)
-  adapt(ms) {
-    if (ms > 250) return; // Pause, kein Messwert
-    this.slow = this.frames ? this.slow * 0.92 + ms * 0.08 : ms;
-    if (++this.frames < 40 || this.slow < (1000 / this.settings.fps) * 1.5 || this.scale <= 0.5) return;
-    this.scale = Math.max(0.5, this.scale * 0.8);
-    this.frames = 0;
-    this.size();
-  }
-
   frame(now) {
     this.raf = 0;
     // Aufwachzeit nach Wanduhr: der rAF-Zeitstempel kann deutlich vor dem Aufruf liegen (gemessen bis 13 ms)
@@ -725,7 +742,8 @@ export class TitleScene {
     const real = now - this.last;
     this.last = now;
     const dt = Math.min(0.1, real / 1000);
-    this.adapt(real);
+    const s = adaptScale(this.ad, real, this.planned, now);
+    if (s !== this.scale) { this.scale = s; this.size(); }
     this.clock += dt * this.settings.timeScale;
     // Zeiger weich nachführen; bei reduzierter Bewegung bleibt alles stehen
     const k = this.settings.parallax ? 1 - Math.exp(-dt * 2.5) : 0;

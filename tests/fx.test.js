@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sunSpot, gameScale, frameGap, GAME_FPS } from '../js/fx.js';
+import { sunSpot, gameScale, frameGap, GAME_FPS, adaptScale, adaptState } from '../js/fx.js';
 
 const horizon = (w, h) => h * (1 - (0.06 + 0.3 * gameScale(w, h))); // Horizonthöhe in CSS-Pixeln
 // Szenenkoordinaten zurück in CSS-Pixel
@@ -77,4 +77,37 @@ test('Takt: Funken flüssig, sonst gedeckelt je Qualität', () => {
   assert.equal(frameGap({ quality: 'voll', sparks: true }), 0);
   assert.equal(frameGap({ quality: 'voll' }), 1000 / GAME_FPS.voll);
   assert.equal(frameGap({ quality: 'sparsam' }), 1000 / GAME_FPS.sparsam);
+});
+
+test('Auflösung: senkt bei wiederholt langsamen Bildern, auch über 250 ms', () => {
+  const st = adaptState();
+  for (let i = 0; i < 24; i++) adaptScale(st, 400, 33, i * 400);
+  assert.equal(st.scale, 0.8);
+});
+
+test('Auflösung: einzelne Spitzen und Sperrzeit ändern nichts', () => {
+  const st = adaptState();
+  for (let i = 0; i < 24; i++) adaptScale(st, i % 6 ? 34 : 500, 33, i * 34);
+  assert.equal(st.scale, 1);
+  st.ignoreUntil = 10_000;
+  for (let i = 0; i < 48; i++) adaptScale(st, 200, 33, 9000 + i);
+  assert.equal(st.scale, 1);
+});
+
+test('Auflösung: erholt sich nach 10 s pünktlicher Bilder, nie über 1', () => {
+  const st = adaptState();
+  for (let i = 0; i < 24; i++) adaptScale(st, 100, 33, i * 100);
+  assert.equal(st.scale, 0.8);
+  let t = 2400;
+  for (; t < 2400 + 9000; t += 34) adaptScale(st, 34, 33, t);
+  assert.equal(st.scale, 0.8);
+  for (; t < 2400 + 12000; t += 34) adaptScale(st, 34, 33, t);
+  assert.equal(st.scale, 1);
+});
+
+test('Auflösung: ohne geplanten Abstand (erstes Bild nach Pause) keine Messung', () => {
+  const st = adaptState();
+  for (let i = 0; i < 48; i++) adaptScale(st, 5000, 0, i);
+  assert.equal(st.scale, 1);
+  assert.equal(st.samples.length, 0);
 });
