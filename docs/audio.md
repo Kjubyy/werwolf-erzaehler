@@ -18,11 +18,18 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 
 ## 2. Audio-Engine (`js/audio.js`)
 
+| Ebene (Regler) | Inhalt | Pegel der Datei | Überblendung |
+|---|---|---|---|
+| Rollen (`fx`) | Stinger 2,4–5,4 s, Knopf-Stinger, Finale 10 s | −16 LUFS (Seherin −19,5) | 0,25 s aus |
+| Atmosphäre (`atmo`) | `atmo-*` Schleifen, Regen bei Wetter „regen“ | −27 … −31 LUFS | Nacht 3,5 s, Tag 5 s |
+| Musik (`bed`) | Stems je Szene und Stufe (`mus-*`), `bett-wolf`/`-2`, Akzente | −24 / −25 / −23 LUFS | 4 s, Set-Wechsel auf den Takt |
+| Umgebung (`ev`) | Einzel-Ereignisse, Pool je Phase und Stufe | −29 … −19,5 LUFS | – |
+
 | Anforderung | Umsetzung |
 |---|---|
 | 4 getrennte Regler | Ebenen **Rollen** (`fx`), **Atmosphäre** (`atmo`), **Musik** (`bed`), **Umgebung** (`ev`), jeweils mit eigenem Gain; dazu Gesamt-Lautstärke (Standard 0,9; ein früher gespeicherter Standard 0,8 wird einmalig angehoben). Alle Regler wirken quadratisch: Verstärkung = v² |
 | Ducking | Je Ebene, solange ein Rollen-Sound läuft: Schritt-Stinger Musik −8 dB, Atmosphäre −5 dB, Umgebung −10 dB; Knopf-Stinger −6 / −4 / −10 dB. Kein Ducking bei Rollen-Regler 0 |
-| Überblendungen | Atmo 3,5 s in die Nacht und 5 s in den Tag, Bett 4 s; Rollen-Sound wird bei Weiter/Zurück in 0,25 s ausgeblendet statt abgeschnitten; Regler mit kurzer Rampe (kein Knacken) |
+| Überblendungen | Zeiten je Ebene oben; ein Rollen-Sound wird bei Weiter/Zurück ausgeblendet statt abgeschnitten; Regler mit kurzer Rampe (kein Knacken) |
 | Zufällige Ereignisse mit Abklingzeit | `pickEvent`: dasselbe Ereignis frühestens nach 60 s; keins in den ersten 4 s nach einem Rollen-Sound; nie über einem Rollen-Sound oder einer Probe |
 | Musik-Stems (`MusicPlayer`) | Alle Stems eines Sets laufen phasengleich; höhere Stufen steigen an derselben Taktstelle ein, ein Set-Wechsel beginnt auf der nächsten Taktgrenze, das alte Set blendet bis dorthin aus. Fehlt der Grund-Stem, bleiben die Aufbau-Stems weg. Pegel `MUSIC_LEVEL` 0,63, Stereo-Stems zusätzlich × √2. Gerechnet liegen Musik + Atmo damit 12–16 LU unter den Stingern |
 | Hintergrund-EQ und Nebel | Musik, Atmo und Umgebung: Hochpass 60 Hz, −4 dB bei 2,5 kHz (Sprache), bei Nebel Tiefpass in 6 s |
@@ -36,7 +43,7 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 | Ohne Ton spielen | Schalter, Menü-Knopf oder Taste T: nichts laden, Sitzung `auto`, Audio-Kontext angehalten; fremde Musik wird nicht gestört |
 | App im Hintergrund | sofort keine neuen Ereignisse; nach 30 s (`BACKGROUND_GRACE`) blendet der Ton in 1 s aus und pausiert. Zurück: fortsetzen und in 1 s einblenden, nichts wird nachgeholt |
 | Unterbrechung (Anruf, Sperre) | Hinweis „Ton pausiert, tippe irgendwo zum Fortsetzen“, auch wenn der Ton 0,5 s nach der Rückkehr noch angehalten ist |
-| Probehören | Menü → *Klang-Mischung*: je Ebene ein Abspiel-Knopf, passend zur aktuellen Phase |
+| Probehören | Menü → *Klang-Mischung*: je Ebene ein Abspiel-Knopf, passend zur aktuellen Phase. Musik: der Grund-Stem des Schritts; läuft er schon, nur ein Hinweis |
 | Gespeichert | Pegel aller Ebenen in `werwolf-setup.levels`; ältere Spielstände übernehmen den alten Atmosphäre-Wert |
 
 ## 3. Offen
@@ -71,4 +78,8 @@ Festgelegt in `js/flow.js` (`AMBIENT_LAYERS`, `AMBIENT_EVENTS`), Klang-Steuerung
 
 Jede neue Fassung behält das Erkennungsmerkmal der Rolle (Wolf heult, Hexe lacht, Seherin bleibt leise bei −20 LUFS), nutzt aber andere Aufnahmen, Tonarten und Abläufe. Alle Fassungen liegen bei −17 LUFS (±0,5) wie die bisherigen. Rezepte: `vielfalt_*` in `tools/mix-sounds.py`.
 
-**Noch offen:** Spannung, die mit den Runden steigt (z. B. dichteres Bett, wenn nur noch wenige leben); eigener Klang je Ereigniskarten-Art.
+**Steigerung pro Runde – erledigt in Phase 7:** `js/soundscape.js` (Stufe 0–3 aus der Runde und den öffentlich bekannten Toten), harte Fassungen ab Stufe 2, dichtere Ereignisse, mehr Musik-Stems. Werkstatt: `tools/sound/` (`fetch.py` → `build.py` → `check.py`), Grenzwerte `tools/sound/limits.json`.
+
+**Hörprobe:** `tools/hoerprobe.html` spielt jeden Klang einzeln, jede Szene je Stufe 0–3 (auch mit Regen und Nebel) und die Übergänge. Nur lokal (`python3 -m http.server 8080`, dann `/tools/hoerprobe.html`); die Seite wird nicht veröffentlicht, steht nicht im Offline-Cache und ist in der App nicht verlinkt.
+
+**Noch offen:** eigener Klang je Ereigniskarten-Art.

@@ -51,6 +51,7 @@ Klang-Ebenen:
 - **Musik** je Szene (Nacht, Morgen, Tag, Abstimmung), steigert sich von Runde zu Runde; eigener Regler „Musik“
 - **Ducking:** Atmo wird leiser, solange ein Rollen-Sound läuft; eigener Regler „Atmosphäre“
 - Gemischt mit [`tools/mix-sounds.py`](tools/mix-sounds.py) (ffmpeg + numpy, teils eigene Synthese)
+- Zum Abhören aller Klänge, Szenen und Übergänge: lokal [`tools/hoerprobe.html`](tools/hoerprobe.html) öffnen (`python3 -m http.server 8080`, dann `http://localhost:8080/tools/hoerprobe.html`)
 
 ## Bilder
 Die Figuren stammen von [game-icons.net](https://game-icons.net) (Lorc, Delapouite, DarkZaitzev, Skoll), Lizenz [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Liste pro Figur: [`icons/LICENSES.md`](icons/LICENSES.md). Bedien-Icons, Dorf-Horizont und Ornamente sind eigene Zeichnungen. Neu bauen: `tools/build-sprite.py` (Anleitung im Kopf der Datei).

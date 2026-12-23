@@ -26,3 +26,18 @@ test('Manifest: Scope und Start relativ, Icons vorhanden', () => {
   assert.equal(m.scope, './');
   for (const i of m.icons) assert.ok(existsSync(new URL(i.src, root)), i.src);
 });
+
+test('Service Worker lässt Werkstatt-Seiten in tools/ in Ruhe (nicht im Offline-Cache, nicht durch die App ersetzt)', () => {
+  const handlers = {};
+  const self = { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} } };
+  const cache = { match: async () => undefined, put: async () => {} };
+  new Function('self', 'caches', 'location', 'fetch', sw)(self, { open: async () => cache }, { origin: 'http://x' },
+    async () => ({ ok: true, clone: () => ({}) }));
+  const handled = (url, mode) => {
+    let responded = false;
+    handlers.fetch({ request: { url, mode, method: 'GET' }, respondWith: () => { responded = true; }, waitUntil: () => {} });
+    return responded;
+  };
+  assert.equal(handled('http://x/werwolf-erzaehler/tools/hoerprobe.html', 'navigate'), false);
+  assert.equal(handled('http://x/werwolf-erzaehler/index.html', 'navigate'), true);
+});
