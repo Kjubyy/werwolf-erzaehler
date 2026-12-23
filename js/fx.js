@@ -589,7 +589,8 @@ export class FxLayer {
 
   // nächstes Bild planen: kurz vor Ablauf per Zeitgeber, dann im Bildschirmtakt zeichnen
   schedule(gap) {
-    if (gap === null || !this.renderer || document.hidden) return;
+    // schon geplant (z. B. kick() aus size() beim Drosseln in adapt()): keine zweite Schleife anlegen
+    if (this.raf || this.timer || gap === null || !this.renderer || document.hidden) return;
     const wait = gap - (performance.now() - this.woke) - 4; // Wanduhr gegen Wanduhr, siehe frame()
     // kein Zeitgeber, wenn das nächste Bild ohnehin beim nächsten Takt fällig ist (z. B. „voll“ im Titel: 60 Bilder/s)
     if (wait <= 0) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }

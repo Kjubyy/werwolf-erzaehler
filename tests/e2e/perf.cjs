@@ -151,6 +151,27 @@ const checks = {
     ok(game.raf <= 1.2 * game.frames + 1, `Spiel: ${game.raf} rAF/s für ${game.frames} Bilder/s`);
     return { errors, info: `Titel ${title.raf}/${title.frames}, Spiel ${game.raf}/${game.frames}` };
   },
+  // ANIM-09, Drosseln: senkt adapt() die Auflösung (size() → kick()), darf keine zweite Schleife entstehen.
+  // „sparsam“ zeichnet 20 Bilder/s; nach stop() muss die Szene ganz ruhen
+  async ANIM09_drossel(browser) {
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' }, viewport: { width: 320, height: 568 } });
+    await p.click('#btn-quick');
+    await p.waitForTimeout(6000);
+    for (let i = 0; i < 3; i++) { // drei Drosselungen erzwingen: langsame Bilder vortäuschen
+      await p.evaluate(() => { window.__fx.frames = 100; window.__fx.slow = 5000; });
+      await p.waitForTimeout(400);
+    }
+    const scale = await p.evaluate(() => window.__fx.scale);
+    const run = await measure(p, cdp, 3000);
+    await p.evaluate(() => window.__fx.stop());
+    const rest = await measure(p, cdp, 2000);
+    await context.close();
+    console.log(`  ANIM09d gedrosselt (scale ${scale.toFixed(2)}): ${fmt(run)}\n  ANIM09d nach stop(): ${fmt(rest)}`);
+    ok(scale < 0.7, `Drosseln nicht ausgelöst (scale ${scale})`);
+    ok(run.frames > 5 && run.frames <= 20 + 8, `gedrosselt: ${run.frames} Bilder/s (Ziel 20)`);
+    ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
+    return { errors, info: `${run.frames} Bilder/s gedrosselt, ${rest.frames} nach stop()` };
+  },
   // ANIM-09 bei „sparsam“: Titel 30, Spiel 20 Bilder/s. Hier liegt das Ziel deutlich unter dem Bildschirmtakt,
   // so dass auch die Titelszene zeigt, ob sie zwischen zwei Bildern ruht (bei „voll“ zeichnet sie jeden Takt)
   async ANIM09_takt_sparsam(browser) {
