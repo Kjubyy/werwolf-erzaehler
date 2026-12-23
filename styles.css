@@ -212,7 +212,13 @@ body.scene:has(#start.active)::after { display: none; }
 /* weicher dunkler Verlauf über der Szene, unter Titel und Knöpfen: Text bleibt auf der bewegten Szene lesbar */
 body.scene .title-view::before {
   content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(ellipse min(70vw, 720px) min(48vh, 420px) at 50% 42%, rgb(5 7 15 / 0.72), rgb(5 7 15 / 0.35) 55%, transparent 80%);
+  background: radial-gradient(ellipse min(70vw, 720px) min(40vh, 340px) at 50% 42%, rgb(5 7 15 / 0.72), rgb(5 7 15 / 0.35) 55%, transparent 80%);
+}
+/* niedriges Querformat: schmaler, damit der Mond rechts oben ohne Schleier bleibt */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.scene .title-view::before {
+    background: radial-gradient(ellipse min(42vw, 420px) min(46vh, 340px) at 50% 42%, rgb(5 7 15 / 0.72), rgb(5 7 15 / 0.35) 55%, transparent 80%);
+  }
 }
 body.scene .title-view > * { position: relative; z-index: 1; }
 body.scene .title-view h1 { text-shadow: 0 2px 18px rgb(0 0 0 / 0.6); }

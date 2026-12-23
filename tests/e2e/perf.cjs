@@ -200,11 +200,11 @@ const checks = {
     await b.page.click('#btn-menu');
     const woke = await wake;
     await b.context.close();
-    console.log(`  ANIM01 Titel: ${fmt(title)}\n  ANIM01 Spiel-Leerlauf (nach ${((waited) / 1000).toFixed(1)} s): ${fmt(idle)}\n  ANIM01 Regen (Abstand ${rainGap?.toFixed?.(1)} ms): ${fmt(rain)}\n  ANIM01 sparsam: ${fmt(sparsam)}`);
+    console.log(`  ANIM01 Titel: ${fmt(title)}\n  ANIM01 Spiel-Leerlauf (nach ${((waited) / 1000).toFixed(1)} s): ${fmt(idle)}\n  ANIM01 Regen (Abstand ${rainGap === null ? 'null' : rainGap?.toFixed?.(1)} ms): ${fmt(rain)}\n  ANIM01 sparsam: ${fmt(sparsam)}`);
     ok(title.frames <= 40, `Titel ${title.frames} Bilder/s (Ziel 30, Schwelle 40)`);
     ok(idle.frames <= 16, `Spiel-Leerlauf ${idle.frames} Bilder/s (Ziel 12, Schwelle 16)`);
     ok(idlePlan === 0, `Leerlauf-Bilder zählen für die Auflösung (Plan ${idlePlan} ms)`);
-    ok(rainGap < 40, `bei Regen ${rainGap} ms Bildabstand (Ziel 33, Leerlauf wären 83)`);
+    ok(rainGap > 0 && rainGap < 40, `bei Regen ${rainGap} ms Bildabstand (Ziel 33, Leerlauf wären 83, null = Schleife ruht)`);
     ok(rain.frames > 0, `bei Regen kein Bild (${rain.frames} Bilder/s)`);
     ok(sparsam.frames <= 1, `sparsam im Leerlauf ${sparsam.frames} Bilder/s (Ziel ≤ 1)`);
     ok(woke.frames >= 3, `sparsam wacht beim Übergang nicht auf: ${woke.frames} Bilder/s`);
