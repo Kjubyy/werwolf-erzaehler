@@ -919,6 +919,8 @@ const checks = {
       await o.page.click('#btn-wiz-next');
       const next = await box(o.page, '#btn-wiz-next');
       if (next.y + next.height > viewport.height + 1) fails.push(`${viewport.width}px Rollen: Weiter erst nach Scrollen sichtbar`);
+      const tabs = await o.page.$$eval('.wiz-dots button', (els) => new Set(els.map((e) => e.scrollHeight)).size + '|' + Math.max(...els.map((e) => e.getBoundingClientRect().height)));
+      if (viewport.width < 900 && parseFloat(tabs.split("|")[1]) > 60) fails.push(`${viewport.width}px: Schritt-Reiter zweizeilig (${tabs})`);
       await shot(o.page, `a13c-wiz-${viewport.width}`);
       await o.context.close();
     }
@@ -935,6 +937,24 @@ const checks = {
     }
     ok(fails.length === 0, fails.join(' · '));
     return { errors: [], info: 'kein Leer-Scroll, Leiste am Rand, Rahmen sichtbar, Desktop dicht' };
+  },
+  // SLOP-GATE-07, IMP-AUDIT-16: am Tag ein Goldton (Weiter = Akzent)
+  async A07c_ein_goldton(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD } } });
+    await p.click('#btn-quick');
+    await toStep(p, 'Opfer verkünden');
+    await settled(p); // Farbübergang Nacht → Tag abwarten
+    const [bg, accent] = await p.evaluate(() => {
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--accent)';
+      document.body.append(probe);
+      const a = getComputedStyle(probe).color;
+      probe.remove();
+      return [getComputedStyle(document.getElementById('btn-next')).backgroundColor, a];
+    });
+    await context.close();
+    ok(bg === accent, `Tag: Weiter ${bg}, Akzent ${accent}`);
+    return { errors, info: bg };
   },
 };
 

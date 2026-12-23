@@ -144,6 +144,8 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Scherenschnitt** (#05070f): Silhouette des Dorfes. **Tinte** (#1d1505): Schrift auf goldenen Knöpfen.
 - **Glutrot** (#e58a72): zerstörerische Aktionen, Stumm-Hinweis, Rand bei „tot“.
 - **Siegfarben** nur als Hintergrund am Spielende.
+- **Chronik:** Nacht-Balken #5a6cb4 (`--chron-night`), Tag-Balken im Morgenrot-Akzent #f0ad6e (`--chron-day`).
+- **Hauptknopf:** folgt dem Akzent des Bildschirms (Tag Morgenrot, Start Kerzengold); nachts dunkler Bernstein mit Rand #b8913f.
 
 **The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins. Gewählt heißt deshalb überall: getönte Fläche (18 % Akzent; Spielart-Karte 12 %), 2 px Akzentrand, Text in `--text`, nie eine volle Goldfläche und kein Schein. Verbraucht (Hexentrank) ist gestrichelt, gedimmt und durchgestrichen. Tot sieht überall gleich aus: 1 px Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche (mit Hausregel zeigt die Bühne keine toten Rollen). Der Mond ist nachts auf 78 % gedämpft.
 
