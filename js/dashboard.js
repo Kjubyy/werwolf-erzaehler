@@ -26,15 +26,17 @@ function chips(list, { pressed = () => false, disabled = () => false, note = () 
     return el('button', {
       class: `chip ${cls}`.trim(), 'aria-pressed': String(pressed(p)), disabled: disabled(p),
       onclick: () => onPick(p),
-    }, p.name, n ? el('small', {}, n) : null);
+    }, el('span', {}, p.name), n ? el('small', {}, n) : null);
   }));
 }
 
 // Unterzeile eines Spieler-Chips auf der Bühne: Die Bühne sehen alle mit offenen Augen,
 // deshalb steht die Rolle nur bei Toten (deren Karte ist aufgedeckt). Mit der Hausregel bleiben die Karten verdeckt.
+// Auch „Dorfbewohner“: So sieht der Erzähler, dass seine Antwort auf die Kartenfrage angekommen ist.
+// Ein Spieler hatte eine Karte: „Werwolf“ wie in der Kartenfrage, nicht die Gruppe.
 export function stageNote(g, p) {
-  if (g.callDead || !p.dead || !p.role || p.role === VILLAGER) return null;
-  return assignableRoles(g).find((r) => r.id === p.role)?.name ?? null;
+  if (g.callDead || !p.dead || !p.role) return null;
+  return cardChoices(g, true).find((r) => r.id === p.role)?.name ?? null;
 }
 
 // Wer steht unter „Wer ist heute Nacht gestorben?“ bzw. „Wer wurde verurteilt?“:
@@ -83,15 +85,17 @@ export function openCards(g) {
 
 // Karten, die ein eben Gestorbener gehabt haben kann: noch nicht vergebene Rollen, dazu Dorfbewohner
 // und Werwölfe (davon gibt es mehrere).
-export function cardChoices(g) {
+export function cardChoices(g, all = false) {
   const taken = new Set(withPlayerFields(g).players.map((p) => p.role));
   return assignableRoles(g)
-    .filter((r) => r.id === VILLAGER || r.id === 'werwolf' || !taken.has(r.id))
+    .filter((r) => all || r.id === VILLAGER || r.id === 'werwolf' || !taken.has(r.id))
     .map((r) => (r.id === 'werwolf' ? { ...r, name: 'Werwolf' } : r)); // eine Karte, nicht die Gruppe
 }
 
 export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
   let cardLock = 0; // bis hier sind die Kartenfrage-Chips gesperrt (Doppeltipp)
+  let answered = null; // eben beantwortete Kartenfrage: blendet weich aus, wenn keine weitere nachrückt
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let enabled = false; // Schalter „Spieler-Dashboard“: aus = alles ausgeblendet, Daten bleiben im Spielstand
   const has = () => (getGame()?.players?.length ?? 0) > 0;
 
@@ -201,15 +205,31 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         const [p, ...rest] = g.callDead ? [] : openCards(g); // Hausregel: keine Karte aufgedeckt, keine Kartenfrage
         if (p) {
           const wait = cardLock - performance.now();
+          let q;
           const cards = chips(cardChoices(g), {
             disabled: () => wait > 0,
-            onPick: (r) => { cardLock = performance.now() + 400; go(setCard(getGame(), p.id, r.id)); },
+            onPick: (r) => { cardLock = performance.now() + 400; answered = q; go(setCard(getGame(), p.id, r.id)); },
           });
           // nachgerückte Frage erst nach kurzer Pause antippbar: ein Doppeltipp beantwortet nicht zwei
           if (wait > 0) setTimeout(() => cards.querySelectorAll('button').forEach((b) => { b.disabled = false; }), wait);
-          parts.push(el('div', { class: 'card-q' },
+          q = el('div', { class: 'card-q' },
             el('p', { class: 'track-q' }, `Welche Karte hatte ${p.name}?`, rest.length ? el('small', {}, ` noch ${rest.length} offen`) : null),
-            cards));
+            cards);
+          parts.push(q);
+        } else if (answered && !reduced.matches) {
+          // letzte Frage beantwortet: Sie blendet aus (0,2 s) und gibt dann ihren Platz frei, statt schlagartig zu verschwinden.
+          // Die Antwort steht ab sofort als Unterzeile am toten Chip.
+          const q = answered;
+          q.inert = true;
+          q.classList.add('leaving');
+          parts.push(q);
+          q.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished
+            .then(() => {
+              q.style.overflow = 'hidden'; // Platz einklappen samt Lücke zum Nachbarn
+              const gap = getComputedStyle(q.parentElement ?? q).rowGap;
+              return q.animate([{ height: `${q.offsetHeight}px`, marginTop: '0px' }, { height: '0px', marginTop: `-${gap}` }], { duration: 160, easing: 'ease-in-out' }).finished;
+            })
+            .then(() => q.remove(), () => q.remove());
         }
       }
       // Folgen nur vorschlagen, nie selbst ausführen
@@ -224,6 +244,7 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
           chips(alive, { onPick: (p) => go(setMayor(getGame(), p.id)) })));
       }
     }
+    answered = null;
     panel.hidden = parts.length === 0;
     panel.replaceChildren(...parts);
     document.body.classList.toggle('track', parts.length > 0); // Eingabe-Schritt: liegende Karte, mehr Platz

@@ -13,11 +13,14 @@ test('Bühne: Rolle lebender Spieler bleibt verdeckt', () => {
   assert.equal(stageNote(g, g.players[0]), null); // keine Rolle
 });
 
-test('Bühne: Tote zeigen ihre Rolle, Dorfbewohner nie', () => {
+test('Bühne: Tote zeigen ihre Karte, auch Dorfbewohner und Werwolf (eine Karte, nicht die Gruppe)', () => {
   let g = setPlayerDead(game(), 'p2', true);
   assert.equal(stageNote(g, g.players[1]), 'Seherin');
   g = setPlayerDead(g, 'p3', true);
-  assert.equal(stageNote(g, g.players[2]), null);
+  assert.equal(stageNote(g, g.players[2]), 'Dorfbewohner');
+  g = setPlayerDead(setRole(g, 'p1', 'werwolf'), 'p1', true);
+  assert.equal(stageNote(g, g.players[0]), 'Werwolf');
+  assert.equal(stageNote({ ...g, callDead: true }, g.players[0]), null); // Hausregel: Karten bleiben verdeckt
 });
 
 test('Opfer-Auswahl: Lebende und in dieser Runde Gestorbene, keine alten Toten', () => {

@@ -168,7 +168,7 @@ const checks = {
     const qs = await p.locator('#play .stage-text :is(.event-q, .track-q):visible').allTextContents();
     ok(qs.length === 1, `${qs.length} Fragen: ${qs.join(' | ')}`);
     const chip = (n) => p.click(`#track-panel > .chips .chip:has-text("${n}")`);
-    const asked = () => p.locator('.card-q .track-q').allTextContents();
+    const asked = () => p.locator('.card-q:not(.leaving) .track-q').allTextContents(); // beantwortete Frage blendet noch aus (Polish F1)
     await chip('Ben');
     ok((await asked()).join() === 'Welche Karte hatte Ben?', `Kartenfrage: ${(await asked()).join()}`);
     await chip('Ben');
@@ -1012,6 +1012,39 @@ const checks = {
     await context.close();
     ok(!/Sound/.test(heading), `Begriff gemischt: „${heading}“`);
     return { errors, info: `Fall-Hinweis ${small} px` };
+  },
+  // Polish 8.2 F1: Jede Antwort auf die Kartenfrage hinterlässt eine Spur am toten Chip, auch „Dorfbewohner“;
+  // die Frage blendet weich aus. Lebende bleiben ohne Unterzeile (Verdeckt-Regel 5.8).
+  async P1_kartenantwort_spur(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+    await p.click('#btn-quick');
+    await toStep(p, 'Opfer verkünden');
+    const chip = (n) => p.click(`#track-panel > .chips .chip:has-text("${n}")`);
+    const notes = () => p.$$eval('#track-panel > .chips .chip', (cs) => cs.map((c) => `${c.firstChild.textContent}:${c.querySelector('small')?.textContent ?? ''}`));
+    await chip('Anna');
+    await p.click('.card-q .chip:has-text("Dorfbewohner")');
+    // gleich nach dem Tipp: Frage noch da, aber am Ausblenden und nicht mehr antippbar
+    const leaving = await p.evaluate(() => {
+      const q = document.querySelector('.card-q');
+      if (!q) return 'weg';
+      if (!q.classList.contains('leaving')) return 'steht ohne .leaving';
+      const fading = q.getAnimations().some((a) => a.playState === 'running');
+      return `${fading ? 'blendet' : 'steht'}${q.inert ? ',inert' : ''}`;
+    });
+    ok(leaving === 'blendet,inert', `Frage nach der Antwort: ${leaving} (erwartet: blendet weich aus)`);
+    await p.waitForFunction(() => !document.querySelector('.card-q'), null, { timeout: 2000 });
+    ok((await notes()).includes('Anna:Dorfbewohner'), `keine Spur nach „Dorfbewohner“: ${(await notes()).join(', ')}`);
+    await chip('Ben');
+    await p.waitForSelector('.card-q .chip:enabled');
+    await p.click('.card-q .chip:has-text("Werwolf")');
+    await p.waitForFunction(() => !document.querySelector('.card-q'), null, { timeout: 2000 });
+    const all = await notes();
+    ok(all.includes('Ben:Werwolf'), `Werwolf ohne Spur: ${all.join(', ')}`);
+    const living = all.filter((n) => !/^(Anna|Ben):/.test(n) && !n.endsWith(':'));
+    ok(living.length === 0, `Lebende mit Unterzeile: ${living.join(', ')}`);
+    await shot(p, 'p1-spur');
+    await context.close();
+    return { errors, info: all.filter((n) => !n.endsWith(':')).join(', ') };
   },
   // IMP-AUDIT-06: senkrechtes Wischen auf einem Regler scrollt, verstellt aber nichts; waagerechtes Ziehen regelt
   async A26_regler_wischen(browser) {
