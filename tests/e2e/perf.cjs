@@ -530,10 +530,17 @@ const checks = {
     await p.click('#btn-prev');
     await p.waitForTimeout(2500);
     const rewound = await measure(p, cdp, 1500);
+    // Sieg und sofort „Neu einrichten“ im selben Task: der Sieg-Effekt kommt erst im nächsten Bild an und darf
+    // die eben freigegebene Ebene in der Einrichtung nicht wieder aufbauen
+    await p.click('#btn-menu');
+    await p.click('#btn-end-open');
+    await p.evaluate(() => { document.querySelector('#winners button').click(); document.getElementById('btn-again').click(); });
+    await p.waitForTimeout(1000);
+    const lateWin = await p.evaluate(() => ({ canvas: !!document.getElementById('fx'), renderer: !!window.__fx, wizard: !document.getElementById('wizard').hidden }));
     await context.close();
     for (const [i, r] of rows.entries()) console.log(`  ANIM05b Spiel ${i + 1}: ${r.play} Bilder/s, Kontexte Spiel ${r.playLive}, Titel ${r.titleLive}, fx.js-Timer auf dem Titel ${r.titleFx}/s, Himmel ${JSON.stringify(r.state)}`);
     console.log(`  ANIM05b Sieg: ${JSON.stringify(won)} → nach „Neu einrichten“ neues Spiel: ${JSON.stringify(afterWin)}`);
-    console.log(`  ANIM05b Einrichtung nach Stufenwahl: ${JSON.stringify(wizFx)}\n  ANIM05b fortgesetzt nach „Spiel behalten“: ${fmt(resumed)}\n  ANIM05b zurückgespult: ${fmt(rewound)}\n  ANIM05b Warnungen: ${warn.length}`);
+    console.log(`  ANIM05b Einrichtung nach Stufenwahl: ${JSON.stringify(wizFx)}\n  ANIM05b fortgesetzt nach „Spiel behalten“: ${fmt(resumed)}\n  ANIM05b zurückgespult: ${fmt(rewound)}\n  ANIM05b Sieg + sofort „Neu einrichten“: ${JSON.stringify(lateWin)}\n  ANIM05b Warnungen: ${warn.length}`);
     for (const [i, r] of rows.entries()) {
       ok(r.play >= 5, `Spiel ${i + 1}: Effekt-Ebene zeichnet nicht (${r.play} Bilder/s)`);
       ok(r.playLive === 1 && r.titleLive === 1, `Spiel ${i + 1}: Kontexte Spiel ${r.playLive}, Titel ${r.titleLive}`);
@@ -543,6 +550,7 @@ const checks = {
     ok(won && won.tint > 0.3, `Sieg ohne Tönung (Prüfung greift nicht): ${JSON.stringify(won)}`);
     ok(skyOk(afterWin), `neues Spiel nach Sieg: ${JSON.stringify(afterWin)}`);
     ok(!wizFx.canvas && !wizFx.renderer, `Stufenwahl in der Einrichtung baut die Ebene auf: ${JSON.stringify(wizFx)}`);
+    ok(lateWin.wizard && !lateWin.canvas && !lateWin.renderer, `Sieg-Effekt nach „Neu einrichten“ baut die Ebene in der Einrichtung auf: ${JSON.stringify(lateWin)}`);
     ok(resumed.frames >= 5 && resumed.live === 1, `fortgesetztes Spiel: ${resumed.frames} Bilder/s, ${resumed.live} Kontexte`);
     ok(rewound.frames >= 5 && rewound.live === 1, `zurückgespult: ${rewound.frames} Bilder/s, ${rewound.live} Kontexte`);
     ok(warn.length === 0, `Browser-Warnung: ${warn[0]}`);
