@@ -166,7 +166,7 @@ h3 { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-m); font-wei
 .note { margin: 0 0 var(--space-1); color: var(--muted); font-size: var(--text-s); text-wrap: pretty; }
 
 /* --- Start: Buchdeckel ---------------------------------------------------- */
-#start { position: relative; padding-bottom: max(120px, 16vh); }
+#start { position: relative; }
 /* Doppelter Rahmen wie auf einem alten Buchdeckel */
 /* am Body verankert: scrollt mit dem Inhalt mit und umschließt die ganze Seite */
 body:has(#start.active) { position: relative; }
@@ -236,8 +236,9 @@ body.scene .title-view h1 { text-shadow: 0 2px 18px rgb(0 0 0 / 0.6); }
 .test-tone { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
 .test-tone svg.art { width: 20px; height: 20px; }
 .wiz-nav {
-  position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 12px;
-  padding-top: 16px; background: linear-gradient(to top, var(--bg) 55%, transparent);
+  position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 12px;
+  padding: 16px 0 max(12px, env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent);
+  margin-bottom: calc(-1 * max(var(--gutter), env(safe-area-inset-bottom))); /* hebt den unteren Rand des Bildschirms auf: Leiste reicht bis zur Kante */
 }
 #btn-wiz-next, #btn-start { flex: 1; min-height: 68px; font-size: 1.5rem; font-family: var(--display); display: flex; align-items: center; justify-content: center; gap: 8px; }
 #btn-wiz-next svg.next { width: 24px; height: 24px; }
@@ -686,6 +687,9 @@ body.day #horizon .moon, body.day #horizon .moon-cut, body.day #horizon .stars {
 body.day #horizon .windows { opacity: 0.2; }
 /* Im Spiel bleibt der Horizont hinter den Knöpfen dezent */
 body:has(#play.active) #horizon { opacity: 0.7; }
+/* Einrichtung: Horizont so ruhig wie im Spiel, der Sichelmond konkurriert nicht mit „Weiter“ */
+body.wiz #horizon { opacity: 0.7; }
+body.wiz #horizon .moon { opacity: 0.45; }
 
 /* ===== Bewegung ====================================================== */
 /* Sonnenaufgang: warmes Leuchten vom unteren Rand, sobald der Tag beginnt */
@@ -817,8 +821,8 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   #play .stage .stage-text { flex: 1 1 0; min-width: 0; max-height: 100%; }
   body.optional .stage-text, body.gate .stage-text, body.track .stage-text { align-items: center; }
   body:has(#play.active) #horizon { display: none; } /* quer zu wenig Platz: Text bleibt lesbar */
+  .title-view { padding-bottom: 0; } /* sonst leerer Scrollweg unter dem Titel */
   #horizon { height: clamp(48px, 18.33vw, 30vh); }
-  #start { padding-bottom: 64px; }
   body.optional #step-icon, body.gate #step-icon, body.track #step-icon { width: 44px; }
   body.optional #step-label, body.gate #step-label, body.track #step-label { font-size: var(--text-xl); }
   body.optional .card-front, body.gate .card-front, body.track .card-front { padding: var(--space-2) var(--space-3); }
@@ -832,6 +836,11 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
   #start.active { max-width: 1100px; }
   body.wiz #start.active { max-width: 980px; }
+  /* Einrichtung: Inhalt und Leiste bleiben beisammen, statt dass Weiter am unteren Rand klebt */
+  /* oberer Abstand nur nach Fensterhöhe: Reiter springen beim Blättern nicht; die Leiste bleibt sticky (lange Rollenlisten) */
+  .wizard { min-height: auto; margin-top: clamp(0px, (100dvh - 900px) / 2, 200px); }
+  .wiz-step { flex: none; }
+  .wiz-nav { margin: var(--space-6) 0 0; }
   .mode-cards button { min-height: 220px; }
   #roles .checklist { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 

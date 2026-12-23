@@ -887,6 +887,35 @@ const checks = {
     ok(fails.length === 0, fails.join(' · '));
     return { errors, info: infos.join(', ') };
   },
+  // PLAYTEST-13, SLOP-AUDIT-12, CRIT-A-24, SLOP-GATE-19, SLOP-GATE-12
+  async A13c_titel_einrichtung(browser) {
+    const fails = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1920, height: 1080 }, { width: 1280, height: 720 }]) {
+      const o = await open(browser, { viewport, setup: { started: false } });
+      const over = await o.page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight);
+      if (over > 1) fails.push(`${viewport.width}px Titel: ${over} px Leer-Scroll`);
+      await o.page.click('#btn-setup');
+      const nav = await box(o.page, '.wiz-nav');
+      const navBottom = nav.y + nav.height;
+      if (viewport.width < 900 && Math.abs(navBottom - viewport.height) > 1) fails.push(`${viewport.width}px: Leiste endet ${Math.round(viewport.height - navBottom)} px über dem Rand`);
+      if (viewport.width >= 900) {
+        const modes = await box(o.page, '#modes');
+        const gap = nav.y - (modes.y + modes.height);
+        if (gap > 120) fails.push(`Desktop: ${Math.round(gap)} px Leere zwischen Spielart und Weiter`);
+      }
+      const hz = await o.page.$eval('#horizon', (h) => parseFloat(getComputedStyle(h).opacity));
+      if (hz > 0.7) fails.push(`${viewport.width}px: Horizont in der Einrichtung ungedimmt (${hz})`);
+      // lange Rollenliste: Weiter bleibt ohne Scrollen erreichbar
+      await o.page.click('#modes button[data-mode="neumond"]');
+      await o.page.click('#btn-wiz-next');
+      const next = await box(o.page, '#btn-wiz-next');
+      if (next.y + next.height > viewport.height + 1) fails.push(`${viewport.width}px Rollen: Weiter erst nach Scrollen sichtbar`);
+      await shot(o.page, `a13c-wiz-${viewport.width}`);
+      await o.context.close();
+    }
+    ok(fails.length === 0, fails.join(' · '));
+    return { errors: [], info: 'kein Leer-Scroll, Leiste am Rand, Desktop dicht' };
+  },
 };
 
 (async () => {
