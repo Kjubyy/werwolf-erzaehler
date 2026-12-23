@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TitleScene, sceneSettings, clampPointer, parallaxOffset, tiltToPointer, pushState, moonPlacement, fireflyDensity, PUSH_SECS, titleGap, IDLE_MS, IDLE_FPS,
+  TitleScene, sceneSettings, clampPointer, parallaxOffset, tiltToPointer, pushState, moonPlacement, fireflyDensity, PUSH_SECS, titleGap, IDLE_MS, IDLE_FPS, planFor,
 } from '../js/title-scene.js';
 
 test('Titelszene: Qualität bestimmt Glühwürmchen, Auflösung und Bildrate', () => {
@@ -105,4 +105,24 @@ test('Titelszene: „voll“ 30 Bilder/s, DPR ≤ 1,25, Leerlauf 12 Bilder/s', (
   assert.ok(st.dpr <= 1.25);
   assert.equal(titleGap(st, { idle: IDLE_MS }), 1000 / IDLE_FPS);
   assert.equal(titleGap(st, { idle: IDLE_MS, push: true }), 0);
+});
+
+test('Auflösungs-Maßstab: Leerlauf-Bilder zählen nicht, Bilder im Takt der Stufe schon', () => {
+  assert.equal(planFor(1000 / IDLE_FPS, 30), 0);
+  assert.equal(planFor(1000 / 30, 30), 1000 / 30);
+  assert.equal(planFor(1000 / 20, 20), 1000 / 20);
+  assert.equal(planFor(1000 / IDLE_FPS, 20), 0);
+  assert.equal(planFor(0, 30), 0);
+});
+
+test('Titelszene: nur merkliche Zeigeränderung zählt als Aktivität, auch in kleinen Schritten', () => {
+  const s = new TitleScene();
+  s.setPointer(0.015, -0.01); // Zittern
+  assert.equal(s.activeAt, 0);
+  s.setPointer(0.03, 0); // merklich
+  const t = s.activeAt;
+  assert.ok(t > 0);
+  s.activeAt = 0;
+  for (let x = 0.03; x < 0.06; x += 0.005) s.setPointer(x, 0); // langsame Bewegung in kleinen Schritten
+  assert.ok(s.activeAt > 0);
 });

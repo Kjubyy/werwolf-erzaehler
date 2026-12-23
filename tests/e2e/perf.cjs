@@ -181,6 +181,9 @@ const checks = {
     await a.page.click('#btn-quick');
     await a.page.waitForTimeout(19000); // Nacht-Übergang (≈ 2,5 s) + 15 s Ruhe, dann erst messen
     const idle = await measure(a.page, a.cdp, 5000);
+    const idlePlan = await a.page.evaluate(() => window.__fx.planned); // Leerlauf-Bilder sind kein Messwert
+    await a.page.evaluate(() => { window.__fx.state.rain = 1; }); // Regen: kein Leerlauf-Takt, die Striche würden springen
+    const rain = await measure(a.page, a.cdp, 2000);
     await a.context.close();
     const b = await open(browser, { setup: { fx: 'sparsam' } });
     await b.page.click('#btn-quick');
@@ -191,9 +194,11 @@ const checks = {
     await b.page.click('#btn-menu');
     const woke = await wake;
     await b.context.close();
-    console.log(`  ANIM01 Titel: ${fmt(title)}\n  ANIM01 Spiel-Leerlauf: ${fmt(idle)}\n  ANIM01 sparsam: ${fmt(sparsam)}`);
+    console.log(`  ANIM01 Titel: ${fmt(title)}\n  ANIM01 Spiel-Leerlauf: ${fmt(idle)}\n  ANIM01 Regen: ${fmt(rain)}\n  ANIM01 sparsam: ${fmt(sparsam)}`);
     ok(title.frames <= 40, `Titel ${title.frames} Bilder/s (Ziel 30, Schwelle 40)`);
     ok(idle.frames <= 16, `Spiel-Leerlauf ${idle.frames} Bilder/s (Ziel 12, Schwelle 16)`);
+    ok(idlePlan === 0, `Leerlauf-Bilder zählen für die Auflösung (Plan ${idlePlan} ms)`);
+    ok(rain.frames >= 20, `bei Regen nur ${rain.frames} Bilder/s (Ziel 30)`);
     ok(sparsam.frames <= 1, `sparsam im Leerlauf ${sparsam.frames} Bilder/s (Ziel ≤ 1)`);
     ok(woke.frames >= 3, `sparsam wacht beim Übergang nicht auf: ${woke.frames} Bilder/s`);
     return { errors: [...a.errors, ...b.errors], info: `Titel ${title.frames}, Leerlauf ${idle.frames}, sparsam ${sparsam.frames}, beim Übergang ${woke.frames}` };

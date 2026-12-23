@@ -147,3 +147,9 @@ test('Takt: Leerlauf nach 15 s mit 12 Bildern/s, „sparsam“ ruht ohne Überga
   assert.equal(frameGap({ quality: 'sparsam', busy: true }), 1000 / GAME_FPS.sparsam);
   assert.equal(frameGap({ quality: 'sparsam', sparks: true }), 0);
 });
+
+test('Takt: bei Regen kein Leerlauf-Takt (Regenstriche würden springen)', () => {
+  assert.equal(frameGap({ quality: 'voll', idle: IDLE_MS, rain: true }), 1000 / GAME_FPS.voll);
+  assert.equal(frameGap({ quality: 'voll', idle: IDLE_MS, rain: false }), 1000 / IDLE_FPS);
+  assert.equal(frameGap({ quality: 'sparsam', rain: true }), null); // „sparsam“: offen, Entscheidung steht aus
+});

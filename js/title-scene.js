@@ -31,6 +31,12 @@ export function titleGap(st, { push = false, idle = 0 } = {}) {
   return idle >= IDLE_MS ? 1000 / IDLE_FPS : 1000 / st.fps;
 }
 
+// Maßstab für die Auflösungs-Anpassung: nur Bilder im Takt der Stufe zählen. Leerlauf-Bilder (83 ms Plan) gelten sonst
+// auch auf einem Gerät als pünktlich, das 30 Bilder/s nicht schafft – es würde hochschalten und bei jedem Schritt pendeln.
+export function planFor(gap, fps) {
+  return gap > 1000 / fps + 1 ? 0 : gap;
+}
+
 // Auflösung an das Gerät anpassen (nur die Optik). Gemessen wird das Verhältnis echter zu geplanter Bildabstand:
 // Median über 24 Bilder > 1,5 → Auflösung × 0,8 (min. 0,5); `wait` lang (anfangs 10 s) ≤ 1,25 → × 1,25 (max. 1).
 // 1,25 statt 1,2: Auf 50-Hz-Fernsehern liegt ein 30er-Plan bei 40/33,3 = 1,2, das gilt noch als pünktlich.
@@ -587,6 +593,7 @@ export class TitleScene {
     this.raf = 0;
     this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
     this.activeAt = 0; // letzte Zeigerbewegung oder Kamerafahrt
+    this.anchor = [0, 0]; // Zeigerstelle bei der letzten Aktivität
     this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
     this.token = 0; // erhöht bei dispose(): ein noch ladendes start() bricht dann ab
     this.renderer = null;
@@ -692,8 +699,14 @@ export class TitleScene {
     this.draw(); // sofort neu zeichnen, kein schwarzes Bild nach dem Drehen
   }
 
+  // Zeiger oder Neigung. Als Aktivität zählt nur eine merkliche Änderung (> 0,02) gegenüber der Stelle bei der letzten
+  // Aktivität: Ein in der Hand gehaltenes Handy zittert ständig ein wenig und erreicht sonst nie den Leerlauf.
+  // Gegen den Anker statt gegen das letzte Ereignis gemessen, damit langsame Bewegungen in kleinen Schritten zählen.
   setPointer(x, y) {
     this.target = clampPointer(x, y);
+    const a = this.anchor;
+    if (Math.abs(this.target[0] - a[0]) <= 0.02 && Math.abs(this.target[1] - a[1]) <= 0.02) return;
+    this.anchor = [...this.target];
     const idle = performance.now() - this.activeAt >= IDLE_MS;
     this.activeAt = performance.now();
     if (idle && this.timer) this.kick(); // aus dem Leerlauf-Takt sofort zurück
@@ -737,7 +750,7 @@ export class TitleScene {
   schedule(gap) {
     // schon geplant (z. B. kick() aus size(), wenn adaptScale die Auflösung ändert): keine zweite Schleife anlegen
     if (this.raf || this.timer || gap === null || !this.renderer || this.entered || document.hidden) return;
-    this.planned = gap; // geplanter Abstand des nächsten Bildes; Maßstab für die Auflösungs-Anpassung
+    this.planned = planFor(gap, this.settings.fps); // Maßstab für die Auflösungs-Anpassung (Leerlauf zählt nicht)
     const wait = gap - (performance.now() - this.woke) - 4; // Wanduhr gegen Wanduhr, siehe frame()
     // kein Zeitgeber, wenn das nächste Bild ohnehin beim nächsten Takt fällig ist (z. B. „voll“ im Titel: 60 Bilder/s)
     if (wait <= 0) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }

@@ -4,7 +4,7 @@
 // und ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
 // Liest nur Ereignisse aus fxevents.js und den Zustand aus living.js, verändert nie den Spielzustand.
 // Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so viele Partikel, Szene vierfach langsamer.
-import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState, IDLE_MS, IDLE_FPS } from './title-scene.js';
+import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState, IDLE_MS, IDLE_FPS, planFor } from './title-scene.js';
 export { adaptScale, adaptState }; // Tests prüfen die Anpassung über fx.js
 
 export const QUALITIES = ['aus', 'sparsam', 'voll'];
@@ -30,13 +30,14 @@ export function arcTarget(arc) {
 }
 
 // Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt, null = Schleife ruht bis kick().
-// Funken flüssig; Übergänge im Takt der Stufe; „sparsam“ ruht ohne Übergang; „voll“ fällt nach 15 s Ruhe auf 12 Bilder/s.
-export function frameGap({ quality, sparks = false, busy = false, idle = 0 }) {
+// Funken flüssig; Übergänge im Takt der Stufe; „sparsam“ ruht ohne Übergang; „voll“ fällt nach 15 s Ruhe auf 12 Bilder/s,
+// außer bei Regen (rain): Mit 12 Bildern/s springen die Regenstriche sichtbar (≈ 35 px je Bild).
+export function frameGap({ quality, sparks = false, busy = false, idle = 0, rain = false }) {
   if (sparks) return 0;
   const fps = GAME_FPS[quality] ?? 20;
   if (busy) return 1000 / fps;
   if (quality === 'sparsam') return null;
-  return idle >= IDLE_MS ? 1000 / IDLE_FPS : 1000 / fps;
+  return idle >= IDLE_MS && !rain ? 1000 / IDLE_FPS : 1000 / fps;
 }
 
 // Sonne: eine freie Stelle suchen, an der die Scheibe samt hellem Hof keinen Inhalt berührt (Rechtecke in
@@ -605,7 +606,7 @@ export class FxLayer {
   schedule(gap) {
     // schon geplant (z. B. kick() aus size(), wenn adaptScale die Auflösung ändert): keine zweite Schleife anlegen
     if (this.raf || this.timer || gap === null || !this.renderer || document.hidden) return;
-    this.planned = gap; // geplanter Abstand des nächsten Bildes; Maßstab für die Auflösungs-Anpassung
+    this.planned = planFor(gap, GAME_FPS[this.quality] ?? 20); // Maßstab für die Auflösungs-Anpassung (Leerlauf zählt nicht)
     const wait = gap - (performance.now() - this.woke) - 4; // Wanduhr gegen Wanduhr, siehe frame()
     // kein Zeitgeber, wenn das nächste Bild ohnehin beim nächsten Takt fällig ist (z. B. „voll“ im Titel: 60 Bilder/s)
     if (wait <= 0) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
@@ -613,7 +614,7 @@ export class FxLayer {
   }
 
   gap(now = performance.now()) {
-    return frameGap({ quality: this.quality, sparks: this.clock < this.alive, busy: this.tweens.length > 0, idle: now - this.activeAt });
+    return frameGap({ quality: this.quality, sparks: this.clock < this.alive, busy: this.tweens.length > 0, idle: now - this.activeAt, rain: this.state.rain > 0.01 });
   }
 
   stop() {
