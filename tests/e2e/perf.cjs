@@ -458,15 +458,37 @@ const checks = {
       await p.click('#btn-wiz-back');
       await p.waitForTimeout(1500);
     };
+    // Himmel nach dem Neuaufbau: Nacht mit Mond, nichts verdeckt, keine Sieger-Tönung
+    const sky = () => p.evaluate(() => { const s = window.__fx?.state; return s ? { night: +s.night.toFixed(2), moon: +s.moon.toFixed(2), hide: +s.hide.toFixed(2), tint: +s.tintAmt.toFixed(2) } : null; });
+    const skyOk = (s) => !!s && s.night >= 0.99 && s.moon >= 0.99 && s.hide <= 0.01 && s.tint <= 0.01;
+    const toDay = async () => { for (let g = 60; !(await p.evaluate(() => document.body.classList.contains('day'))); g--) { ok(g > 0, 'Tag nicht erreicht'); await advance(p); } };
     const rows = [];
     for (let i = 0; i < 4; i++) {
       await p.click('#btn-quick');
       await p.waitForTimeout(3000);
+      const state = await sky();
       const play = await measure(p, cdp, 1500);
+      if (i % 2 === 0) { await toDay(); await p.waitForTimeout(3000); } // jedes zweite Spiel endet am Tag
       await toTitle();
       const title = await measure(p, cdp, 1500);
-      rows.push({ play: play.frames, playLive: play.live, titleLive: title.live, titleFx: title.timers['fx.js'] || 0 });
+      rows.push({ play: play.frames, playLive: play.live, titleLive: title.live, titleFx: title.timers['fx.js'] || 0, state });
     }
+    // Sieg → „Neu einrichten“ → neues Spiel: die Sieger-Tönung bleibt nicht hängen
+    await p.click('#btn-quick');
+    await p.waitForTimeout(2000);
+    await p.click('#btn-menu');
+    await p.click('#btn-end-open');
+    await p.click('#winners button >> nth=1');
+    await p.waitForTimeout(3000);
+    const won = await sky();
+    await p.click('#btn-again');
+    await p.waitForSelector('#wizard:not([hidden])');
+    await p.click('#btn-wiz-back');
+    await p.waitForTimeout(800);
+    await p.click('#btn-quick');
+    await p.waitForTimeout(3000);
+    const afterWin = await sky();
+    await toTitle();
     // Stufe in der Einrichtung wechseln: baut keine Ebene außerhalb des Spiels auf
     await p.click('#btn-quick');
     await p.waitForTimeout(3000);
@@ -500,13 +522,17 @@ const checks = {
     await p.waitForTimeout(2500);
     const rewound = await measure(p, cdp, 1500);
     await context.close();
-    for (const [i, r] of rows.entries()) console.log(`  ANIM05b Spiel ${i + 1}: ${r.play} Bilder/s, Kontexte Spiel ${r.playLive}, Titel ${r.titleLive}, fx.js-Timer auf dem Titel ${r.titleFx}/s`);
+    for (const [i, r] of rows.entries()) console.log(`  ANIM05b Spiel ${i + 1}: ${r.play} Bilder/s, Kontexte Spiel ${r.playLive}, Titel ${r.titleLive}, fx.js-Timer auf dem Titel ${r.titleFx}/s, Himmel ${JSON.stringify(r.state)}`);
+    console.log(`  ANIM05b Sieg: ${JSON.stringify(won)} → nach „Neu einrichten“ neues Spiel: ${JSON.stringify(afterWin)}`);
     console.log(`  ANIM05b Einrichtung nach Stufenwahl: ${JSON.stringify(wizFx)}\n  ANIM05b fortgesetzt nach „Spiel behalten“: ${fmt(resumed)}\n  ANIM05b zurückgespult: ${fmt(rewound)}\n  ANIM05b Warnungen: ${warn.length}`);
     for (const [i, r] of rows.entries()) {
       ok(r.play >= 5, `Spiel ${i + 1}: Effekt-Ebene zeichnet nicht (${r.play} Bilder/s)`);
       ok(r.playLive === 1 && r.titleLive === 1, `Spiel ${i + 1}: Kontexte Spiel ${r.playLive}, Titel ${r.titleLive}`);
       ok(r.titleFx === 0, `Spiel ${i + 1}: ${r.titleFx} fx.js-Timer/s auf dem Titel`);
+      ok(skyOk(r.state), `Spiel ${i + 1}: Himmel nach dem Neuaufbau ${JSON.stringify(r.state)}`);
     }
+    ok(won && won.tint > 0.3, `Sieg ohne Tönung (Prüfung greift nicht): ${JSON.stringify(won)}`);
+    ok(skyOk(afterWin), `neues Spiel nach Sieg: ${JSON.stringify(afterWin)}`);
     ok(!wizFx.canvas && !wizFx.renderer, `Stufenwahl in der Einrichtung baut die Ebene auf: ${JSON.stringify(wizFx)}`);
     ok(resumed.frames >= 5 && resumed.live === 1, `fortgesetztes Spiel: ${resumed.frames} Bilder/s, ${resumed.live} Kontexte`);
     ok(rewound.frames >= 5 && rewound.live === 1, `zurückgespult: ${rewound.frames} Bilder/s, ${rewound.live} Kontexte`);

@@ -459,7 +459,7 @@ function goStart(openSetup = false) {
   document.body.className = document.body.classList.contains('fx') ? 'fx' : '';
   applyLiving(livingState(null), fx); // Dorf nach dem Spiel wieder ruhig (wirkt auch auf den SVG-Horizont)
   fx.dispose(); // Effekt-Ebene samt WebGL-Kontext freigeben; das nächste Spiel baut sie neu auf
-  fxPrev = null; // nächstes Spiel beginnt mit sofortiger Nacht
+  fxPrev = null; // kein alter Schnappschuss über das Spielende hinaus
   renderStart();
   show('start');
   setWizStep(openSetup ? 1 : 0, { focus: false });
