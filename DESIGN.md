@@ -164,7 +164,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Steuerung bleibt sichtbar:** Der Spiel-Bildschirm ist genau so hoch wie das Display; nur die Bühne scrollt, *Weiter* ist immer erreichbar.
 
 ## Bildsprache
-- **Figuren:** Scherenschnitte von game-icons.net (CC BY 3.0, Nachweis in `icons/LICENSES.md` und in der Hilfe), gebündelt in `icons/sprite.svg`, eingefärbt per `currentColor`. Neue Figuren nur aus derselben Quelle oder im selben Stil.
+- **Figuren:** Scherenschnitte von game-icons.net (CC BY 3.0, Nachweis in `icons/LICENSES.md` und in der Hilfe), gebündelt in `icons/sprite.svg` (die Oberfläche nutzt die Inline-Kopie `<svg id="sprite">` in `index.html`, die `tools/build-sprite.py` mitschreibt), eingefärbt per `currentColor`. Neue Figuren nur aus derselben Quelle oder im selben Stil.
 - **Bedien-Icons:** eigene Linien-Icons (24px Raster, 1,8 Strich, runde Enden).
 - **Vignette:** Figur im weichen Lichtkreis (radialer Verlauf). Läuft ein Ton, glimmt ein Ring um die Karte weich auf und ab (nur Deckkraft); Antippen der Figur beendet den Ton.
 - **Zierlinie** unter Titel und Kapitel, **Doppelrahmen** auf dem Start (Buchdeckel).

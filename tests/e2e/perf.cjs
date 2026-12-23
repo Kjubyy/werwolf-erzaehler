@@ -693,10 +693,16 @@ const checks = {
     const before = await docs();
     for (let i = 0; i < 30; i++) await advance(p);
     const after = await docs();
+    // jedes <use> findet sein Ziel im Inline-Sprite (Seite und von art() gebaute Figuren)
+    const uses = await p.evaluate(() => {
+      const all = [...document.querySelectorAll('use')];
+      return { n: all.length, missing: [...new Set(all.filter((u) => !document.querySelector(u.getAttribute('href'))).map((u) => u.getAttribute('href')))] };
+    });
     await context.close();
-    console.log(`  ANIM08: externe <use> ${ext}, Dokumente ${before} → ${after}`);
+    console.log(`  ANIM08: externe <use> ${ext}, Dokumente ${before} → ${after}, <use> ${uses.n}, ohne Ziel ${uses.missing.length}`);
     ok(ext === 0, `${ext} externe Sprite-Verweise`);
     ok(after <= before, `Dokumente wachsen ${before} → ${after}`);
+    ok(uses.n > 0 && uses.missing.length === 0, `<use> ohne Ziel: ${uses.missing.join(', ')}`);
     return { errors, info: `Dokumente ${before} → ${after}` };
   },
   // ANIM-09 im kleinen Fenster: Titel und Spiel zeichnen 30 Bilder/s, deutlich unter dem Bildschirmtakt (60 Hz),

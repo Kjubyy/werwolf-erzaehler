@@ -50,5 +50,10 @@ test('Ein Symbol, eine Bedeutung: Wiederholen nur für Nochmal, Abspielen für P
 
 test('Inline-Sprite in index.html entspricht icons/sprite.svg', () => {
   assert.deepEqual(ids(html), ids(sprite));
+  // gesamter Inhalt, nicht nur die IDs: geänderte Pfade in icons/sprite.svg müssen auch inline stehen
+  const inner = sprite.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').trim();
+  const block = html.match(/<svg id="sprite"[^>]*>([\s\S]*?)\n {2}<\/svg>/);
+  assert.ok(block, 'index.html: <svg id="sprite"> nicht gefunden');
+  assert.equal(block[1].trim(), inner, 'Inline-Sprite weicht von icons/sprite.svg ab (tools/build-sprite.py neu laufen lassen)');
   assert.match(html, /<body>\s*<svg id="sprite"/);
 });
