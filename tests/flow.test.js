@@ -175,10 +175,10 @@ test('Hausregel: Abstimmungs-Tipp bleibt nach dem Tod des Sündenbocks gleich', 
   const cue = (callDead, extra) => buildRound({ mode: 'neumond', roles: all('neumond'), round: 3, dead: [], callDead, ...extra }).find((s) => s.id === 'abstimmung').cue;
   const tot = { dead: ['suendenbock'], deadAt: { suendenbock: 2 } };
   assert.equal(cue(true, tot), cue(true));
-  assert.equal(cue(true), 'Gleichstand: Lebt der Sündenbock, stirbt er. Sonst entscheidet der Bürgermeister, dann neue Wahl, dann niemand. '
-    + 'Starb er gestern so, stimmen nur seine Bestimmten (Einziger gefressen: keine Wahl). Verliebte sterben gemeinsam. Toter Bürgermeister ernennt Nachfolger.');
+  assert.equal(cue(true), 'Gleichstand: Lebt der Sündenbock, stirbt er. Sonst entscheidet der Bürgermeister, andernfalls neu abstimmen; erneut Gleichstand: niemand stirbt. '
+    + 'Starb er gestern so, stimmen heute nur seine Bestimmten ab (Einziger gefressen: entfällt). Verliebte sterben gemeinsam. Toter Bürgermeister ernennt Nachfolger.');
   const ohne = buildRound({ mode: 'neumond', roles: ['werwolf', 'suendenbock'], round: 1, dead: [], callDead: true }).find((s) => s.id === 'abstimmung').cue;
-  assert.equal(ohne, 'Gleichstand: Lebt der Sündenbock, stirbt er. Sonst neue Wahl, dann niemand.');
+  assert.equal(ohne, 'Gleichstand: Lebt der Sündenbock, stirbt er. Sonst neu abstimmen; erneut Gleichstand: niemand stirbt.');
   assert.match(cue(false), /Gleichstand: Der Sündenbock stirbt\./);
   assert.doesNotMatch(cue(false, tot), /Gleichstand: Der Sündenbock stirbt/);
 });

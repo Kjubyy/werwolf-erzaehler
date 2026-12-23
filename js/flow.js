@@ -54,8 +54,8 @@ export const DAY = [
       // Hausregel mit Sündenbock: immer derselbe, bedingt formulierte Text, sonst verriete der Wechsel seinen Tod.
       // Kurz gehalten, der Tipp muss am Handy auf die Bühne passen.
       const hidden = c.callDead && c.has('suendenbock');
-      const tie = c.has('hauptmann') ? 'entscheidet der Bürgermeister, dann neue Wahl' : 'neue Wahl';
-      const head = hidden ? `Gleichstand: Lebt der Sündenbock, stirbt er. Sonst ${tie}, dann niemand.`
+      const tie = c.has('hauptmann') ? 'entscheidet der Bürgermeister, andernfalls neu abstimmen' : 'neu abstimmen';
+      const head = hidden ? `Gleichstand: Lebt der Sündenbock, stirbt er. Sonst ${tie}; erneut Gleichstand: niemand stirbt.`
         : `Das Dorf diskutiert und stimmt ab, wer stirbt. Gleichstand: ${
           c.living('suendenbock') ? 'Der Sündenbock stirbt.'
             : c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
@@ -63,7 +63,7 @@ export const DAY = [
       return [
         head,
         // Neumond S. 26: Vorrecht des Sündenbocks am Tag nach seinem Tod
-        hidden && c.round >= 2 ? 'Starb er gestern so, stimmen nur seine Bestimmten (Einziger gefressen: keine Wahl).' : '',
+        hidden && c.round >= 2 ? 'Starb er gestern so, stimmen heute nur seine Bestimmten ab (Einziger gefressen: entfällt).' : '',
         !hidden && c.round >= 2 && c.diedIn('suendenbock') === c.round - 1
           ? 'Starb der Sündenbock gestern bei Gleichstand, stimmen heute nur die von ihm Bestimmten ab. Wurde der einzige Bestimmte gefressen, entfällt die Abstimmung.' : '',
         // Basisspiel S. 6, 8: auch bei der Abstimmung
