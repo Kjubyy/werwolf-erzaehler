@@ -956,6 +956,28 @@ const checks = {
     ok(bg === accent, `Tag: Weiter ${bg}, Akzent ${accent}`);
     return { errors, info: bg };
   },
+  // SLOP-AUDIT-07: ein Lichtkreis, kein CSS-Sonnenaufgang über WebGL; CRIT-B-02, PLAYTEST-12, IMP-AUDIT-13: keine Preload-Warnung
+  async A07d_lichtschichten(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { fx: 'voll', mode: 'standard', chosen: { standard: STD } } });
+    const warnings = [];
+    p.on('console', (m) => { if (m.type() === 'warning' && /preload/i.test(m.text())) warnings.push(m.text()); });
+    await p.reload();
+    await p.click('#btn-quick');
+    await toStep(p, 'Opfer verkünden');
+    await p.waitForTimeout(4000);
+    const r = await p.evaluate(() => ({
+      gradients: (getComputedStyle(document.querySelector('#step-card .card-front')).backgroundImage.match(/gradient\(/g) ?? []).length,
+      figure: getComputedStyle(document.querySelector('#step-icon svg.figure')).filter,
+      sunrise: getComputedStyle(document.getElementById('play'), '::before').display,
+      preload: !!document.querySelector('link[rel="preload"][href*="sprite.svg"]'),
+    }));
+    await context.close();
+    ok(r.gradients === 1, `Karte mit ${r.gradients} Verläufen (Radial-Schein doppelt)`);
+    ok(r.figure === 'none', `Figur mit eigenem Schein: ${r.figure}`);
+    ok(r.sunrise === 'none', 'CSS-Sonnenaufgang liegt über der Effekt-Ebene');
+    ok(!r.preload && warnings.length === 0, `Sprite-Preload: ${warnings[0] ?? 'Link vorhanden'}`);
+    return { errors, info: 'ein Lichtkreis, keine Preload-Warnung' };
+  },
 };
 
 (async () => {

@@ -535,9 +535,7 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 }
 .card-front {
   padding: 12% 8% 10%; justify-content: space-evenly;
-  background:
-    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%),
-    linear-gradient(170deg, color-mix(in srgb, var(--panel) 92%, white 3%), var(--panel));
+  background: linear-gradient(170deg, color-mix(in srgb, var(--panel) 92%, white 3%), var(--panel));
   border: 2px solid color-mix(in srgb, var(--accent) 70%, var(--line));
   box-shadow: inset 0 0 0 5px var(--panel), inset 0 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent),
     0 18px 40px rgb(0 0 0 / 0.45);
@@ -564,7 +562,7 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
 }
-#step-icon svg.figure { width: 70%; height: 70%; fill: currentColor; color: var(--accent); filter: drop-shadow(0 0 16px var(--accent-glow)); }
+#step-icon svg.figure { width: 70%; height: 70%; fill: currentColor; color: var(--accent); }
 /* Namensband */
 #step-label {
   margin: 0; width: 108%; padding: 0.35em 10% 0.4em; font-size: clamp(var(--text-xl), calc(var(--card-h) * 0.075), 2.4rem); line-height: 1.05;
@@ -712,7 +710,8 @@ body.wiz:has(#start.active)::after { z-index: 4; }
   opacity: 0; transform: translateY(12vh); transition: opacity 2.5s ease, transform 2.5s var(--ease-out);
 }
 body.day #play::before { opacity: 1; transform: none; }
-/* Spielende: Sieger erscheint größer */
+/* Mit Effekt-Ebene geht die Sonne in der Szene auf; der CSS-Schein ist nur der Rückfall ohne WebGL */
+body.fx #play::before { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   /* Himmel und Horizont wechseln weiter sanft; Bedienelemente reagieren sofort, ohne Nachgeben und Anheben */
