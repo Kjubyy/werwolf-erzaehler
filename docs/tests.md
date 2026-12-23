@@ -40,7 +40,7 @@
 | `keys.cjs` | Enter auf der Spiritismus-Hilfe öffnet sie, statt weiterzuschalten; Tipp auf das gesperrte Weiter im Querformat holt die Bestätigung |
 | `audio-pause.cjs` | Bleibt der Ton nach der Rückkehr aus dem Hintergrund angehalten, erscheint der Hinweis; sonst nicht |
 | `audio-mode.cjs` | Ohne-Ton-Modus und „Eigene Musik weiterlaufen lassen“ (Sitzung, Speicherung, gesperrte Knöpfe), Standardlautstärke, Hinweis bei der Probe während eines Rollen-Sounds, Taste T in der Hilfe |
-| `audio.cjs` | Messung über das Klang-Protokoll (`?audiolog`): Einblenden ab 0, höchstens zwei Quellen je Schleife, „Nochmal“ spielt dieselbe Datei, Pause im Hintergrund ohne Ereignisse, Probe gibt die Ereignisse wieder frei |
+| `audio.cjs` | Messung über das Klang-Protokoll (`?audiolog`): Einblenden ab 0, höchstens zwei Quellen je Schleife, „Nochmal“ spielt dieselbe Datei, Pause im Hintergrund ohne Ereignisse, Probe gibt die Ereignisse wieder frei; Szenen und Stufen im Spiel, Musik-Probe ohne zweite Kopie, Hörprobe-Seite (`tools/hoerprobe.html`) mit allen Klängen, Szenen und Übergängen |
 | `design.cjs` | Darstellung der Oberfläche (Bühne, Effekte, Farben) in mehreren Bildschirmgrößen |
 
 ### Speicher-Szenarien (`storage-matrix.cjs`)
