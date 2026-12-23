@@ -726,6 +726,7 @@ function render(autoplay) {
   $('step-label').textContent = step.label;
   $('step-cue').hidden = !(showCues && step.cue);
   $('step-cue').textContent = step.cue;
+  $('step-cue').classList.toggle('long', (step.cue?.length ?? 0) > 220); // nach Länge, nie nach Spielstand
   $('step-sham').hidden = !step.dead; // nur mit Hausregel: der Erzähler ruft eine tote Rolle zum Schein auf
   const casesKey = step.cases.map((c) => `${c.id}:${c.hint}`).join('|');
   if (changed) playedCases = new Set();

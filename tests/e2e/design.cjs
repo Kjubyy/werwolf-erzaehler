@@ -855,6 +855,38 @@ const checks = {
     ok(fails.length === 0, fails.join(' · '));
     return { errors: [], info: 'quer, Tablet, Desktop, Spielende, TV ok' };
   },
+  // 5.11-Review: Der Abstimmungs-Tipp passt am Handy auf die Bühne (Tag 2, alle Neumond-Rollen, mit und ohne Hausregel)
+  async A16b_abstimmung_passt(browser) {
+    const errors = [];
+    const fails = [];
+    const infos = [];
+    for (const callDead of [false, true]) {
+      for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+        const o = await open(browser, { viewport, setup: { mode: 'neumond', callDead } });
+        const p = o.page;
+        const all = await p.evaluate(async () => (await import('./js/roles.js')).rolesForMode('neumond').map((r) => r.id));
+        await p.evaluate((ids) => {
+          const s = JSON.parse(localStorage.getItem('werwolf-setup'));
+          localStorage.setItem('werwolf-setup', JSON.stringify({ ...s, chosen: { neumond: ids } }));
+        }, all);
+        await p.reload();
+        await p.click('#btn-quick');
+        await toStep(p, 'Diskussion & Abstimmung');
+        await advance(p);
+        await toStep(p, 'Diskussion & Abstimmung');
+        await settled(p);
+        const hidden = await p.$eval('#play .stage-text', (e) => e.scrollHeight - e.clientHeight);
+        const name = `${viewport.width}x${viewport.height}${callDead ? ' Hausregel' : ''}`;
+        infos.push(`${name}: ${hidden}`);
+        if (hidden > 0) fails.push(`${name}: ${hidden} px verdeckt`);
+        await shot(p, `a16b-${viewport.width}-${callDead ? 'haus' : 'normal'}`);
+        errors.push(...o.errors);
+        await o.context.close();
+      }
+    }
+    ok(fails.length === 0, fails.join(' · '));
+    return { errors, info: infos.join(', ') };
+  },
 };
 
 (async () => {

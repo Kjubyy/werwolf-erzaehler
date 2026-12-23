@@ -50,20 +50,27 @@ export const DAY = [
   {
     id: 'abstimmung', label: 'Diskussion & Abstimmung', art: 'abstimmung', when: () => true,
     // Basisspiel S. 17, Neumond S. 26: Gleichstand
-    cue: (c) => [
-      // Hausregel: immer derselbe, bedingt formulierte Text, sonst verriete der Wechsel den Tod des Sündenbocks
-      `Das Dorf diskutiert und stimmt ab, wer stirbt. Gleichstand: ${
-        !c.callDead && c.living('suendenbock') ? 'Der Sündenbock stirbt.'
-          : (c.callDead && c.has('suendenbock') ? 'Lebt der Sündenbock, stirbt er. Sonst ' : '')
-            + (c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
-              : 'Neu abstimmen. Wieder Gleichstand: Niemand stirbt.')}`,
-      // Neumond S. 26: Vorrecht des Sündenbocks am Tag nach seinem Tod
-      c.round >= 2 && (c.callDead ? c.has('suendenbock') : c.diedIn('suendenbock') === c.round - 1)
-        ? 'Starb der Sündenbock gestern bei Gleichstand, stimmen heute nur die von ihm Bestimmten ab. Wurde der einzige Bestimmte gefressen, entfällt die Abstimmung.' : '',
-      // Basisspiel S. 6, 8: auch bei der Abstimmung
-      c.has('amor') ? 'Stirbt ein Verliebter, stirbt der andere mit.' : '',
-      c.has('hauptmann') ? 'Stirbt der Bürgermeister, ernennt er einen Nachfolger.' : '',
-    ].filter(Boolean).join(' '),
+    cue: (c) => {
+      // Hausregel mit Sündenbock: immer derselbe, bedingt formulierte Text, sonst verriete der Wechsel seinen Tod.
+      // Kurz gehalten, der Tipp muss am Handy auf die Bühne passen.
+      const hidden = c.callDead && c.has('suendenbock');
+      const tie = c.has('hauptmann') ? 'entscheidet der Bürgermeister, dann neue Wahl' : 'neue Wahl';
+      const head = hidden ? `Gleichstand: Lebt der Sündenbock, stirbt er. Sonst ${tie}, dann niemand.`
+        : `Das Dorf diskutiert und stimmt ab, wer stirbt. Gleichstand: ${
+          c.living('suendenbock') ? 'Der Sündenbock stirbt.'
+            : c.has('hauptmann') ? 'Die Stimme des Bürgermeisters entscheidet, sonst neu abstimmen. Wieder Gleichstand: Niemand stirbt.'
+              : 'Neu abstimmen. Wieder Gleichstand: Niemand stirbt.'}`;
+      return [
+        head,
+        // Neumond S. 26: Vorrecht des Sündenbocks am Tag nach seinem Tod
+        hidden && c.round >= 2 ? 'Starb er gestern so, stimmen nur seine Bestimmten (Einziger gefressen: keine Wahl).' : '',
+        !hidden && c.round >= 2 && c.diedIn('suendenbock') === c.round - 1
+          ? 'Starb der Sündenbock gestern bei Gleichstand, stimmen heute nur die von ihm Bestimmten ab. Wurde der einzige Bestimmte gefressen, entfällt die Abstimmung.' : '',
+        // Basisspiel S. 6, 8: auch bei der Abstimmung
+        c.has('amor') ? (hidden ? 'Verliebte sterben gemeinsam.' : 'Stirbt ein Verliebter, stirbt der andere mit.') : '',
+        c.has('hauptmann') ? (hidden ? 'Toter Bürgermeister ernennt Nachfolger.' : 'Stirbt der Bürgermeister, ernennt er einen Nachfolger.') : '',
+      ].filter(Boolean).join(' ');
+    },
   },
   {
     id: 'sonderfaelle', label: 'Was ist heute passiert?', art: 'glocke', optional: true,

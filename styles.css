@@ -567,6 +567,8 @@ body.playing #step-card .card-front { animation: glow 1.6s ease-in-out infinite;
   50% { box-shadow: inset 0 0 0 5px var(--panel), inset 0 0 0 6px var(--accent), inset 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent), 0 18px 40px rgb(0 0 0 / 0.45); }
 }
 #step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-size: clamp(var(--text-l), 2.8vmin, var(--text-xl)); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+/* Lange Tipps (Abstimmung mit vielen Rollen) am Handy kleiner, damit sie auf die Bühne passen */
+@media (max-width: 479px) { #step-cue.long { font-size: var(--text-m); max-width: 40ch; } }
 /* Tot sieht überall gleich aus: Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche */
 .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
 .players-list li.is-dead, dialog .checklist label:has(input:checked) {
