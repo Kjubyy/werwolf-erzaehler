@@ -6,7 +6,10 @@ import { NIGHT, DAY, CASES, winnersFor } from '../js/flow.js';
 
 const root = new URL('../', import.meta.url);
 const sprite = readFileSync(new URL('icons/sprite.svg', root), 'utf8');
-const symbols = new Set([...sprite.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]));
+const html = readFileSync(new URL('index.html', root), 'utf8');
+const ids = (s) => [...s.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]);
+// Die Oberfläche nutzt die Inline-Kopie in index.html; icons/sprite.svg ist die Quelle
+const symbols = new Set(ids(html));
 // Emoji und Bild-Symbole (Pfeile in Hilfetexten zur Tastenbeschreibung sind erlaubt)
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}☰↩↻⇥▸✕✎✓]/u;
 
@@ -23,7 +26,8 @@ test('Alle im HTML und JS benutzten Sprite-Symbole existieren', () => {
   const files = ['index.html', ...readdirSync(new URL('js/', root)).map((f) => `js/${f}`)];
   for (const f of files) {
     const src = readFileSync(new URL(f, root), 'utf8');
-    for (const [, id] of src.matchAll(/sprite\.svg#([\w-]+)/g)) assert.ok(symbols.has(id), `${f}: #${id}`);
+    for (const [, id] of src.matchAll(/href="#([\w-]+)"/g)) assert.ok(symbols.has(id), `${f}: #${id}`);
+    assert.ok(!/sprite\.svg#/.test(src), `${f}: externer Sprite-Verweis`);
     for (const [, id] of src.matchAll(/(?:art|artText)\('(i-[\w-]+)'/g)) assert.ok(symbols.has(id), `${f}: ${id}`);
   }
 });
@@ -36,10 +40,15 @@ test('Kein Emoji in der Oberfläche', () => {
 });
 
 test('Ein Symbol, eine Bedeutung: Wiederholen nur für Nochmal, Abspielen für Proben', () => {
-  const html = readFileSync(new URL('index.html', root), 'utf8').split('\n');
-  for (const l of html.filter((x) => x.includes('#i-repeat'))) assert.match(l, /id="btn-(repeat|replay)"/, `i-repeat zweckentfremdet: ${l.trim().slice(0, 70)}`);
-  for (const l of html.filter((x) => x.includes('data-preview'))) assert.match(l, /#i-play"/, `Probe ohne Abspiel-Symbol: ${l.trim().slice(0, 70)}`);
+  const lines = html.split('\n');
+  for (const l of lines.filter((x) => x.includes('#i-repeat'))) assert.match(l, /id="btn-(repeat|replay)"/, `i-repeat zweckentfremdet: ${l.trim().slice(0, 70)}`);
+  for (const l of lines.filter((x) => x.includes('data-preview'))) assert.match(l, /#i-play"/, `Probe ohne Abspiel-Symbol: ${l.trim().slice(0, 70)}`);
   assert.ok(symbols.has('i-play') && symbols.has('i-book'));
-  for (const l of html.filter((x) => x.includes('#i-volume'))) assert.doesNotMatch(l, /id="quick-title"/, 'i-volume steht für Lautstärke, nicht für Schnellaktionen');
-  assert.ok(!html.some((l) => l.includes('Der Pfeil spielt')), 'Erklärsatz als Krücke');
+  for (const l of lines.filter((x) => x.includes('#i-volume'))) assert.doesNotMatch(l, /id="quick-title"/, 'i-volume steht für Lautstärke, nicht für Schnellaktionen');
+  assert.ok(!lines.some((l) => l.includes('Der Pfeil spielt')), 'Erklärsatz als Krücke');
+});
+
+test('Inline-Sprite in index.html entspricht icons/sprite.svg', () => {
+  assert.deepEqual(ids(html), ids(sprite));
+  assert.match(html, /<body>\s*<svg id="sprite"/);
 });

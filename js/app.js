@@ -194,7 +194,7 @@ function art(id, cls = 'art') {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   const use = document.createElementNS(SVG_NS, 'use');
-  use.setAttribute('href', `icons/sprite.svg#${id}`);
+  use.setAttribute('href', `#${id}`); // Inline-Sprite in index.html: keine externen Dokument-Kopien
   svg.append(use);
   return svg;
 }

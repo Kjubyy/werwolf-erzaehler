@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Baut icons/sprite.svg.
+"""Baut icons/sprite.svg und die Inline-Kopie in index.html (<svg id="sprite">, tests/art.test.js prüft Gleichstand).
 
 Figuren: game-icons.net (CC BY 3.0) aus dem npm-Paket @iconify-json/game-icons.
   npm pack @iconify-json/game-icons && tar xzf iconify-json-game-icons-*.tgz
   python3 tools/build-sprite.py package/icons.json
 Bedien-Icons: selbst gezeichnet (siehe UI unten).
 """
-import json, sys, pathlib
+import json, re, sys, pathlib
 
 FIGURES = {  # Symbol-ID: (game-icons-Name, Künstler)
     'nacht': ('night-sky', 'Lorc'), 'dieb': ('hooded-figure', 'DarkZaitzev'),
@@ -39,6 +39,17 @@ UI = {
     'i-help': f'<circle {L} cx="12" cy="12" r="9"/><path {L} d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>',
 }
 
+def sync_inline(root, sprite):
+    """Ersetzt den Inhalt von <svg id="sprite"> in index.html durch den des Sprites (ohne äußeres <svg>)."""
+    inner = re.sub(r'^[\s\S]*?<svg[^>]*>', '', sprite, count=1)
+    inner = re.sub(r'</svg>\s*$', '', inner).strip()
+    page = root / 'index.html'
+    html = page.read_text()
+    new, n = re.subn(r'(<svg id="sprite"[^>]*>\n)[\s\S]*?(\n  </svg>\n)', lambda m: m.group(1) + inner + m.group(2), html, count=1)
+    if n != 1:
+        raise SystemExit('index.html: <svg id="sprite"> nicht gefunden')
+    page.write_text(new)
+
 def main(src):
     icons = json.load(open(src))['icons']
     out = ['<svg xmlns="http://www.w3.org/2000/svg">',
@@ -50,6 +61,7 @@ def main(src):
     out.append('</svg>\n')
     root = pathlib.Path(__file__).resolve().parent.parent
     (root / 'icons/sprite.svg').write_text('\n'.join(out))
+    sync_inline(root, '\n'.join(out))
     lic = ['# Bildnachweise', '',
            'Die Figuren stammen von [game-icons.net](https://game-icons.net) und stehen unter',
            '[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Sie wurden unverändert übernommen und per CSS eingefärbt.',

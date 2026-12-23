@@ -684,6 +684,21 @@ const checks = {
     ok(r >= 0 && r <= 2, `Funken-Rechteck weicht um ${r} px von der Karte ab`);
     return { errors, info: `${r} px` };
   },
+  // ANIM-08: kein externer Sprite mehr; Dokumentzahl bleibt nach vielen Schritten konstant
+  async ANIM08_sprite(browser) {
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'aus' } });
+    const ext = await p.locator('use[href*="sprite.svg"]').count();
+    await p.click('#btn-quick');
+    const docs = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'Documents').value;
+    const before = await docs();
+    for (let i = 0; i < 30; i++) await advance(p);
+    const after = await docs();
+    await context.close();
+    console.log(`  ANIM08: externe <use> ${ext}, Dokumente ${before} → ${after}`);
+    ok(ext === 0, `${ext} externe Sprite-Verweise`);
+    ok(after <= before, `Dokumente wachsen ${before} → ${after}`);
+    return { errors, info: `Dokumente ${before} → ${after}` };
+  },
   // ANIM-09 im kleinen Fenster: Titel und Spiel zeichnen 30 Bilder/s, deutlich unter dem Bildschirmtakt (60 Hz),
   // so dass sich zeigt, ob die Szenen zwischen zwei Bildern ruhen. Seit 6.4 „voll“: „sparsam“ ruht im Spiel ganz
   async ANIM09_takt_klein(browser) {
