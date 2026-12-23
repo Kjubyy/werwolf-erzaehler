@@ -17,7 +17,7 @@ Die App ruft nur `fx.handle(fxEvents(vorher, jetzt), Kartenrechteck)` auf. Die E
 | Effekt | Dauer | Inhalt |
 |---|---|---|
 | Nacht | 2,6 s | Schleier dunkelt ab, Mond geht an einer **freien Stelle** auf (per `elementFromPoint` gesucht, nie hinter Karte oder Ablauf), Halo, langsam drehende Strahlen, Nebel zieht auf |
-| Tag | 3,2 s | Mond verblasst (40 %), Nacht weicht, Morgenrot schwillt an und klingt auf einen Rest ab, Sonnenstrahlen vom unteren Rand, Nebel löst sich |
+| Tag | 4,4 s | Mond verblasst (40 %), Nacht weicht, Morgenrot schwillt an und klingt auf einen Rest ab, Sonne an freier Stelle (sonst nur Morgenrot), Nebel löst sich |
 | Aufdecken | ab 0,25 s, 1,2–2,4 s | 26 Funken vom Kartenrand (Gold nachts, Bernstein am Tag) |
 | Ereigniskarte | 2,2–3,2 s | Ring aus 40 violetten Funken um die Karte, violetter Schleier |
 | Sieg | 2,4 s | Dorf: Morgenrot in Gold · Werwölfe: Blutmond · Verliebte: Rosa · Flötenspieler: Blau; zwei Funkenwellen |

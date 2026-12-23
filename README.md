@@ -12,12 +12,15 @@ die App liefert Ablauf und Atmosphäre.
 - **Einrichtung in 4 Schritten:** Spielart → Rollen → Spieler (optional) → Klang & Los. *Wie letztes Mal starten* übernimmt die letzte Runde
 - **Geführter Ablauf** in der offiziellen Reihenfolge: **Weiter**, **Zurück** und *Nochmal* unten, *Ohne Ton weiter*
   im Menü, mit Fortschrittsbalken je Nacht/Tag und Anzeige, ob ein Sound gerade läuft
-- **Spieler-Dashboard und Chronik:** Namen und Rollen der Spieler, Verlauf mit *Letzten Eintrag rückgängig*, Chronik der Runde
+- **Spieler-Dashboard und Chronik:** Namen und Rollen der Spieler, Frage nach der aufgedeckten Karte, Verlauf (ohne Geheimnisse
+  Lebender) mit *Letzten Eintrag rückgängig*, Chronik der Runde
 - **Erzähler-Tipps** unter jedem Schritt (im Menü abschaltbar)
 - **„Was ist heute passiert?“** am Ende des Tages: ein Knopf je Sonderfall (Jäger, Sündenbock, Dorfdepp, Alter),
   nur antippen, was passiert ist
-- **Menü:** Schnellaktionen · Spieler · Verlauf · tote Rollen markieren ·
+- **Menü:** Schnellaktionen · Spieler · Verlauf · tote Rollen markieren (ohne Dashboard auch direkt beim Opfer-Schritt antippbar) ·
   Sonder-Sounds · Lautstärke je Ebene (Rollen, Atmosphäre, Spannung, Umgebung) · Tipps an/aus · Hilfe · Spiel beenden
+- **Ohne Ton spielen** (Schalter, Menü oder Taste T) und **Eigene Musik weiterlaufen lassen** (wenn das Gerät es anbietet)
+- **Hausregel „Tote Rollen trotzdem aufrufen“:** Karten bleiben verdeckt; Opfer-Schritt und Verlauf nennen keine Rollen
 - **Sicher gegen Fehltipps:** Abbrechen ohne Sieger mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar,
   auch nach dem Neuladen (*Letztes Spiel ansehen*)
 - **Märchenbuch bei Nacht:** Scherenschnitt-Figuren in Kerzengold, Kapitel wie „Die erste Nacht“, Dorf-Horizont
@@ -26,8 +29,8 @@ die App liefert Ablauf und Atmosphäre.
   Sonnenaufgangs-Schein, Spielende in der Farbe des Siegers
 - **Jede Bildschirmgröße:** Handy hochkant, Handy quer (Steuerung rechts), Tablet, Laptop und TV
   (mit Ablauf-Übersicht der Runde als Seitenleiste)
-- **Tastatur & Klicker:** Leertaste/→/Bild↓ weiter, ←/Bild↑ zurück, R nochmal, M Menü
-- **TV-Fernbedienung:** ←/→ zurück/weiter, OK/Enter weiter
+- **Tastatur & Klicker:** Leertaste/→/Bild↓ weiter, ←/Bild↑ zurück, R nochmal, T Ton aus/an, M Menü
+- **TV-Fernbedienung:** → oder OK weiter, ← zurück, M Menü
 - **Offline** nach dem ersten Öffnen, auch als App auf dem Home-Bildschirm. Der Spielstand bleibt beim Neuladen erhalten
 
 ## Auf dem Handy nutzen

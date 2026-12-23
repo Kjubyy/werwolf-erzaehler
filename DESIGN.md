@@ -93,12 +93,6 @@ components:
     textColor: "{colors.bernstein-schrift}"
     rounded: "{rounded.md}"
     height: "76px"
-  button-tool:
-    backgroundColor: "{colors.nachtblau-flaeche}"
-    textColor: "{colors.papierweiss}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
-    height: "62px"
   card-role:
     backgroundColor: "{colors.nachtblau-flaeche}"
     textColor: "{colors.papierweiss}"
@@ -137,7 +131,7 @@ Abgelehnt: Emoji, bunte Clipart, helle Flächen in der Nacht, Glassmorphism, Bew
 **Key Characteristics:**
 - Ein Schritt pro Seite, auf einen Blick lesbar
 - Scherenschnitt-Figuren in Kerzengold, einheitlich aus einem Sprite
-- Gotik für Namen, Buch-Serif kursiv für Erzähltexte, Systemschrift für Bedienung
+- Gotik für Namen, Buch-Serif aufrecht für Erzähltexte, Systemschrift für Bedienung
 - Hauptknopf unten in Daumenreichweite; jede Bildschirmgröße mit eigenem Layout
 
 ## Colors
@@ -155,7 +149,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 
 ## Typography
 - **Grenze Gotisch** (lokal, OFL): Schrittname (Display), App-Titel mit goldener Initiale (Headline), Kapitel und Dialog-Titel (Title), Hauptknöpfe.
-- **Buch-Serif kursiv** (Systemschriften Iowan/Palatino/Georgia): Erzähler-Tipps, Tagline, „Als Nächstes“, Ablauf-Liste, kleine Etiketten.
+- **Buch-Serif aufrecht** (Systemschriften Iowan/Palatino/Georgia; aufrecht liest sich im Halbdunkel besser): Erzähler-Tipps, Tagline, „Als Nächstes“, Ablauf-Liste, kleine Etiketten. Kursiv nur für Menü-Überschriften, Zeitangaben im Verlauf und den Hinweis „Nur zum Schein aufrufen“.
 - **Systemschrift**: Bedienung, Rollenkarten, Beschriftungen.
 
 ## Spielkarten (Phase 4)
@@ -188,23 +182,23 @@ Alle Werte stehen als CSS-Variablen in `:root` (styles.css). Neue Regeln verwend
 - **Schalter** (`label.switch`): Text links, eigene Wippe rechts (48 × 28px, an = getönte Fläche mit Akzentrand, Griff in Kerzengold). Die ganze Zeile ist antippbar und mindestens 44px hoch; das `<input type="checkbox">` bleibt darunter, Tastatur und Vorlesen funktionieren wie gewohnt.
 - **Kästchen** (Tote Rollen, Dashboard „tot“): eigener Rahmen (24px, 2px Linie), abgehakt mit goldenem Haken.
 - **Regler:** goldene Spur bis zum Griff, Rest in gedämpfter Linie; runder Griff 26px in Kerzengold. Die Spur liest `--fill`, das `js/controls.js` aus dem Wert setzt (Firefox: `::-moz-range-progress`).
-- **Menü in Gruppen:** Schnellaktionen · Spieler (nur mit Dashboard) · Tote Rollen · Sonder-Sounds · Ereignisse (Neumond) · Einstellungen · Spiel. Jede Gruppe hat dieselbe Überschrift: Buch-Serif kursiv, kleines Symbol in Kerzengold aus dem Sprite, feine Linie bis zum Rand. Gruppen ohne Inhalt verschwinden ganz.
+- **Menü in Gruppen:** Schnellaktionen · Spieler (nur mit Dashboard) · Tote Rollen · Sonder-Sounds · Ereignisse (Neumond) · Einstellungen · Spiel. Jede Gruppe hat dieselbe Überschrift: kursive Buch-Serif, kleines Symbol in Kerzengold aus dem Sprite, feine Linie bis zum Rand. Gruppen ohne Inhalt verschwinden ganz.
 - **Spiel beenden** ist ein ruhiger Textknopf; der Sieger wird im eigenen Dialog gewählt. Rot (Glutrot) bleibt nur für das endgültige „Ohne Sieger abbrechen“.
 
 ## Layout
 Eine Spalte (max. 640px, ab 700px 760px), Abstände aus dem 8er-Raster (siehe Tokens).
-- **Handy hochkant:** Kopf · Bühne · Werkzeuge (4 Spalten) · Weiter.
+- **Handy hochkant:** Kopf · Bühne · unten Zurück, Weiter und Nochmal.
 - **Handy quer** (Höhe ≤ 540px): Bühne links, Steuerung rechts.
 - **Tablet** (ab 700px): Rollen und Menü in 3 Spalten.
 - **Breit** (ab 900px, quer): Start zweispaltig; Spiel mit Ablauf-Seitenleiste wie ein Inhaltsverzeichnis.
 - **TV** (ab 1600px): Grundschrift 125 %, ab 2400px 160 %, Fokusring 5px.
 
 ## Motion
-- **Umblättern** beim Schrittwechsel: 0,45s, leichte Drehung vom linken Rand. Bei `prefers-reduced-motion` nur Einblenden.
+- **Umblättern** beim Schrittwechsel: 0,6s, die Karte dreht sich von der Rückseite auf. Bei `prefers-reduced-motion` nur Einblenden.
 - **Tag/Nacht:** 2–2,5s (Hintergrund, Sonnenaufgangs-Schein, Mond/Sonne im Horizont).
-- **Sieger:** Figur wächst 0,7s auf.
+- **Sieger:** Siegerkarte größer, Hintergrund in der Siegerfarbe (ohne eigene Animation).
 - **Mikro-Bewegungen:** Knöpfe und Karten geben beim Drücken auf 0,97 nach, aufgedeckte Rollenkarten heben sich 2px mit weichem Schatten, Schalter-Griff gleitet 0,2s, Haken wächst ein. Nur `transform`/`opacity`; bei `prefers-reduced-motion` alles sofort und ohne Nachgeben.
-- **Effekt-Ebene (Three.js, Phase 5):** Nacht 2,6s (abdunkeln, Mond geht an freier Stelle auf, Nebel), Tag 3,2s (Mond verblasst, Morgenrot mit Strahlen, Nebel löst sich), Funken beim Aufdecken nach 0,25s, Ring um die Ereigniskarte, Sieg je Partei (Dorf: Morgenrot in Gold, Werwölfe: Blutmond, Verliebte: Rosa, Flötenspieler: Blau). Liegt hinter allen Inhalten, blockiert nie.
+- **Effekt-Ebene (Three.js, Phase 5):** Nacht 2,6s (abdunkeln, Mond geht an freier Stelle auf, Nebel), Tag 4,4s (Mond verblasst, Morgenrot mit Strahlen, Nebel löst sich), Funken beim Aufdecken nach 0,25s, Ring um die Ereigniskarte, Sieg je Partei (Dorf: Morgenrot in Gold, Werwölfe: Blutmond, Verliebte: Rosa, Flötenspieler: Blau). Liegt hinter allen Inhalten, blockiert nie.
 - **Mond-Platzierung:** Die Mondscheibe sitzt nur dort, wo kein Text, Knopf oder Bedienelement liegt (Kandidaten im oberen Teil gegen die Rechtecke der sichtbaren Inhalte, mit Abstand). Bleibt die Stelle frei, bleibt der Mond; muss er umziehen, blendet er kurz aus und an der neuen Stelle ein. Ist ein Dialog offen, ist er ausgeblendet. Ohne freien Platz bleibt nur sein Schein am oberen Rand. Geprüft wird nur bei Größenänderung, Schrittwechsel, Bildschirm- oder Inhaltsänderung, nach dem Ende der Auftritts-Animation (sie verschiebt Inhalte, ohne ihre Größe zu ändern) und Dialog auf/zu, nie pro Bild. Stufen *Aus / Sparsam / Voll*; bei reduzierter Bewegung 0,6s Überblendung ohne Funken und ohne Drift.
 
 ## Lebendiger Hintergrund (Paket D)
