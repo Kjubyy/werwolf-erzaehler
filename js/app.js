@@ -455,9 +455,11 @@ function goStart(openSetup = false) {
   releaseAwake();
   lastKey = null;
   lastChapter = null;
-  // Spielklassen löschen, aber „fx“ behalten: sonst liegt ab dem 2. Spiel das SVG-Dorf über der Effekt-Szene
+  // Spielklassen löschen; „fx“ nimmt fx.dispose() weg, der Neuaufbau im nächsten Spiel setzt es wieder
   document.body.className = document.body.classList.contains('fx') ? 'fx' : '';
-  applyLiving(livingState(null), fx); // Dorf nach dem Spiel wieder ruhig
+  applyLiving(livingState(null), fx); // Dorf nach dem Spiel wieder ruhig (wirkt auch auf den SVG-Horizont)
+  fx.dispose(); // Effekt-Ebene samt WebGL-Kontext freigeben; das nächste Spiel baut sie neu auf
+  fxPrev = null; // nächstes Spiel beginnt mit sofortiger Nacht
   renderStart();
   show('start');
   setWizStep(openSetup ? 1 : 0, { focus: false });
@@ -1010,7 +1012,8 @@ document.querySelectorAll('button[data-fx]').forEach((b) => b.addEventListener('
 // Zeigt im Menü, warum keine Effekte zu sehen sind (z. B. Hardwarebeschleunigung im Browser aus)
 async function updateFxStatus() {
   const el = $('fx-status');
-  if (fx.quality === 'aus') { el.hidden = true; return; }
+  // nur im Spiel: in der Einrichtung baute ensure() sonst eine Ebene samt Kontext neben der Titelszene auf
+  if (fx.quality === 'aus' || !playActive()) { el.hidden = true; return; }
   const ok = await fx.ensure();
   el.hidden = ok;
   if (!ok) el.textContent = 'Effekte sind in diesem Browser nicht verfügbar: WebGL fehlt. Meist hilft es, in den Browser-Einstellungen die Hardwarebeschleunigung einzuschalten und den Browser neu zu starten.';

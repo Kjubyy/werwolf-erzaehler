@@ -88,6 +88,7 @@ body {
 }
 /* Effekt-Ebene (Three.js): hinter allen Inhalten, vor dem Hintergrund; der Dorf-Horizont liegt darüber */
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+body:not(.fx) #fx { display: none; } /* Einrichtung nach einem Spiel sieht aus wie vorher (SVG-Horizont) */
 body.fx #horizon { display: none; } /* das Dorf zeichnet dann die Effekt-Ebene (Düsterwald-Szene) */
 /* Papier: feines Korn über dem Hintergrund, hinter allen Inhalten */
 body::before {

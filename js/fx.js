@@ -145,6 +145,7 @@ export class FxLayer {
     this.speed = speed; // < 1 = Zeitlupe zur Prüfung
     this.T = null; // geladenes three.js
     this.loading = null;
+    this.gen = 0; // zählt dispose(): ein ensure(), das über ein dispose() hinweg lädt, baut nicht mehr auf
     this.state = { night: 1, moon: 0, dawn: 0, fog: 0.55, tintAmt: 0, tint: PALETTE.night, disc: 1, hide: 0, swap: 0, sunDisc: 1, sunSwap: 0, // ruhiger Ausgangshimmel
       phase: 1, rain: 0, mist: 0, gloom: 0, shift: 0, dark: 0 };
     this.living = null; // letzter Zustand aus living.js (gilt auch, wenn die Szene erst später entsteht)
@@ -187,10 +188,11 @@ export class FxLayer {
   async ensure() {
     if (!this.enabled) return false;
     if (this.renderer) return true;
+    const gen = this.gen;
     this.loading ??= import('../vendor/three-fx.min.js').then((T) => (this.T = T)).catch(() => null);
     const T = await this.loading;
     this.loading = null;
-    if (!T || !this.enabled || this.renderer) return !!this.renderer;
+    if (!T || !this.enabled || this.renderer || gen !== this.gen) return !!this.renderer;
     try {
       this.build(T);
     } catch {
@@ -637,12 +639,8 @@ export class FxLayer {
     // Aufwachzeit nach Wanduhr: der rAF-Zeitstempel kann deutlich vor dem Aufruf liegen (gemessen bis 13 ms)
     this.woke = performance.now();
     if (!this.renderer || document.hidden) return;
-    if (document.body.classList.contains('scene')) {
-      // Titelbild läuft (eigene Szene, #fx ausgeblendet): nicht zeichnen, nur gelegentlich nachsehen
-      clearTimeout(this.paused);
-      this.paused = setTimeout(() => { this.paused = 0; this.kick(); }, 500);
-      return;
-    }
+    // Außerhalb des Spiels nicht zeichnen und nicht nachsehen: das nächste handle() stößt wieder an
+    if (!document.getElementById('play')?.classList.contains('active')) return;
     const real = now - this.last;
     const dt = Math.min(0.1, real / 1000) * this.speed;
     this.last = now;
@@ -700,8 +698,7 @@ export class FxLayer {
   // Alles freigeben (Qualität „aus“, kein WebGL, Seite verlassen)
   dispose() {
     this.stop();
-    clearTimeout(this.paused);
-    this.paused = 0;
+    this.gen++; // ein noch ladendes ensure() baut danach nicht mehr auf
     this.tweens = [];
     if (this.resize) window.removeEventListener('resize', this.resize);
     this.observer?.disconnect();

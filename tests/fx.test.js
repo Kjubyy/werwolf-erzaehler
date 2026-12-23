@@ -163,3 +163,34 @@ test('Takt: reduzierte Bewegung → nur Übergänge werden gezeichnet', () => {
   assert.equal(frameGap({ quality: 'voll', reduced: true }), null);
   assert.equal(frameGap({ quality: 'voll', reduced: true, busy: true }), 1000 / GAME_FPS.voll);
 });
+
+// Effekt-Ebene nach dem Spiel freigeben: lädt three.js noch, während dispose() kommt (Spiel sofort beendet),
+// darf das hängende ensure() danach keine Ebene samt WebGL-Kontext mehr aufbauen
+test('ensure baut nach einem dispose während des Ladens nicht mehr auf', async () => {
+  const keep = { document: globalThis.document, window: globalThis.window, caf: globalThis.cancelAnimationFrame };
+  globalThis.document = { removeEventListener() {}, body: { classList: { remove() {} } } };
+  globalThis.window = {};
+  globalThis.cancelAnimationFrame = () => {};
+  try {
+    const { FxLayer } = await import('../js/fx.js');
+    const fx = new FxLayer({ quality: 'voll' });
+    let built = 0;
+    fx.build = () => { built++; fx.renderer = {}; };
+    let done;
+    fx.loading = new Promise((r) => { done = r; });
+    const first = fx.ensure();
+    fx.dispose();
+    done({});
+    assert.equal(await first, false);
+    assert.equal(built, 0);
+    assert.equal(fx.renderer, null);
+    // ein neues ensure() nach dem dispose() baut wie gewohnt auf
+    fx.loading = Promise.resolve({});
+    assert.equal(await fx.ensure(), true);
+    assert.equal(built, 1);
+  } finally {
+    globalThis.document = keep.document;
+    globalThis.window = keep.window;
+    globalThis.cancelAnimationFrame = keep.caf;
+  }
+});

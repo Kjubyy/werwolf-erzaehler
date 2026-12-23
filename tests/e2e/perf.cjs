@@ -419,6 +419,100 @@ const checks = {
     ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
     return { errors, info: `Skala ${low.toFixed(2)} → ${high.toFixed(2)}, ${run.frames} Bilder/s, ${rest.frames} nach stop()` };
   },
+  // ANIM-05: nach Spielende keine Effekt-Bilder in der Einrichtung, keine fx-Timer auf dem Titel, 1 Kontext
+  async ANIM05_nach_spiel(browser) {
+    const { context, page: p, cdp, errors } = await open(browser);
+    await p.click('#btn-quick');
+    await p.waitForTimeout(4000);
+    await p.click('#btn-menu');
+    await p.click('#btn-end-open');
+    await p.click('#btn-new');
+    await p.click('#confirm-yes');
+    await p.waitForSelector('#wizard:not([hidden])');
+    await p.waitForTimeout(1500);
+    const wiz = await measure(p, cdp, 4000);
+    await p.click('#btn-wiz-back');
+    await p.waitForTimeout(2000);
+    const title = await measure(p, cdp, 4000);
+    const shown = await p.evaluate(() => { const c = document.getElementById('fx'); return !!c && getComputedStyle(c).display !== 'none'; });
+    await context.close();
+    console.log(`  ANIM05 Einrichtung: ${fmt(wiz)}\n  ANIM05 Titel: ${fmt(title)}`);
+    ok(wiz.frames <= 0.5, `Einrichtung nach Spiel ${wiz.frames} Bilder/s`);
+    ok(!(title.timers['fx.js'] > 0), `Titel: ${title.timers['fx.js']} fx.js-Timer/s`);
+    ok(title.live === 1, `Titel: ${title.live} WebGL-Kontexte`);
+    ok(!shown, 'Effekt-Ebene außerhalb des Spiels sichtbar');
+    return { errors, info: `Einrichtung ${wiz.frames} Bilder/s, Titel ${title.live} Kontext` };
+  },
+  // ANIM-05: mehrere Spiele hintereinander, Stufenwahl in der Einrichtung, „Spiel behalten“ und Zurückspulen:
+  // die Ebene baut sich jedes Mal neu auf, es lebt nie mehr als ein Kontext je Bildschirm, keine Browser-Warnung
+  async ANIM05b_mehrere_spiele(browser) {
+    const { context, page: p, cdp, errors } = await open(browser);
+    const warn = [];
+    p.on('console', (m) => { if (/too many active webgl contexts/i.test(m.text())) warn.push(m.text()); });
+    const toTitle = async () => {
+      await p.click('#btn-menu');
+      await p.click('#btn-end-open');
+      await p.click('#btn-new');
+      await p.click('#confirm-yes');
+      await p.waitForSelector('#wizard:not([hidden])');
+      await p.click('#btn-wiz-back');
+      await p.waitForTimeout(1500);
+    };
+    const rows = [];
+    for (let i = 0; i < 4; i++) {
+      await p.click('#btn-quick');
+      await p.waitForTimeout(3000);
+      const play = await measure(p, cdp, 1500);
+      await toTitle();
+      const title = await measure(p, cdp, 1500);
+      rows.push({ play: play.frames, playLive: play.live, titleLive: title.live, titleFx: title.timers['fx.js'] || 0 });
+    }
+    // Stufe in der Einrichtung wechseln: baut keine Ebene außerhalb des Spiels auf
+    await p.click('#btn-quick');
+    await p.waitForTimeout(3000);
+    await p.click('#btn-menu');
+    await p.click('#btn-end-open');
+    await p.click('#btn-new');
+    await p.click('#confirm-yes');
+    await p.waitForSelector('#wizard:not([hidden])');
+    await p.evaluate(() => { for (const q of ['sparsam', 'voll']) document.querySelector(`#wizard button[data-fx="${q}"]`).click(); });
+    await p.waitForTimeout(1500);
+    const wizFx = await p.evaluate(() => ({ canvas: !!document.getElementById('fx'), renderer: !!window.__fx }));
+    await p.click('#btn-wiz-back');
+    await p.waitForTimeout(1500);
+    // „Spiel behalten“: über ein gespeichertes Spiel neu starten wollen, ablehnen, dann fortsetzen
+    await p.click('#btn-quick');
+    await p.waitForTimeout(3000);
+    await p.click('#btn-next');
+    await p.reload();
+    await p.waitForTimeout(1500);
+    await p.click('#btn-quick');
+    ok((await p.textContent('#confirm-no')).trim() === 'Spiel behalten', 'Rückfrage „Spiel behalten“ fehlt');
+    await p.click('#confirm-no');
+    await p.waitForTimeout(500);
+    await p.click('#btn-resume');
+    await p.waitForTimeout(3000);
+    const resumed = await measure(p, cdp, 1500);
+    // Zurückspulen im Spiel
+    await advance(p);
+    await p.waitForTimeout(800);
+    await p.click('#btn-prev');
+    await p.waitForTimeout(2500);
+    const rewound = await measure(p, cdp, 1500);
+    await context.close();
+    for (const [i, r] of rows.entries()) console.log(`  ANIM05b Spiel ${i + 1}: ${r.play} Bilder/s, Kontexte Spiel ${r.playLive}, Titel ${r.titleLive}, fx.js-Timer auf dem Titel ${r.titleFx}/s`);
+    console.log(`  ANIM05b Einrichtung nach Stufenwahl: ${JSON.stringify(wizFx)}\n  ANIM05b fortgesetzt nach „Spiel behalten“: ${fmt(resumed)}\n  ANIM05b zurückgespult: ${fmt(rewound)}\n  ANIM05b Warnungen: ${warn.length}`);
+    for (const [i, r] of rows.entries()) {
+      ok(r.play >= 5, `Spiel ${i + 1}: Effekt-Ebene zeichnet nicht (${r.play} Bilder/s)`);
+      ok(r.playLive === 1 && r.titleLive === 1, `Spiel ${i + 1}: Kontexte Spiel ${r.playLive}, Titel ${r.titleLive}`);
+      ok(r.titleFx === 0, `Spiel ${i + 1}: ${r.titleFx} fx.js-Timer/s auf dem Titel`);
+    }
+    ok(!wizFx.canvas && !wizFx.renderer, `Stufenwahl in der Einrichtung baut die Ebene auf: ${JSON.stringify(wizFx)}`);
+    ok(resumed.frames >= 5 && resumed.live === 1, `fortgesetztes Spiel: ${resumed.frames} Bilder/s, ${resumed.live} Kontexte`);
+    ok(rewound.frames >= 5 && rewound.live === 1, `zurückgespult: ${rewound.frames} Bilder/s, ${rewound.live} Kontexte`);
+    ok(warn.length === 0, `Browser-Warnung: ${warn[0]}`);
+    return { errors, info: `4 Spiele je 1 Kontext, fortgesetzt ${resumed.frames} Bilder/s, zurückgespult ${rewound.frames} Bilder/s` };
+  },
   // ANIM-09 im kleinen Fenster: Titel und Spiel zeichnen 30 Bilder/s, deutlich unter dem Bildschirmtakt (60 Hz),
   // so dass sich zeigt, ob die Szenen zwischen zwei Bildern ruhen. Seit 6.4 „voll“: „sparsam“ ruht im Spiel ganz
   async ANIM09_takt_klein(browser) {
