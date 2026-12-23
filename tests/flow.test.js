@@ -158,8 +158,9 @@ test('Hausregel: tote Rollen werden weiter aufgerufen und markiert', () => {
   const steps = buildRound({ ...cfg, callDead: true });
   assert.equal(steps.find((x) => x.id === 'seherin').dead, true);
   assert.equal(steps.find((x) => x.id === 'werwolf').dead, false);
-  // ein toter Jäger schießt trotzdem nicht
-  assert.ok(!steps.some((x) => x.cases.some((c) => c.id === 'jaeger')));
+  // Fall-Knöpfe bleiben wie zu Lebzeiten: Ihr Verschwinden verriete den Tod
+  const full = (dead) => buildRound({ ...cfg, dead, deadAt: Object.fromEntries(dead.map((id) => [id, 1])), callDead: true }).map((x) => [x.id, x.cases.map((c) => c.id)]);
+  assert.deepEqual(full(['jaeger', 'alter', 'suendenbock', 'dorfdepp']), full([]));
 });
 
 test('Hausregel: Verzauberte nach Tod des Flötenspielers zum Schein, Werwölfe nie (T22)', () => {

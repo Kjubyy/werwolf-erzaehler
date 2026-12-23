@@ -79,14 +79,16 @@ export function deathPhase(step) {
 }
 
 // Zeile der Chronik zu einem Tod: id ist eine Rolle oder „p:<Spieler-ID>“
-export function deathText(id, players, roles) {
+// verdeckt (Hausregel im laufenden Spiel): keine Rolle nennen
+export function deathText(id, players, roles, verdeckt = false) {
+  if (verdeckt && !id.startsWith('p:')) return 'Jemand stirbt';
   // „Werwölfe stirbt“ wäre falsch: die Gruppe bekommt einen eigenen Satz
   if (id === 'werwolf') return 'Die Werwölfe sind alle tot';
   const roleName = (r) => roles.find((x) => x.id === r)?.name;
   if (!id.startsWith('p:')) return `${roleName(id) ?? id} stirbt`;
   const p = (players ?? []).find((q) => `p:${q.id}` === id);
   if (!p) return 'Spieler stirbt';
-  const role = p.role && p.role !== 'dorf' ? roleName(p.role) : null;
+  const role = !verdeckt && p.role && p.role !== 'dorf' ? roleName(p.role) : null;
   return `${p.name}${role ? ` (${role})` : ''} stirbt`;
 }
 

@@ -171,7 +171,7 @@ export const SOUND_NAMES = [...new Set([
 // callDead (Hausregel): Karten bleiben verdeckt, tote Rollen werden zum Schein weiter aufgerufen.
 // alive = wird aufgerufen; living = lebt wirklich (für Sonderfälle wie den Jäger-Schuss).
 // diedIn: Runde des Todes (0 = früher, unbekannt); needsCase: Fall-Knopf zeigen, solange die Rolle lebt
-// oder in dieser Runde gestorben ist (beim Zurückblättern auch, wenn sie erst später starb).
+// (bei callDead immer, sonst verriete das Verschwinden den Tod) oder in dieser Runde gestorben ist (beim Zurückblättern auch, wenn sie erst später starb).
 function context({ mode, roles = [], round = 1, dead = [], deadAt = {}, eventEvery = 1, callDead = false }) {
   const allowed = new Set(rolesForMode(mode).map((r) => r.id));
   const has = (id) => allowed.has(id) && roles.includes(id);
@@ -180,7 +180,7 @@ function context({ mode, roles = [], round = 1, dead = [], deadAt = {}, eventEve
   const living = (id) => has(id) && !isDead(id);
   return { neumond: mode === 'neumond', round, eventEvery, callDead, has, isDead, diedIn, living,
     alive: (id) => has(id) && (callDead || !isDead(id)),
-    needsCase: (id) => living(id) || (has(id) && isDead(id) && diedIn(id) >= round) };
+    needsCase: (id) => has(id) && (callDead || !isDead(id) || diedIn(id) >= round) };
 }
 
 const caseItem = (c, hint) => ({ id: c.id, label: c.label, art: c.art, hint: hint ?? c.hint, sound: soundFor(c.id) });

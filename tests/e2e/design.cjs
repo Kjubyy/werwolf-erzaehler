@@ -741,6 +741,35 @@ const checks = {
     }
     return { errors, info: 'ohne und mit Spielerliste verdeckt' };
   },
+  // Hausregel: Fall-Knöpfe und Menü-Chronik verraten den Tod einer Sonderrolle nicht
+  async A12d_hausregel_faelle_chronik(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, callDead: true } });
+    await p.click('#btn-quick');
+    await toStep(p, 'Was ist heute passiert?');
+    const cases = () => p.$$eval('#cases button', (els) => els.map((e) => e.textContent.trim()).join('|'));
+    const before = await cases();
+    ok(/Jäger schießt/.test(before), `Fall-Knöpfe: ${before}`);
+    await p.click('#btn-menu');
+    await p.check('#dead-list input[value="jaeger"]');
+    await p.click('#btn-close');
+    const after = await cases();
+    ok(after === before, `Fall-Knöpfe nach Jäger-Tod: ${after} statt ${before}`);
+    await p.click('#btn-menu');
+    await p.click('#btn-chronicle');
+    const chron = await p.textContent('#chronicle-body');
+    ok(/Jemand stirbt/.test(chron) && !/Jäger/.test(chron), `Chronik nennt die Rolle: ${chron}`);
+    await shot(p, 'a12d-chronik');
+    await p.click('#chronicle-dialog [data-close]');
+    await p.click('#btn-menu').catch(() => {});
+    if (!(await p.isVisible('#btn-end-open'))) await p.click('#btn-menu');
+    await p.click('#btn-end-open');
+    await p.click('#winners button >> nth=0');
+    await p.waitForFunction(() => document.getElementById('phase').textContent === 'Spielende');
+    const end = await p.textContent('#end-chronicle');
+    ok(/Jäger stirbt/.test(end), `Chronik am Spielende ohne Rolle: ${end}`);
+    await context.close();
+    return { errors, info: 'Fälle bleiben, Chronik erst am Ende mit Rolle' };
+  },
   // SLOP-GATE-09, SLOP-AUDIT-08, CRIT-A-23: Symbol und Text mit Abstand; SLOP-GATE-11, CRIT-A-18: Aufklapp-Zeichen
   async A23_icon_abstand(browser) {
     const { context, page: p, errors } = await open(browser, { setup: { mode: 'neumond' } });

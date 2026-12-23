@@ -819,7 +819,7 @@ function renderChronicle(box) {
   if (s.longestDiscussion) nodes.push(el('p', 'chron-line', `Längste Diskussion: Tag ${s.longestDiscussion.round} · ${formatDuration(s.longestDiscussion.ms)}`));
   const roles = rolesForMode(game.mode);
   const items = [
-    ...s.deaths.map((x) => ({ round: x.round, at: x.at, text: `${when(x.round, x.phase)}: ${deathText(x.roleId, game.players, roles)}` })),
+    ...s.deaths.map((x) => ({ round: x.round, at: x.at, text: `${when(x.round, x.phase)}: ${deathText(x.roleId, game.players, roles, !!game.callDead && !game.ended)}` })),
     ...s.events.map((x) => ({ round: x.round, at: x.at, text: `Tag ${x.round}: Ereignis ${x.title || 'gezogen'}` })),
   ].sort((a, b) => a.at - b.at);
   if (items.length) {

@@ -147,4 +147,10 @@ test('gloom verrät bei verdeckten Karten keinen Rollen-Tod: Sonderrolle tot wie
   assert.equal(gloomFor(g({ players: list })), 0.25);
   // ohne Hausregel bleibt der Anteil toter Rollen ohne Spielerliste
   assert.ok(gloomFor(g({ callDead: false, dead: ['seherin'] })) > 0);
+  // Dashboard mitten im Spiel ausgeschaltet: Die Liste bleibt, Tode kommen nur noch über die Rollen
+  const alive = list.map((p) => ({ ...p, dead: false }));
+  assert.equal(gloomFor(g({ callDead: false, players: alive, dead: ['seherin', 'hexe'] })), 0.5);
+  const linked = [{ id: 'p1', dead: true, role: 'seherin' }, ...alive.slice(1)];
+  assert.equal(gloomFor(g({ callDead: false, players: linked, dead: ['seherin'] })), 0.25); // ein Tod zählt nur einmal
+  assert.equal(gloomFor(g({ players: alive, dead: ['seherin', 'hexe'] })), 0); // Hausregel: weiter nur Spieler
 });

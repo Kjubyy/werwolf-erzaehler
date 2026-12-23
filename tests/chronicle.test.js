@@ -331,6 +331,12 @@ test('Anzeigetexte der Tode', () => {
   assert.equal(deathText('p:p9', list, roles), 'Spieler stirbt');
   assert.equal(deathText('seherin', undefined, roles), 'Seherin stirbt');
   assert.equal(deathText('werwolf', list, roles), 'Die Werwölfe sind alle tot');
+  // Hausregel, laufendes Spiel (verdeckt = true): keine Rolle eines Toten
+  assert.equal(deathText('p:p1', list, roles, true), 'Cem stirbt');
+  assert.equal(deathText('seherin', undefined, roles, true), 'Jemand stirbt');
+  assert.equal(deathText('werwolf', list, roles, true), 'Jemand stirbt');
+  // Spielende (verdeckt = false): wieder mit Rolle
+  assert.equal(deathText('p:p1', list, roles, false), 'Cem (Seherin) stirbt');
 });
 
 test('Neuladen: returnApp beim Laden lässt die Spielzeit danach zählen (T6)', () => {
