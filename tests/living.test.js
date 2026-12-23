@@ -133,6 +133,8 @@ test('Effekt-Ebene: Dorf im Spiel so hoch wie der Horizont, Mondbahn und Zielwer
   const t = livingTargets({ moonPhase: 0.4, weather: 'regen', gloom: 3, skyShift: -2, neumond: true });
   assert.deepEqual([t.phase, t.rain, t.mist, t.gloom, t.shift, t.dark], [0.4, 1, 0, 1, -1, 1]);
   assert.ok(livingTargets({}, { quality: 'sparsam', reduced: true }).rainLines < livingTargets({}).rainLines);
+  assert.equal(livingTargets({ weather: 'regen' }, { quality: 'sparsam' }).rainLines, 0); // „sparsam“: nur Abdunklung
+  assert.equal(livingTargets({ weather: 'regen' }, { quality: 'sparsam' }).rain, 1);
   assert.ok(GAME_FPS.voll <= 30 && GAME_FPS.sparsam <= 20);
 });
 

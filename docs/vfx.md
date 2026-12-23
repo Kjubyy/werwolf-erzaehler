@@ -29,7 +29,7 @@ Ton und Bild starten im selben Moment: Der Schrittwechsel löst den Rollen-Sound
 | Stufe | Partikel | Auflösung | Ruhezustand |
 |---|---|---|---|
 | Aus | – | – | three.js wird nicht geladen, Canvas entfernt, WebGL freigegeben |
-| Sparsam | 90, 40 % der Funken | DPR 1 | keine Bilder, solange nichts passiert; Übergänge mit 20 Bildern/s |
+| Sparsam | 90, 40 % der Funken | DPR 1 | keine Bilder, solange nichts passiert; Übergänge mit 20 Bildern/s; Regen ohne Fäden, nur abgedunkelt |
 | Voll (Standard) | 260 | DPR ≤ 1,5 (Titel ≤ 1,25) | Wolken und Nebel driften mit 30 Bildern/s, nach 15 s Ruhe mit 12 |
 | Bewegung reduzieren (System) | keine | wie Stufe | 0,6 s Überblendung, Standbild ohne Drift |
 

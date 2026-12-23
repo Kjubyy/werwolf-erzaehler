@@ -203,6 +203,51 @@ const checks = {
     ok(woke.frames >= 3, `sparsam wacht beim Übergang nicht auf: ${woke.frames} Bilder/s`);
     return { errors: [...a.errors, ...b.errors], info: `Titel ${title.frames}, Leerlauf ${idle.frames}, sparsam ${sparsam.frames}, beim Übergang ${woke.frames}` };
   },
+  // Regen bei „sparsam“ (Nutzerentscheid „Nur abdunkeln“): Das Bild steht still, starre Regenstriche sähen wie Kratzer
+  // aus. Also keine Striche, nur die Abdunklung. Drei Bilder desselben Augenblicks: ohne Regen, Regen wie eingestellt,
+  // Regen ohne Striche. Unterscheiden sich die letzten beiden, sind Striche zu sehen. „voll“ ist die Gegenprobe.
+  async ANIM01b_regen_sparsam(browser) {
+    const res = {};
+    for (const fx of ['sparsam', 'voll']) {
+      const { context, page: p, errors } = await open(browser, { setup: { fx } });
+      await p.click('#btn-quick');
+      await p.waitForTimeout(4000); // Nacht-Übergang vorbei
+      res[fx] = await p.evaluate(() => {
+        const f = window.__fx;
+        f.setLiving({ ...f.living, weather: 'regen', moonArc: f.arc }); // echter Weg: rainLines aus livingTargets
+        f.tweens = []; // Regen sofort voll statt in 6 s
+        const gl = f.renderer.getContext();
+        const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+        const grab = (rain, lines = f.state.rainLines) => { // im selben Task zeichnen und lesen: der Puffer ist noch gültig
+          const keep = f.state.rainLines;
+          f.state.rain = rain;
+          f.state.rainLines = lines;
+          f.draw();
+          f.state.rainLines = keep;
+          const px = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          return px;
+        };
+        // a: ohne Regen; b: Regen wie eingestellt; c: Regen ohne Striche. b ≠ c heißt: Striche sichtbar
+        const a = grab(0), b = grab(1), c = grab(1, 0);
+        let streak = 0, sa = 0, sb = 0, n = 0;
+        for (let i = 0; i < a.length; i += 4) {
+          const la = a[i] + a[i + 1] + a[i + 2], lb = b[i] + b[i + 1] + b[i + 2], lc = c[i] + c[i + 1] + c[i + 2];
+          sa += la; sb += lb; n++;
+          if (Math.abs(lb - lc) > 6) streak++;
+        }
+        return { lines: f.state.rainLines, streaks: +(100 * streak / n).toFixed(2), dark: +(sb / sa).toFixed(3) };
+      });
+      await context.close();
+      if (errors.length) throw new Error(`Konsolenfehler: ${errors.join(' | ')}`);
+    }
+    const { sparsam: s, voll: v } = res;
+    console.log(`  ANIM01b sparsam: rainLines ${s.lines}, Strich-Pixel ${s.streaks} %, Helligkeit ×${s.dark}\n  ANIM01b voll: rainLines ${v.lines}, Strich-Pixel ${v.streaks} %, Helligkeit ×${v.dark}`);
+    ok(v.streaks >= 1, `Gegenprobe: Messung sieht bei „voll“ keine Striche (${v.streaks} %)`);
+    ok(s.streaks <= 0.1, `„sparsam“ zeichnet Regenstriche: ${s.streaks} % Strich-Pixel`);
+    ok(s.dark <= 0.95, `„sparsam“ dunkelt bei Regen nicht ab: Helligkeit ×${s.dark}`);
+    return { errors: [], info: `sparsam ${s.streaks} % Striche, ×${s.dark}; voll ${v.streaks} % Striche` };
+  },
   // ANIM-04: Qualitätswechsel setzt die Auflösung zurück; Dialog-Spitzen senken sie nicht
   async ANIM04_aufloesung(browser) {
     const { context, page: p, cdp, errors } = await open(browser);

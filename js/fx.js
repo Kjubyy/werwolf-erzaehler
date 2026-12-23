@@ -80,7 +80,8 @@ export function livingTargets(l, { quality = 'voll', reduced = false } = {}) {
     gloom: clamp(l?.gloom ?? 0, 0, 1),
     shift: clamp(l?.skyShift ?? 0, -1, 1),
     dark: l?.neumond ? 1 : 0,
-    rainLines: (quality === 'voll' ? 1 : 0.7) * (reduced ? 0.6 : 1),
+    // „sparsam“ steht im Leerlauf still: starre Regenstriche sähen wie Kratzer aus, dort regnet es nur als Abdunklung
+    rainLines: quality === 'voll' ? (reduced ? 0.6 : 1) : 0,
   };
 }
 // Überblendzeiten der langsamen Änderungen (Sekunden)
