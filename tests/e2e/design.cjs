@@ -787,6 +787,58 @@ const checks = {
     ok(mark === 'solid', 'Ereignis-Hilfe ohne Aufklapp-Zeichen');
     return { errors, info: 'Abstand 8px, Aufklapp-Zeichen da' };
   },
+  // CRIT-A-16, IMP-AUDIT-10, SLOP-GATE-21, SLOP-GATE-13, CRIT-A-10, SLOP-AUDIT-11, CRIT-A-30
+  async A16_layouts(browser) {
+    const fails = [];
+    const play = async (viewport, setup = {}) => {
+      const o = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, ...setup } });
+      await o.page.click('#btn-quick');
+      return o;
+    };
+    // Handy quer: Menü-Spalten passen ins Blatt
+    let o = await play({ width: 844, height: 390 });
+    await o.page.click('#btn-menu');
+    const cut = await o.page.evaluate(() => {
+      const m = document.getElementById('menu').getBoundingClientRect();
+      return [...document.querySelectorAll('#dead-list label')].filter((l) => l.getBoundingClientRect().right > m.right + 1).length;
+    });
+    if (cut) fails.push(`quer: ${cut} Menü-Kästchen abgeschnitten`);
+    await shot(o.page, 'a16-quer-menu');
+    await o.context.close();
+    // Tablet hochkant: große Karte, größerer Tipp
+    o = await play({ width: 820, height: 1180 });
+    const card = await box(o.page, '#step-card');
+    const cue = await o.page.$eval('#step-cue', (e) => parseFloat(getComputedStyle(e).fontSize));
+    if (card.height < 540) fails.push(`Tablet: Karte nur ${Math.round(card.height)} px hoch`);
+    if (cue < 20) fails.push(`Tablet: Tipp nur ${cue} px`);
+    await o.context.close();
+    // Desktop: Tipp nicht kleiner als Vorschau; Fallkarten nicht breiter als 520 px
+    o = await play({ width: 1920, height: 1080 });
+    const [c, n] = await o.page.evaluate(() => ['#step-cue', '#up-next'].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
+    if (c < n) fails.push(`Desktop: Tipp ${c} px kleiner als „Als Nächstes“ ${n} px`);
+    await toStep(o.page, 'Was ist heute passiert?');
+    const cases = await box(o.page, '#cases');
+    if (cases.width > 530) fails.push(`Desktop: Fallkarten ${Math.round(cases.width)} px breit`);
+    await o.context.close();
+    // Spielende am Handy: Medaillon rund
+    o = await play({ width: 390, height: 844 });
+    await o.page.click('#btn-menu');
+    await o.page.click('#btn-end-open');
+    await o.page.click('#winners button >> nth=0');
+    await o.page.waitForFunction(() => document.getElementById('phase').textContent === 'Spielende');
+    await o.page.waitForTimeout(900); // Kartendrehung abwarten, sonst wird die gedrehte Breite gemessen
+    const med = await box(o.page, '#step-icon');
+    await shot(o.page, 'a16-ende');
+    if (Math.abs(med.width / med.height - 1) > 0.05) fails.push(`Spielende: Medaillon ${Math.round(med.width)}×${Math.round(med.height)}`);
+    await o.context.close();
+    // TV: Titelblock breiter
+    o = await open(browser, { viewport: { width: 1920, height: 1080 } });
+    const actions = await box(o.page, '.title-actions');
+    if (actions.width < 700) fails.push(`TV: Titelblock nur ${Math.round(actions.width)} px`);
+    await o.context.close();
+    ok(fails.length === 0, fails.join(' · '));
+    return { errors: [], info: 'quer, Tablet, Desktop, Spielende, TV ok' };
+  },
 };
 
 (async () => {

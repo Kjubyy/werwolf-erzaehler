@@ -391,7 +391,7 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 #cases button.played { border: var(--border-w-strong) solid var(--accent); }
 #cases button.played::after { content: 'gespielt'; font-size: var(--text-xs); color: var(--accent); font-variant: small-caps; letter-spacing: 0.06em; }
 
-#up-next, #end-recap { color: var(--muted); font-size: clamp(var(--text-m), 2.6vmin, var(--text-xl)); font-family: var(--book); }
+#up-next, #end-recap { color: var(--muted); font-size: clamp(var(--text-m), 2.2vmin, var(--text-l)); font-family: var(--book); }
 #up-next { display: inline-flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; justify-content: center; }
 #up-next svg.art { width: 1.2em; height: 1.2em; }
 #end-recap { line-height: 1.5; text-wrap: pretty; }
@@ -566,7 +566,7 @@ body.playing #step-card .card-front { animation: glow 1.6s ease-in-out infinite;
 @keyframes glow {
   50% { box-shadow: inset 0 0 0 5px var(--panel), inset 0 0 0 6px var(--accent), inset 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent), 0 18px 40px rgb(0 0 0 / 0.45); }
 }
-#step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-size: var(--text-l); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+#step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-size: clamp(var(--text-l), 2.8vmin, var(--text-xl)); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
 /* Tot sieht überall gleich aus: Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche */
 .dead-chips .chip[aria-pressed="true"], .chip.death[aria-pressed="true"],
 .players-list li.is-dead, dialog .checklist label:has(input:checked) {
@@ -784,7 +784,7 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 @media (min-width: 700px) {
   .screen { max-width: 760px; }
   #roles .checklist { grid-template-columns: repeat(3, 1fr); }
-  dialog .checklist { grid-template-columns: repeat(3, 1fr); }
+  dialog .checklist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #cases { grid-template-columns: repeat(4, 1fr); max-width: 720px; }
 }
 
@@ -823,6 +823,7 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   #step-cue, #up-next { font-size: var(--text-m); }
   #cases { grid-template-columns: repeat(4, 1fr); }
   #cases button { min-height: var(--tap); padding: var(--space-1); }
+  dialog#menu .checklist, dialog#menu .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* schmales Seitenblatt */
 }
 
 /* Breit und quer (Tablet quer, Laptop, TV): Bühne, Steuerung darunter, Ablauf als Seitenleiste */
@@ -854,7 +855,7 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   body.optional .stage-text, body.gate .stage-text, body.track .stage-text { flex: none; max-height: none; overflow: visible; }
   #step-cue { max-width: 46ch; }
   #up-next { justify-content: flex-start; }
-  #play .stage #cases { max-width: none; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  #play .stage #cases { max-width: 520px; grid-template-columns: repeat(2, minmax(0, 1fr)); } /* so breit wie die liegende Karte */
   #controls, #end-controls { grid-area: ctrl; width: 100%; max-width: 900px; justify-self: center; }
   #round-list {
     grid-area: list; display: block; overflow-y: auto; align-self: stretch; min-height: 0;
@@ -897,6 +898,21 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 /* Handy hochkant: am Spielende kleinere Karte, damit die Chronik Platz hat */
 @media (max-width: 699px) and (orientation: portrait) {
   body.ended #step-card { --card-h: min(30vh, 260px, 60cqh); }
+}
+
+/* Tablet hochkant: Spiel aus Armlänge lesbar */
+@media (min-width: 700px) and (orientation: portrait) {
+  #step-card { --card-h: min(52vh, 620px, 72cqh); }
+  #step-cue { font-size: var(--text-xl); max-width: 40ch; }
+  #up-next { font-size: var(--text-l); }
+  #dots li { max-width: none; }
+}
+/* Spielende: Medaillon bleibt rund, auch in der kleinen Karte */
+body.ended #step-icon { width: calc(var(--card-h) * 0.48); height: calc(var(--card-h) * 0.48); min-height: 0; }
+/* Großer TV: Titel und Chronik für den Sitzabstand */
+@media (min-width: 1600px) and (min-height: 800px) {
+  .title-actions { width: min(40vw, 760px); }
+  .chron { font-size: var(--text-m); }
 }
 
 /* Niedrige Bildschirme: Figur und Namensband der Sieger-Karte teilen sich die Höhe, der Name ist nie angeschnitten */
