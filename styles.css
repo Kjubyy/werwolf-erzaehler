@@ -582,7 +582,7 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 }
 body.playing #step-card::after { animation: glow-o 1.6s ease-in-out infinite; }
 @keyframes glow-o { 50% { opacity: 1; } }
-#step-icon { cursor: pointer; } /* Antippen stoppt den laufenden Ton */
+body.playing #step-icon { cursor: pointer; } /* Antippen stoppt den laufenden Ton */
 #step-cue { margin: 0; max-width: 32ch; font-family: var(--book); font-size: clamp(var(--text-l), 2.8vmin, var(--text-xl)); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
 /* Lange Tipps (Abstimmung mit vielen Rollen) am Handy kleiner, damit sie auf die Bühne passen */
 @media (max-width: 479px) { #step-cue.long { font-size: var(--text-m); max-width: 40ch; } }

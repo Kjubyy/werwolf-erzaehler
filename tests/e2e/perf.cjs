@@ -39,13 +39,14 @@ const INSTRUMENT = `(() => {
   }
 })();`;
 
-async function open(browser, { setup = {}, viewport = { width: 390, height: 844 }, ctx = {} } = {}) {
+// query: optionaler Suchteil, z. B. '?audiolog' (stellt window.__audio bereit)
+async function open(browser, { setup = {}, viewport = { width: 390, height: 844 }, ctx = {}, query = '' } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, ...ctx });
   await context.addInitScript(INSTRUMENT);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(url);
+  await page.goto(url + query);
   await page.evaluate((s) => {
     localStorage.clear();
     localStorage.setItem('werwolf-setup', JSON.stringify({ volume: 0, fx: 'voll', mode: 'standard', started: true, ...s }));
@@ -106,11 +107,11 @@ const STD = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'hauptmann'];
 const checks = {
   // ANIM-06, IMP-AUDIT-14: Glimmen ohne Style-Recalcs, nur opacity; CRIT-A-26: Figur antippen stoppt den Ton
   async ANIM06_glimmen(browser) {
-    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'aus', chosen: { standard: STD } } });
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'aus', chosen: { standard: STD } }, query: '?audiolog' });
     await p.click('#btn-quick');
     await p.waitForFunction(() => document.body.classList.contains('playing'), null, { timeout: 5000 });
     await p.click('#step-icon');
-    const stopped = await p.evaluate(() => !document.body.classList.contains('playing'));
+    const stopped = await p.evaluate(() => !document.body.classList.contains('playing') && window.__audio.fx === null);
     // Himmel und Horizont blenden nach dem Start mehrere Sekunden über (SVG-Übergänge); erst danach messen
     await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 15000 });
     // Glimmen dauerhaft an, auch wenn ein noch laufender Ton währenddessen endet und die Klasse abnimmt
@@ -125,9 +126,13 @@ const checks = {
     const props = await p.evaluate(() => [...new Set(document.getAnimations().filter((a) => a.playState === 'running')
       .flatMap((a) => a.effect.getKeyframes())
       .flatMap((k) => Object.keys(k).filter((x) => !['offset', 'computedOffset', 'easing', 'composite'].includes(x))))]);
+    // ohne laufenden Ring wäre props leer und die opacity-Prüfung trivial erfüllt
+    const ring = await p.evaluate(() => document.getAnimations().some((a) =>
+      a.animationName === 'glow-o' && a.effect.pseudoElement === '::after' && a.playState === 'running'));
     await context.close();
     console.log(`  ANIM06: ${fmt(r)} · animiert: ${props.join(', ')}`);
     ok(stopped, 'Antippen der Figur stoppt den Ton nicht');
+    ok(ring, 'Glimm-Ring läuft nicht');
     ok(props.every((x) => x === 'opacity'), `animiert nicht nur opacity: ${props.join(', ')}`);
     ok(r.recalcs <= 5, `Glimmen: ${r.recalcs} Recalcs/s (Ziel ≤ 5)`);
     return { errors, info: `${r.recalcs} Recalcs/s` };
