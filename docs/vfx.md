@@ -33,7 +33,7 @@ Ton und Bild starten im selben Moment: Der Schrittwechsel löst den Rollen-Sound
 | Voll (Standard) | 260 | DPR ≤ 1,5 (Titel ≤ 1,25) | Wolken und Nebel driften mit 30 Bildern/s, nach 15 s Ruhe mit 12 |
 | Bewegung reduzieren (System) | halb so großer Partikelvorrat (große Effekte fallen kleiner aus) | wie Stufe | Standbild ohne Drift; Übergänge laufen in voller Länge zu Ende und bleiben dann stehen; Regen ohne Fäden, nur abgedunkelt |
 
-Weitere Punkte: Die Schleife wacht per Zeitgeber zum nächsten Bild auf, ruht bei „sparsam“, offenem Dialog und „Bewegung reduzieren“ ganz und pausiert im Hintergrund-Tab. Nach dem Spiel (Abbrechen, Neu einrichten) wird die Ebene samt WebGL-Kontext freigegeben; außerhalb des Spiels zeichnet und prüft sie nichts, das nächste Spiel baut sie neu auf. Auf dem Titel lebt so nur der Kontext der Titelszene. Unterbrochene Übergänge laufen vom aktuellen Wert weiter. Ohne WebGL läuft das Spiel still ohne Effekte weiter. Der Partikel-Pool ist ein fester Ringpuffer ohne Speicherzuwachs.
+Weitere Punkte: Die Schleife wacht per Zeitgeber zum nächsten Bild auf, ruht bei „sparsam“, offenem Dialog und „Bewegung reduzieren“ ganz und pausiert im Hintergrund-Tab. Nach dem Spiel (Abbrechen, Neu einrichten) wird die Ebene samt WebGL-Kontext freigegeben; außerhalb des Spiels zeichnet und prüft sie nichts, das nächste Spiel baut sie neu auf. Auf dem Titel lebt so nur der Kontext der Titelszene. Unterbrochene Übergänge laufen vom aktuellen Wert weiter. Ohne WebGL läuft das Spiel still ohne Effekte weiter. Der Partikel-Pool ist ein fester Ringpuffer ohne Speicherzuwachs. Gezeichnet wird nur, was sichtbar ist: Partikel nur, solange Funken leben, Glühwürmchen nur in trockenen Nächten (am Tag ohne Funken 1 Draw je Bild).
 
 ## Prüfung
 

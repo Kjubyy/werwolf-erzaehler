@@ -665,6 +665,9 @@ export class FxLayer {
   draw() {
     if (!this.renderer) return;
     this.apply();
+    // Nur zeichnen, was man sieht: Partikel nur mit lebenden Funken, Glühwürmchen nur in trockenen Nächten
+    if (this.points) this.points.visible = this.clock < this.alive;
+    this.flies.visible = this.flyMat.uniforms.uFade.value < 0.999;
     this.renderer.render(this.scene, this.camera);
   }
 

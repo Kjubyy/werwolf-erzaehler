@@ -539,6 +539,33 @@ const checks = {
     ok(warn.length === 0, `Browser-Warnung: ${warn[0]}`);
     return { errors, info: `4 Spiele je 1 Kontext, fortgesetzt ${resumed.frames} Bilder/s, zurückgespult ${rewound.frames} Bilder/s` };
   },
+  // ANIM-10: am Tag ohne Funken nur der Himmel (Ziel ≤ 1,05 Draws je Bild)
+  async ANIM10_sichtbar(browser) {
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { chosen: { standard: STD } } });
+    const perFrame = (r) => (r.frames ? r.draws / r.frames : 0);
+    // Gegenprobe: was sichtbar ist, wird weiter gezeichnet (Nacht: Himmel + Glühwürmchen, mit Funken + Partikel)
+    const burst = () => p.evaluate(() => window.__fx.handle([{ type: 'reveal' }], document.getElementById('step-card').getBoundingClientRect()));
+    await p.click('#btn-quick');
+    await p.waitForTimeout(6000); // Nacht-Übergang und Funken vorbei
+    const night = await measure(p, cdp, 3000);
+    await burst();
+    const sparks = await measure(p, cdp, 1000);
+    while (!(await p.evaluate(() => document.body.classList.contains('day')))) await advance(p);
+    await p.waitForTimeout(6000); // Tag-Übergang und Funken vorbei
+    await p.evaluate(() => window.__fx.kick()); // ein Bild sicher anstoßen
+    const r = await measure(p, cdp, 5000);
+    await burst();
+    const daySparks = await measure(p, cdp, 1000);
+    await context.close();
+    const per = perFrame(r);
+    console.log(`  ANIM10 Nacht: ${fmt(night)} · ${perFrame(night).toFixed(2)} Draws je Bild\n  ANIM10 Nacht mit Funken: ${fmt(sparks)} · ${perFrame(sparks).toFixed(2)}\n  ANIM10 Tag: ${fmt(r)} · ${per.toFixed(2)} Draws je Bild\n  ANIM10 Tag mit Funken: ${fmt(daySparks)} · ${perFrame(daySparks).toFixed(2)}`);
+    ok(r.frames > 0, 'kein Bild gemessen');
+    ok(per <= 1.05, `${per.toFixed(2)} Draws je Bild am Tag (Ziel ≤ 1,05)`);
+    ok(perFrame(night) >= 1.95 && perFrame(night) <= 2.05, `Nacht ohne Funken: ${perFrame(night).toFixed(2)} Draws je Bild (Himmel + Glühwürmchen erwartet)`);
+    ok(perFrame(sparks) >= 2.5, `Nacht mit Funken: ${perFrame(sparks).toFixed(2)} Draws je Bild (Funken fehlen)`);
+    ok(perFrame(daySparks) >= 1.5, `Tag mit Funken: ${perFrame(daySparks).toFixed(2)} Draws je Bild (Funken fehlen)`);
+    return { errors, info: `Tag ${per.toFixed(2)}, Nacht ${perFrame(night).toFixed(2)}, mit Funken ${perFrame(sparks).toFixed(2)} / ${perFrame(daySparks).toFixed(2)} Draws je Bild` };
+  },
   // ANIM-09 im kleinen Fenster: Titel und Spiel zeichnen 30 Bilder/s, deutlich unter dem Bildschirmtakt (60 Hz),
   // so dass sich zeigt, ob die Szenen zwischen zwei Bildern ruhen. Seit 6.4 „voll“: „sparsam“ ruht im Spiel ganz
   async ANIM09_takt_klein(browser) {
