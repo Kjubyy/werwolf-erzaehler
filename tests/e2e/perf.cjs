@@ -186,7 +186,9 @@ const checks = {
     const waited = Date.now() - t0;
     const idle = await measure(a.page, a.cdp, 5000);
     const idlePlan = await a.page.evaluate(() => window.__fx.planned); // Leerlauf-Bilder sind kein Messwert
-    await a.page.evaluate(() => { window.__fx.state.rain = 1; }); // Regen: kein Leerlauf-Takt, die Striche würden springen
+    // Regen: kein Leerlauf-Takt, die Striche würden springen. Geprüft wird der geplante Abstand (30 Bilder/s = 33 ms,
+    // Leerlauf wären 83 ms), nicht die gemessene Bildrate: die hängt unter Last an der Rechenzeit
+    const rainGap = await a.page.evaluate(() => { window.__fx.state.rain = 1; return window.__fx.gap(); });
     const rain = await measure(a.page, a.cdp, 2000);
     await a.context.close();
     const b = await open(browser, { setup: { fx: 'sparsam' } });
@@ -198,11 +200,12 @@ const checks = {
     await b.page.click('#btn-menu');
     const woke = await wake;
     await b.context.close();
-    console.log(`  ANIM01 Titel: ${fmt(title)}\n  ANIM01 Spiel-Leerlauf (nach ${((waited) / 1000).toFixed(1)} s): ${fmt(idle)}\n  ANIM01 Regen: ${fmt(rain)}\n  ANIM01 sparsam: ${fmt(sparsam)}`);
+    console.log(`  ANIM01 Titel: ${fmt(title)}\n  ANIM01 Spiel-Leerlauf (nach ${((waited) / 1000).toFixed(1)} s): ${fmt(idle)}\n  ANIM01 Regen (Abstand ${rainGap?.toFixed?.(1)} ms): ${fmt(rain)}\n  ANIM01 sparsam: ${fmt(sparsam)}`);
     ok(title.frames <= 40, `Titel ${title.frames} Bilder/s (Ziel 30, Schwelle 40)`);
     ok(idle.frames <= 16, `Spiel-Leerlauf ${idle.frames} Bilder/s (Ziel 12, Schwelle 16)`);
     ok(idlePlan === 0, `Leerlauf-Bilder zählen für die Auflösung (Plan ${idlePlan} ms)`);
-    ok(rain.frames >= 20, `bei Regen nur ${rain.frames} Bilder/s (Ziel 30)`);
+    ok(rainGap < 40, `bei Regen ${rainGap} ms Bildabstand (Ziel 33, Leerlauf wären 83)`);
+    ok(rain.frames > 0, `bei Regen kein Bild (${rain.frames} Bilder/s)`);
     ok(sparsam.frames <= 1, `sparsam im Leerlauf ${sparsam.frames} Bilder/s (Ziel ≤ 1)`);
     ok(woke.frames >= 3, `sparsam wacht beim Übergang nicht auf: ${woke.frames} Bilder/s`);
     return { errors: [...a.errors, ...b.errors], info: `Titel ${title.frames}, Leerlauf ${idle.frames}, sparsam ${sparsam.frames}, beim Übergang ${woke.frames}` };
@@ -464,12 +467,14 @@ const checks = {
     };
     // Himmel nach dem Neuaufbau: Nacht mit Mond, nichts verdeckt, keine Sieger-Tönung
     const sky = () => p.evaluate(() => { const s = window.__fx?.state; return s ? { night: +s.night.toFixed(2), moon: +s.moon.toFixed(2), hide: +s.hide.toFixed(2), tint: +s.tintAmt.toFixed(2) } : null; });
+    // auf das Ende der Übergänge warten statt fest: unter Last rückt die Effekt-Uhr höchstens 0,1 s je Bild vor
+    const settle = () => p.waitForFunction(() => window.__fx && !window.__fx.tweens.length && window.__fx.state.moon >= 0.99, null, { timeout: 15000, polling: 100 }).catch(() => {});
     const skyOk = (s) => !!s && s.night >= 0.99 && s.moon >= 0.99 && s.hide <= 0.01 && s.tint <= 0.01;
     const toDay = async () => { for (let g = 60; !(await p.evaluate(() => document.body.classList.contains('day'))); g--) { ok(g > 0, 'Tag nicht erreicht'); await advance(p); } };
     const rows = [];
     for (let i = 0; i < 4; i++) {
       await p.click('#btn-quick');
-      await p.waitForTimeout(3000);
+      await settle();
       const state = await sky();
       const play = await measure(p, cdp, 1500);
       if (i % 2 === 0) { await toDay(); await p.waitForTimeout(3000); } // jedes zweite Spiel endet am Tag
@@ -483,14 +488,14 @@ const checks = {
     await p.click('#btn-menu');
     await p.click('#btn-end-open');
     await p.click('#winners button >> nth=1');
-    await p.waitForTimeout(3000);
+    await settle();
     const won = await sky();
     await p.click('#btn-again');
     await p.waitForSelector('#wizard:not([hidden])');
     await p.click('#btn-wiz-back');
     await p.waitForTimeout(800);
     await p.click('#btn-quick');
-    await p.waitForTimeout(3000);
+    await settle();
     const afterWin = await sky();
     await toTitle();
     // Stufe in der Einrichtung wechseln: baut keine Ebene außerhalb des Spiels auf

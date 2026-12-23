@@ -129,12 +129,13 @@ async function open(browser, viewport) {
       if (!r.ok) fails.push(`Mond ${tag} Schritt ${step + 1} (${JSON.stringify(r.moon)}): verdeckt ${r.hits.join(', ')}`);
       if (step === 2) {
         // offener Dialog blendet den Mond aus, danach wieder ein
+        // auf den Zustand warten statt fest 700 ms: unter Last rückt die Effekt-Uhr höchstens 0,1 s je Bild vor
         await page.click('#btn-menu');
-        await page.waitForTimeout(700);
+        await page.waitForFunction(() => window.__fx?.state.hide > 0.95, null, { timeout: 5000 }).catch(() => {});
         const hide = await page.evaluate(() => window.__fx?.state.hide);
         if (!(hide > 0.95)) fails.push(`Mond ${tag}: bei offenem Menü nicht ausgeblendet (hide=${hide})`);
         await page.click('#btn-close');
-        await page.waitForTimeout(700);
+        await page.waitForFunction(() => window.__fx?.state.hide < 0.05, null, { timeout: 5000 }).catch(() => {});
         const back = await page.evaluate(() => window.__fx?.state.hide);
         if (!(back < 0.05)) fails.push(`Mond ${tag}: nach dem Schließen nicht wieder da (hide=${back})`);
       }
