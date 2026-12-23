@@ -99,3 +99,10 @@ test('tools/mix-sounds.py erzeugt keine entfernten Sounds mehr', () => {
   const script = readFileSync(new URL('../mix-sounds.py', tools), 'utf8');
   assert.doesNotMatch(script, /jaeger-?2|bett[-_]dorf/);
 });
+
+test('Hörprobe-Seite liegt in tools/ und wird nicht ausgeliefert', () => {
+  const page = new URL('../tools/hoerprobe.html', import.meta.url);
+  assert.ok(existsSync(page), 'tools/hoerprobe.html fehlt');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(!sw.includes('hoerprobe'), 'Hörprobe steht im Service Worker');
+});

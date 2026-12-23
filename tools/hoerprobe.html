@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Hörprobe – Werwolf-Erzähler</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; background: #111; color: #eee; margin: 1rem; }
+  button, select, input { font: inherit; }
+  button { margin: 0.2rem; padding: 0.5rem 0.8rem; }
+  label { display: inline-block; margin: 0 1rem 0.4rem 0; }
+  section { margin-bottom: 1.2rem; }
+  #secs { width: 4rem; }
+  #stop { position: sticky; top: 0.5rem; float: right; }
+  #log { font: 12px monospace; white-space: pre; max-height: 12rem; overflow: auto; background: #000; padding: 0.5rem; }
+</style>
+</head>
+<body>
+<button id="stop">Stopp</button>
+<h1>Hörprobe</h1>
+<p>Server im Repo-Wurzelordner starten (<code>python3 -m http.server 8080</code>), dann <code>http://localhost:8080/tools/hoerprobe.html</code> öffnen (vom Handy aus statt <code>localhost</code> die Adresse des Rechners). Abhör-Protokoll: 1) jeden Stinger mit und ohne Musik (Regler „Musik“ auf 0), 2) Szenenfolge einer Runde je Stufe, 3) Handy-Lautsprecher und Bluetooth-Box, 4) Tab wechseln, sperren, zurück.</p>
+<section><h2>Regler</h2><div id="levels"></div></section>
+<section><h2>Szene und Stufe</h2>
+  <label>Stufe <select id="tier"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+  <label>Wetter <select id="weather"><option value="">klar</option><option>regen</option><option>nebel</option></select></label>
+  <div id="scenes"></div></section>
+<section><h2>Übergänge</h2>
+  <label>Sekunden je Szene <input id="secs" type="number" min="1" max="60" value="12" /></label>
+  <div id="transitions"></div></section>
+<section class="klang"><h2>Stinger und Finale</h2><div id="stinger"></div></section>
+<section class="klang"><h2>Atmosphäre</h2><div id="atmo"></div></section>
+<section class="klang"><h2>Spannungs-Bett</h2><div id="bett"></div></section>
+<section class="klang"><h2>Umgebung</h2><div id="umgebung"></div></section>
+<section class="klang"><h2>Musik: Stems und Akzente</h2><div id="musik"></div></section>
+<section><h2>Protokoll</h2><div id="log"></div></section>
+<script type="module">
+import { SoundBoard, LEVELS, DEFAULT_LEVELS } from '../js/audio.js';
+import { soundscape } from '../js/soundscape.js';
+import { buildRound, SOUND_NAMES } from '../js/flow.js';
+import { rolesForMode } from '../js/roles.js';
+
+const audio = new SoundBoard('../sounds/');
+window.__audio = audio; // für tests/e2e/audio.cjs
+const roles = rolesForMode('neumond').map((r) => r.id);
+const $ = (id) => document.getElementById(id);
+const btn = (label, fn) => Object.assign(document.createElement('button'), { textContent: label, onclick: async () => { await audio.unlock(); fn(); } });
+setInterval(() => {
+  $('log').textContent = audio.log.slice().reverse().map((e) => `${e.t.toFixed(2)}  ${e.kind.padEnd(8)} ${e.name}`).join('\n');
+}, 500);
+
+const NAMES = { fx: 'Rollen', atmo: 'Atmosphäre', bed: 'Musik', ev: 'Umgebung' };
+for (const k of LEVELS) {
+  const input = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 0.05, value: DEFAULT_LEVELS[k] });
+  input.addEventListener('input', () => audio.setLevel(k, Number(input.value)));
+  const label = document.createElement('label');
+  label.append(`${NAMES[k]} `, input);
+  $('levels').append(label);
+}
+
+// Szenen: Schritt-Id → Beschriftung; Stufe 0–3 entspricht Runde 1–4
+const SCENES = { nacht: 'Nacht', werwolf: 'Werwölfe', morgen: 'Morgen', opfer: 'Opfer', ereignis: 'Tag unruhig',
+  abstimmung: 'Abstimmung', sonderfaelle: 'Sonderfälle' };
+const selectedTier = () => Number($('tier').value);
+function show(id, tier = selectedTier()) {
+  if (!id) { audio.scene(soundscape({ game: { ended: true }, step: null })); return; }
+  const round = tier + 1;
+  // Ereigniskarte gibt es erst ab Runde 2: fehlt ein Tages-Schritt, klingt die Szene trotzdem vor
+  const step = buildRound({ mode: 'neumond', roles, round, dead: [] }).find((s) => s.id === id)
+    ?? { id, phase: 'day', optional: id === 'sonderfaelle' };
+  const game = { mode: 'neumond', roles, round, dead: [], players: [] };
+  const s = soundscape({ game, step, living: { weather: $('weather').value || null } });
+  audio.scene(s);
+  if (s.stinger) audio.play(s.stinger); else audio.stopFx();
+}
+
+let timers = [];
+const halt = () => { timers.forEach(clearTimeout); timers = []; };
+// Folge von [Schritt, Stufen-Zuschlag]: wechselt von selbst, wie beim Tippen auf „Weiter“
+function sequence(list) {
+  halt();
+  const tier = selectedTier();
+  const secs = Number($('secs').value) || 12;
+  list.forEach(([id, plus = 0], i) => timers.push(setTimeout(() => show(id, Math.min(3, tier + plus)), i * secs * 1000)));
+}
+
+for (const [id, label] of Object.entries(SCENES)) $('scenes').append(btn(label, () => { halt(); show(id); }));
+$('scenes').append(btn('Spielende', () => { halt(); show(null); }));
+
+const SEQUENCES = {
+  'Nacht → Werwölfe': [['nacht'], ['werwolf']],
+  'Nacht → Morgen': [['nacht'], ['morgen']],
+  'Morgen → Opfer → Tag': [['morgen'], ['opfer'], ['ereignis']],
+  'Tag → Abstimmung': [['ereignis'], ['abstimmung']],
+  'Abstimmung → Nacht (Stufe +1)': [['abstimmung'], ['nacht', 1]],
+  'Ganze Runde': [['nacht'], ['werwolf'], ['morgen'], ['opfer'], ['ereignis'], ['abstimmung'], ['sonderfaelle'], ['nacht', 1]],
+};
+for (const [label, list] of Object.entries(SEQUENCES)) $('transitions').append(btn(label, () => sequence(list)));
+
+// Jeder Klang einzeln, auf der Ebene, auf der ihn die App spielt
+const GROUPS = [['atmo', 'atmo-', 'atmo'], ['bett', 'bett-', 'bed'], ['umgebung', 'ev-', 'ev'], ['musik', 'mus-', 'bed']];
+for (const n of SOUND_NAMES) {
+  const group = GROUPS.find(([, prefix]) => n.startsWith(prefix));
+  $(group ? group[0] : 'stinger').append(btn(n, () => {
+    audio.stopFx(); // eine Probe startet nicht, solange ein Stinger läuft
+    if (group) audio.preview(group[2], n, 12); else audio.play(n);
+  }));
+}
+
+$('stop').addEventListener('click', () => { halt(); audio.stopFx(); audio.stopPreview(); audio.stopAtmo(); });
+</script>
+</body>
+</html>

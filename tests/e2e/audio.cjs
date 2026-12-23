@@ -42,6 +42,51 @@ async function goTo(p, name) {
 }
 
 const checks = {
+  async hoerprobe(b) {
+    const context = await b.newContext({ serviceWorkers: 'block' });
+    contexts.push(context);
+    const p = await context.newPage();
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await p.goto(new URL('tools/hoerprobe.html', base).href);
+    const entries = () => p.evaluate(() => window.__audio.log.slice());
+    const press = (section, name) => p.click(`#${section} button:text-is("${name}")`);
+    const wait = (kind, name) => p.waitForFunction(([k, n]) => window.__audio.log.some((e) => e.kind === k && e.name.startsWith(n)),
+      [kind, name], { timeout: 10000 });
+    // jeder Klang einzeln: ein Knopf je Datei
+    const names = await p.evaluate(async () => (await import(new URL('../js/flow.js', location.href).href)).SOUND_NAMES);
+    const buttons = await p.$$eval('.klang button', (bs) => bs.map((x) => x.textContent));
+    const missing = names.filter((n) => !buttons.includes(n));
+    ok(!missing.length, `ohne Knopf: ${missing.join(', ')}`);
+    // jede Szene je Stufe
+    const scenes = await p.$$eval('#scenes button', (bs) => bs.map((x) => x.textContent));
+    for (const tier of ['0', '3']) {
+      await p.selectOption('#tier', tier);
+      for (const s of scenes) {
+        await press('scenes', s);
+        await p.waitForTimeout(150);
+        const got = await p.evaluate(() => window.__audio.lastScene?.scene);
+        ok(got, `Szene ${s} Stufe ${tier} fehlt`);
+        ok(got !== 'end' || s === 'Spielende', `Szene ${s}: Schritt nicht gefunden`);
+      }
+    }
+    await press('scenes', 'Nacht');
+    await wait('music', 'mus-nacht-3');
+    for (const [section, name, kind] of [['umgebung', 'ev-eule-1', 'preview'], ['atmo', 'atmo-regen', 'preview'],
+      ['musik', 'mus-akzent-horn', 'preview'], ['stinger', 'jaeger-3', 'fx']]) {
+      await press(section, name);
+      await wait(kind, name);
+    }
+    // Übergänge: Folge starten, Szene wechselt von selbst, Stopp beendet alles
+    await p.fill('#secs', '1');
+    await press('transitions', 'Nacht → Morgen');
+    await p.waitForFunction(() => window.__audio.lastScene?.scene === 'night', null, { timeout: 5000 });
+    await p.waitForFunction(() => window.__audio.lastScene?.scene === 'dawn', null, { timeout: 5000 });
+    await p.click('#stop');
+    ok(await p.evaluate(() => window.__audio.music.voices.size === 0 && window.__audio.fx === null), 'Stopp beendet nicht alles');
+    return { errors, info: `${buttons.length} Klänge, ${scenes.length} Szenen, ${(await entries()).length} Protokoll-Zeilen` };
+  },
   async szenen(b) {
     const { page: p, errors } = await open(b);
     await p.waitForFunction(() => window.__audio.music.voices.has('mus-nacht-0'), null, { timeout: 8000 });
