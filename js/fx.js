@@ -3,7 +3,7 @@
 // der lebendige Hintergrund aus living.js (Mondlauf, Wetter, erlöschende Fenster, Himmel je Schritt)
 // und ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
 // Liest nur Ereignisse aus fxevents.js und den Zustand aus living.js, verändert nie den Spielzustand.
-// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so viele Partikel, Szene vierfach langsamer.
+// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so viele Partikel, Szene als Standbild.
 import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState, IDLE_MS, IDLE_FPS, planFor } from './title-scene.js';
 export { adaptScale, adaptState }; // Tests prüfen die Anpassung über fx.js
 
@@ -30,13 +30,14 @@ export function arcTarget(arc) {
 }
 
 // Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt, null = Schleife ruht bis kick().
-// Funken flüssig; Übergänge im Takt der Stufe; unter offenem Dialog und bei „sparsam“ ruht die Schleife ohne Übergang;
-// „voll“ fällt nach 15 s Ruhe auf 12 Bilder/s, außer bei Regen (rain): mit 12 Bildern/s springen die Striche (≈ 35 px je Bild).
-export function frameGap({ quality, sparks = false, busy = false, idle = 0, rain = false, dialog = false }) {
+// Funken flüssig; Übergänge im Takt der Stufe, bis sie im Endzustand sind; ohne Übergang ruht die Schleife unter offenem
+// Dialog, bei „Bewegung reduzieren“ und bei „sparsam“ (Standbild); „voll“ fällt nach 15 s Ruhe auf 12 Bilder/s,
+// außer bei Regen (rain): mit 12 Bildern/s springen die Striche (≈ 35 px je Bild).
+export function frameGap({ quality, sparks = false, busy = false, idle = 0, rain = false, dialog = false, reduced = false }) {
   if (sparks) return 0;
   const fps = GAME_FPS[quality] ?? 20;
   if (busy) return 1000 / fps;
-  if (dialog || quality === 'sparsam') return null; // unter offenem Dialog genügt ein Standbild
+  if (dialog || reduced || quality === 'sparsam') return null; // Standbild: Dialog, „Bewegung reduzieren“, „sparsam“
   return idle >= IDLE_MS && !rain ? 1000 / IDLE_FPS : 1000 / fps;
 }
 
@@ -80,8 +81,9 @@ export function livingTargets(l, { quality = 'voll', reduced = false } = {}) {
     gloom: clamp(l?.gloom ?? 0, 0, 1),
     shift: clamp(l?.skyShift ?? 0, -1, 1),
     dark: l?.neumond ? 1 : 0,
-    // „sparsam“ steht im Leerlauf still: starre Regenstriche sähen wie Kratzer aus, dort regnet es nur als Abdunklung
-    rainLines: quality === 'voll' ? (reduced ? 0.6 : 1) : 0,
+    // „sparsam“ und „Bewegung reduzieren“ stehen still: starre Regenstriche sähen wie Kratzer aus, dort regnet es nur
+    // als Abdunklung
+    rainLines: quality === 'voll' && !reduced ? 1 : 0,
   };
 }
 // Überblendzeiten der langsamen Änderungen (Sekunden)
@@ -148,7 +150,7 @@ export class FxLayer {
     this.living = null; // letzter Zustand aus living.js (gilt auch, wenn die Szene erst später entsteht)
     this.livingKey = '';
     this.arc = null; // Mondbahn der aktuellen Runde
-    this.sceneTime = 0; // Uhr der Szene (bei reduzierter Bewegung langsamer)
+    this.sceneTime = 0; // Uhr der Szene (steht bei reduzierter Bewegung)
     this.sun = null; // aktuelle Sonnenstelle (sunSpot)
     this.moon = null; // aktuelle Mondstelle in CSS-Pixeln { x, y, r, disc } (auch für Tests: window.__fx.moon)
     this.tweens = [];
@@ -618,7 +620,10 @@ export class FxLayer {
   }
 
   gap(now = performance.now()) {
-    return frameGap({ quality: this.quality, sparks: this.clock < this.alive, busy: this.tweens.length > 0, idle: now - this.activeAt, rain: this.state.rain > 0.01, dialog: this.dialog });
+    return frameGap({
+      quality: this.quality, sparks: this.clock < this.alive, busy: this.tweens.length > 0,
+      idle: now - this.activeAt, rain: this.state.rain > 0.01, dialog: this.dialog, reduced: this.reduced,
+    });
   }
 
   stop() {
@@ -644,7 +649,7 @@ export class FxLayer {
     const s = adaptScale(this.ad, real, this.planned, now);
     if (s !== this.scale) { this.scale = s; this.size(); }
     this.clock += dt;
-    this.sceneTime += dt * (this.reduced ? 0.25 : 1);
+    if (!this.reduced) this.sceneTime += dt; // „Bewegung reduzieren“: Wolken, Nebel und Funkeln stehen still
     const finished = [];
     this.tweens = this.tweens.filter((t) => {
       const k = (this.clock - t.start) / t.secs;

@@ -158,3 +158,8 @@ test('Takt: offener Dialog → Schleife ruht nach dem Ausblenden', () => {
   assert.equal(frameGap({ quality: 'voll', dialog: true }), null);
   assert.equal(frameGap({ quality: 'voll', dialog: true, busy: true }), 1000 / GAME_FPS.voll); // Mond blendet noch aus
 });
+
+test('Takt: reduzierte Bewegung → nur Übergänge werden gezeichnet', () => {
+  assert.equal(frameGap({ quality: 'voll', reduced: true }), null);
+  assert.equal(frameGap({ quality: 'voll', reduced: true, busy: true }), 1000 / GAME_FPS.voll);
+});

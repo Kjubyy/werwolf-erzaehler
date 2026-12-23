@@ -304,6 +304,34 @@ const checks = {
     ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
     return { errors, info: `Titel ${title.frames}, Spiel ${game.frames}, nach stop() ${rest.frames}` };
   },
+  // ANIM-03: reduzierte Bewegung → Titel und Spiel im Leerlauf ≤ 1 Bild/s. Übergänge laufen trotzdem zu Ende und
+  // landen im Endzustand (Nacht nach dem Start, danach Tag), dann ruht die Schleife wieder
+  async ANIM03_reduziert(browser) {
+    const { context, page: p, cdp, errors } = await open(browser, { ctx: { reducedMotion: 'reduce' } });
+    await p.waitForTimeout(1500);
+    const title = await measure(p, cdp, 4000);
+    await p.click('#btn-quick');
+    await p.waitForTimeout(6000);
+    const game = await measure(p, cdp, 5000);
+    const night = await p.evaluate(() => ({ night: window.__fx.state.night, moon: window.__fx.state.moon, tweens: window.__fx.tweens.length, t: window.__fx.sceneTime }));
+    // Tag: Mond sinkt, Morgenrot schwillt an und klingt ab (≈ 9,5 s); läuft er zu Ende?
+    const t0 = Date.now();
+    await p.evaluate(() => { window.__fx.toDay(false); window.__fx.kick(); });
+    await p.waitForFunction(() => window.__fx.tweens.length === 0, null, { timeout: 20000 }).catch(() => {});
+    const secs = (Date.now() - t0) / 1000;
+    const day = await p.evaluate(() => ({ night: window.__fx.state.night, dawn: window.__fx.state.dawn, tweens: window.__fx.tweens.length, t: window.__fx.sceneTime }));
+    await p.waitForTimeout(500);
+    const after = await measure(p, cdp, 2000);
+    await context.close();
+    console.log(`  ANIM03 Titel: ${fmt(title)}\n  ANIM03 Spiel: ${fmt(game)}\n  ANIM03 Nacht: ${JSON.stringify(night)} · Tag nach ${secs.toFixed(1)} s: ${JSON.stringify(day)}\n  ANIM03 danach: ${fmt(after)}`);
+    ok(title.frames <= 1, `Titel reduziert ${title.frames} Bilder/s`);
+    ok(game.frames <= 1, `Spiel reduziert ${game.frames} Bilder/s`);
+    ok(night.night === 1 && night.moon === 1 && night.tweens === 0, `Nacht-Übergang nicht im Endzustand: ${JSON.stringify(night)}`);
+    ok(day.tweens === 0 && day.night === 0 && Math.abs(day.dawn - 0.3) < 1e-6, `Tag-Übergang nicht im Endzustand: ${JSON.stringify(day)}`);
+    ok(after.frames <= 1, `nach dem Tag-Übergang ${after.frames} Bilder/s`);
+    ok(day.t === night.t, `Wolken und Nebel driften während des Übergangs (Szenenzeit ${night.t} → ${day.t})`);
+    return { errors, info: `Titel ${title.frames}, Spiel ${game.frames}, Tag in ${secs.toFixed(1)} s, danach ${after.frames}` };
+  },
   // ANIM-04: Qualitätswechsel setzt die Auflösung zurück; Dialog-Spitzen senken sie nicht
   async ANIM04_aufloesung(browser) {
     const { context, page: p, cdp, errors } = await open(browser);

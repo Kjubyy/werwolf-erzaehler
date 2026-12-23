@@ -22,13 +22,13 @@ const FOCUS = [0.02, 0.17]; // Fluchtpunkt der Kamerafahrt: Kirchentür (x ab Mi
 export function sceneSettings(quality = 'voll', reduced = false) {
   const base = SETTINGS[quality];
   if (!base) return null;
-  return { ...base, parallax: !reduced, push: !reduced, timeScale: reduced ? 0.25 : 1 };
+  return { ...base, parallax: !reduced, push: !reduced, timeScale: reduced ? 0 : 1 }; // reduziert: Standbild
 }
 
 // Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt (Kamerafahrt), null = ruht bis kick()
 export function titleGap(st, { push = false, idle = 0, paused = false } = {}) {
   if (push) return 0;
-  if (paused) return null; // unter offenem Dialog: Standbild
+  if (paused || !st.timeScale) return null; // Dialog offen oder Standbild („Bewegung reduzieren“)
   return idle >= IDLE_MS ? 1000 / IDLE_FPS : 1000 / st.fps;
 }
 

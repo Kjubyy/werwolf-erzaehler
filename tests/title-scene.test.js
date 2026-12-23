@@ -130,3 +130,9 @@ test('Titelszene: nur merkliche Zeigeränderung zählt als Aktivität, auch in k
 test('Titelszene: pausiert unter offenem Dialog', () => {
   assert.equal(titleGap(sceneSettings('voll'), { paused: true }), null);
 });
+
+test('Titelszene: reduzierte Bewegung ist ein Standbild', () => {
+  const r = sceneSettings('voll', true);
+  assert.equal(r.timeScale, 0);
+  assert.equal(titleGap(r), null);
+});
