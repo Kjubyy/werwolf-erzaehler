@@ -179,7 +179,11 @@ const checks = {
     await a.page.waitForTimeout(1500);
     const title = await measure(a.page, a.cdp, 4000);
     await a.page.click('#btn-quick');
-    await a.page.waitForTimeout(19000); // Nacht-Übergang (≈ 2,5 s) + 15 s Ruhe, dann erst messen
+    // Nacht-Übergang (≈ 2,5 s) + 15 s Ruhe, dann erst messen. Nicht fest 19 s warten: unter Last (parallele
+    // e2e-Läufe) dauert der Übergang länger, weil der Effekt-Takt je Bild höchstens 0,1 s vorrückt
+    const t0 = Date.now();
+    await a.page.waitForFunction(() => window.__fx && !window.__fx.tweens.length && performance.now() - window.__fx.activeAt > 15500, null, { timeout: 45000, polling: 250 });
+    const waited = Date.now() - t0;
     const idle = await measure(a.page, a.cdp, 5000);
     const idlePlan = await a.page.evaluate(() => window.__fx.planned); // Leerlauf-Bilder sind kein Messwert
     await a.page.evaluate(() => { window.__fx.state.rain = 1; }); // Regen: kein Leerlauf-Takt, die Striche würden springen
@@ -194,7 +198,7 @@ const checks = {
     await b.page.click('#btn-menu');
     const woke = await wake;
     await b.context.close();
-    console.log(`  ANIM01 Titel: ${fmt(title)}\n  ANIM01 Spiel-Leerlauf: ${fmt(idle)}\n  ANIM01 Regen: ${fmt(rain)}\n  ANIM01 sparsam: ${fmt(sparsam)}`);
+    console.log(`  ANIM01 Titel: ${fmt(title)}\n  ANIM01 Spiel-Leerlauf (nach ${((waited) / 1000).toFixed(1)} s): ${fmt(idle)}\n  ANIM01 Regen: ${fmt(rain)}\n  ANIM01 sparsam: ${fmt(sparsam)}`);
     ok(title.frames <= 40, `Titel ${title.frames} Bilder/s (Ziel 30, Schwelle 40)`);
     ok(idle.frames <= 16, `Spiel-Leerlauf ${idle.frames} Bilder/s (Ziel 12, Schwelle 16)`);
     ok(idlePlan === 0, `Leerlauf-Bilder zählen für die Auflösung (Plan ${idlePlan} ms)`);
