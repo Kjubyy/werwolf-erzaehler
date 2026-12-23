@@ -950,6 +950,9 @@ function setVolume(v) {
   }
   saveSetup();
 }
+// Wischen zum Scrollen darf keinen Regler verstellen. Muss vor allen input-Zuhörern der Regler stehen: Ältere Safari-Versionen
+// rufen am Zielelement in Anmelde-Reihenfolge auf, auch bei capture.
+document.querySelectorAll('input[type="range"]').forEach(guardSlider);
 $('volume').addEventListener('input', (e) => setVolume(Number(e.target.value)));
 $('menu-volume').addEventListener('input', (e) => setVolume(Number(e.target.value)));
 $('cues-toggle').addEventListener('change', (e) => {
@@ -969,8 +972,6 @@ function setLevel(kind, v) {
   saveSetup();
 }
 $('atmo-volume').addEventListener('input', (e) => setLevel('atmo', Number(e.target.value)));
-// Wischen zum Scrollen darf keinen Regler verstellen (der Wächter hört in der Capture-Phase, also vor den übrigen input-Zuhörern)
-document.querySelectorAll('input[type="range"]').forEach(guardSlider);
 document.querySelectorAll('[data-level]').forEach((el) =>
   el.addEventListener('input', (e) => setLevel(el.dataset.level, Number(e.target.value))));
 
