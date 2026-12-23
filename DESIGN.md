@@ -211,7 +211,7 @@ Im Spiel liegt hinter allem **dieselbe Szene wie auf dem Titelbild** („Düster
 - **Wetter:** höchstens eine Lage je Runde, etwa jede dritte Runde, nie in Runde 1, fest aus Runde, Modus und Rollen (Neuladen zeigt dasselbe): dichter Nebel über dem Dorf oder leichter Regen in feinen schrägen Fäden (Deckkraft ≤ 0,17), Wolken dichter, Sterne verschwinden. Ein- und Ausblenden über 6s.
 - **Dorf wird düsterer:** Mit jeder toten Rolle bzw. jedem toten Spieler erlöschen Fenster nacheinander (Kirche zuletzt), Nebel wird dichter, Farben eine Spur kälter und blasser.
 - **Himmel je Schritt:** Am Anfang der Nacht ein Hauch Abendrot am Horizont, in der Mitte am dunkelsten, vor dem Morgen erste fahle Dämmerung; am Tag gegen Ende leicht abendlich. Nur am unteren Rand, nie hinter Text aufhellend.
-- **Bewegung und Akku:** Szene läuft durchgehend mit gedeckelter Bildrate (Voll 30, Sparsam 20; Funken flüssig), pausiert im Hintergrund, senkt bei langsamen Geräten die Auflösung. „Bewegung reduzieren“: Szene vierfach langsamer, Regen schwächer.
+- **Bewegung und Akku:** Titel 30 Bilder/s. Im Spiel „Voll“ 30 Bilder/s, nach 15 s Ruhe 12; „Sparsam“ zeichnet nur bei Übergängen (20 Bilder/s); Funken flüssig. Offene Dialoge halten die Szene an, im Hintergrund pausiert sie, bei langsamen Geräten sinkt die Auflösung und erholt sich wieder. „Bewegung reduzieren“: Standbild, Übergänge als Überblendung.
 - **Ohne WebGL / Aus:** SVG-Dorf mit denselben Signalen in CSS: Fenster erlöschen (3s Überblendung), Mondsichel und Bahn, Nebelband vor dem Dorf, Abendrot/Dämmerung als Verlauf, Hügel kälter.
 - **Nur Darstellung:** `js/living.js` liest den Spielstand, schreibt nie. Zustand ist rein (kein Zufall); Übergänge 3–6s.
 

@@ -152,9 +152,9 @@ const checks = {
     return { errors, info: `Titel ${title.raf}/${title.frames}, Spiel ${game.raf}/${game.frames}` };
   },
   // ANIM-09, Drosseln: senkt adaptScale die Auflösung (size() → kick()), darf keine zweite Schleife entstehen.
-  // „sparsam“ zeichnet 20 Bilder/s; nach stop() muss die Szene ganz ruhen
+  // „voll“ zeichnet 30 Bilder/s („sparsam“ ruht seit 6.4 ohne Übergang); nach stop() muss die Szene ganz ruhen
   async ANIM09_drossel(browser) {
-    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' }, viewport: { width: 320, height: 568 } });
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'voll' }, viewport: { width: 320, height: 568 } });
     await p.click('#btn-quick');
     await p.waitForTimeout(6000);
     for (let i = 0; i < 3; i++) { // drei Drosselungen erzwingen: 24 langsame Bilder vortäuschen
@@ -168,9 +168,35 @@ const checks = {
     await context.close();
     console.log(`  ANIM09d gedrosselt (scale ${scale.toFixed(2)}): ${fmt(run)}\n  ANIM09d nach stop(): ${fmt(rest)}`);
     ok(scale < 0.7, `Drosseln nicht ausgelöst (scale ${scale})`);
-    ok(run.frames > 5 && run.frames <= 20 + 8, `gedrosselt: ${run.frames} Bilder/s (Ziel 20)`);
+    ok(run.frames > 5 && run.frames <= 30 + 8, `gedrosselt: ${run.frames} Bilder/s (Ziel 30)`);
     ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
     return { errors, info: `${run.frames} Bilder/s gedrosselt, ${rest.frames} nach stop()` };
+  },
+  // ANIM-01, IMP-AUDIT-08: Titel 30 Bilder/s, Spiel „voll“ im Leerlauf 12, „sparsam“ im Leerlauf 0.
+  // Schwellen mit Abstand (Titel ≤ 40, Leerlauf ≤ 16): vorher Titel 48–57, Leerlauf 30; Headless streut um ±1
+  async ANIM01_leerlauf(browser) {
+    const a = await open(browser);
+    await a.page.waitForTimeout(1500);
+    const title = await measure(a.page, a.cdp, 4000);
+    await a.page.click('#btn-quick');
+    await a.page.waitForTimeout(19000); // Nacht-Übergang (≈ 2,5 s) + 15 s Ruhe, dann erst messen
+    const idle = await measure(a.page, a.cdp, 5000);
+    await a.context.close();
+    const b = await open(browser, { setup: { fx: 'sparsam' } });
+    await b.page.click('#btn-quick');
+    await b.page.waitForTimeout(6000);
+    const sparsam = await measure(b.page, b.cdp, 5000);
+    // ruhende Schleife wacht bei einem Übergang auf: Menü öffnen blendet den Mond aus (0,35 s mit 20 Bildern/s)
+    const wake = measure(b.page, b.cdp, 1000);
+    await b.page.click('#btn-menu');
+    const woke = await wake;
+    await b.context.close();
+    console.log(`  ANIM01 Titel: ${fmt(title)}\n  ANIM01 Spiel-Leerlauf: ${fmt(idle)}\n  ANIM01 sparsam: ${fmt(sparsam)}`);
+    ok(title.frames <= 40, `Titel ${title.frames} Bilder/s (Ziel 30, Schwelle 40)`);
+    ok(idle.frames <= 16, `Spiel-Leerlauf ${idle.frames} Bilder/s (Ziel 12, Schwelle 16)`);
+    ok(sparsam.frames <= 1, `sparsam im Leerlauf ${sparsam.frames} Bilder/s (Ziel ≤ 1)`);
+    ok(woke.frames >= 3, `sparsam wacht beim Übergang nicht auf: ${woke.frames} Bilder/s`);
+    return { errors: [...a.errors, ...b.errors], info: `Titel ${title.frames}, Leerlauf ${idle.frames}, sparsam ${sparsam.frames}, beim Übergang ${woke.frames}` };
   },
   // ANIM-04: Qualitätswechsel setzt die Auflösung zurück; Dialog-Spitzen senken sie nicht
   async ANIM04_aufloesung(browser) {
@@ -201,9 +227,9 @@ const checks = {
     return { errors, info: `Skala ${after} / ${spikes}` };
   },
   // ANIM-04, Erholung: dreimal drosseln, dann dreimal hochschalten. Auch das Hochschalten (size() → kick())
-  // darf keine zweite Schleife anlegen: danach wieder 20 Bilder/s bei „sparsam“, nach stop() 0
+  // darf keine zweite Schleife anlegen: danach wieder 30 Bilder/s bei „voll“, nach stop() 0
   async ANIM04_erholung(browser) {
-    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' }, viewport: { width: 320, height: 568 } });
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'voll' }, viewport: { width: 320, height: 568 } });
     await p.click('#btn-quick');
     await p.waitForTimeout(6000);
     for (let i = 0; i < 3; i++) {
@@ -223,21 +249,21 @@ const checks = {
     console.log(`  ANIM04e Skala ${low.toFixed(2)} → ${high.toFixed(2)}: ${fmt(run)}\n  ANIM04e nach stop(): ${fmt(rest)}`);
     ok(low < 0.7, `Drosseln nicht ausgelöst (Skala ${low})`);
     ok(high > 0.99, `keine Erholung: Skala ${high}`);
-    ok(run.frames > 5 && run.frames <= 20 + 8, `nach Erholung: ${run.frames} Bilder/s (Ziel 20)`);
+    ok(run.frames > 5 && run.frames <= 30 + 8, `nach Erholung: ${run.frames} Bilder/s (Ziel 30)`);
     ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
     return { errors, info: `Skala ${low.toFixed(2)} → ${high.toFixed(2)}, ${run.frames} Bilder/s, ${rest.frames} nach stop()` };
   },
-  // ANIM-09 bei „sparsam“: Titel 30, Spiel 20 Bilder/s. Hier liegt das Ziel deutlich unter dem Bildschirmtakt,
-  // so dass auch die Titelszene zeigt, ob sie zwischen zwei Bildern ruht (bei „voll“ zeichnet sie jeden Takt)
-  async ANIM09_takt_sparsam(browser) {
-    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' }, viewport: { width: 320, height: 568 } });
+  // ANIM-09 im kleinen Fenster: Titel und Spiel zeichnen 30 Bilder/s, deutlich unter dem Bildschirmtakt (60 Hz),
+  // so dass sich zeigt, ob die Szenen zwischen zwei Bildern ruhen. Seit 6.4 „voll“: „sparsam“ ruht im Spiel ganz
+  async ANIM09_takt_klein(browser) {
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'voll' }, viewport: { width: 320, height: 568 } });
     await p.waitForTimeout(1500);
     const title = await measure(p, cdp, 4000);
     await p.click('#btn-quick');
     await p.waitForTimeout(6000);
     const game = await measure(p, cdp, 5000);
     await context.close();
-    console.log(`  ANIM09s Titel: ${fmt(title)}\n  ANIM09s Spiel: ${fmt(game)}`);
+    console.log(`  ANIM09k Titel: ${fmt(title)}\n  ANIM09k Spiel: ${fmt(game)}`);
     ok(title.frames > 5 && game.frames > 5, `Szene zeichnet nicht: Titel ${title.frames}, Spiel ${game.frames} Bilder/s`);
     ok(title.raf <= 1.2 * title.frames + 1, `Titel: ${title.raf} rAF/s für ${title.frames} Bilder/s`);
     ok(game.raf <= 1.2 * game.frames + 1, `Spiel: ${game.raf} rAF/s für ${game.frames} Bilder/s`);

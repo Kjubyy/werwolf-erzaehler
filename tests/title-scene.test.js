@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TitleScene, sceneSettings, clampPointer, parallaxOffset, tiltToPointer, pushState, moonPlacement, fireflyDensity, PUSH_SECS, titleGap,
+  TitleScene, sceneSettings, clampPointer, parallaxOffset, tiltToPointer, pushState, moonPlacement, fireflyDensity, PUSH_SECS, titleGap, IDLE_MS, IDLE_FPS,
 } from '../js/title-scene.js';
 
 test('Titelszene: Qualität bestimmt Glühwürmchen, Auflösung und Bildrate', () => {
@@ -97,4 +97,12 @@ test('Titelszene: Takt aus der Bildrate, Kamerafahrt flüssig', () => {
   const st = sceneSettings('sparsam');
   assert.equal(titleGap(st), 1000 / st.fps);
   assert.equal(titleGap(st, { push: true }), 0);
+});
+
+test('Titelszene: „voll“ 30 Bilder/s, DPR ≤ 1,25, Leerlauf 12 Bilder/s', () => {
+  const st = sceneSettings('voll');
+  assert.equal(st.fps, 30);
+  assert.ok(st.dpr <= 1.25);
+  assert.equal(titleGap(st, { idle: IDLE_MS }), 1000 / IDLE_FPS);
+  assert.equal(titleGap(st, { idle: IDLE_MS, push: true }), 0);
 });

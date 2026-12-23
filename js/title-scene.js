@@ -8,8 +8,11 @@ export { FOCUS };
 export const PUSH_SECS = 1.2; // Kamerafahrt ins Dorf
 const SETTINGS = {
   sparsam: { fireflies: 18, dpr: 1, fps: 30 },
-  voll: { fireflies: 60, dpr: 1.5, fps: 60 },
+  voll: { fireflies: 60, dpr: 1.25, fps: 30 }, // die Szene bewegt sich langsam: 30 Bilder/s genügen, die Parallaxe glättet
 };
+// Leerlauf: keine Übergänge, kein Zeiger, keine Ereignisse seit 15 s → nur noch 12 Bilder/s (Nebel und Funkeln laufen weiter)
+export const IDLE_MS = 15000;
+export const IDLE_FPS = 12;
 // Zoom je Ebene am Ende der Kamerafahrt (Hügel, Wald, Dorf, Vordergrund): nahe Ebenen fliegen vorbei
 export const PUSH_ZOOM = [0.12, 0.45, 1.7, 4.2];
 const PARALLAX = [0.004, 0.01, 0.02, 0.038]; // Verschiebung je Ebene bei Zeiger am Rand (Bildhöhen)
@@ -23,9 +26,9 @@ export function sceneSettings(quality = 'voll', reduced = false) {
 }
 
 // Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt (Kamerafahrt), null = ruht bis kick()
-export function titleGap(st, { push = false } = {}) {
+export function titleGap(st, { push = false, idle = 0 } = {}) {
   if (push) return 0;
-  return 1000 / st.fps;
+  return idle >= IDLE_MS ? 1000 / IDLE_FPS : 1000 / st.fps;
 }
 
 // Auflösung an das Gerät anpassen (nur die Optik). Gemessen wird das Verhältnis echter zu geplanter Bildabstand:
@@ -583,6 +586,7 @@ export class TitleScene {
     this.planned = 0; // geplanter Abstand des laufenden Bildes (0 = nicht messen)
     this.raf = 0;
     this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
+    this.activeAt = 0; // letzte Zeigerbewegung oder Kamerafahrt
     this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
     this.token = 0; // erhöht bei dispose(): ein noch ladendes start() bricht dann ab
     this.renderer = null;
@@ -600,6 +604,7 @@ export class TitleScene {
       const T = await import('../vendor/three-fx.min.js');
       if (token !== this.token) return false; // inzwischen freigegeben
       this.build(T, canvas);
+      this.activeAt = performance.now();
       this.kick();
       return true;
     } catch {
@@ -689,6 +694,9 @@ export class TitleScene {
 
   setPointer(x, y) {
     this.target = clampPointer(x, y);
+    const idle = performance.now() - this.activeAt >= IDLE_MS;
+    this.activeAt = performance.now();
+    if (idle && this.timer) this.kick(); // aus dem Leerlauf-Takt sofort zurück
   }
 
   enterVillage() {
@@ -764,7 +772,8 @@ export class TitleScene {
     }
     this.apply(ps);
     this.draw();
-    this.schedule(titleGap(this.settings, { push: !!this.push })); // Bildrate gedeckelt („sparsam“: 30)
+    if (this.push) this.activeAt = now;
+    this.schedule(titleGap(this.settings, { push: !!this.push, idle: now - this.activeAt })); // 30 Bilder/s, im Leerlauf 12
   }
 
   apply(ps) {

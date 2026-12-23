@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sunSpot, gameScale, frameGap, GAME_FPS, adaptScale, adaptState } from '../js/fx.js';
+import { IDLE_MS, IDLE_FPS } from '../js/title-scene.js';
 
 const horizon = (w, h) => h * (1 - (0.06 + 0.3 * gameScale(w, h))); // Horizonthöhe in CSS-Pixeln
 // Szenenkoordinaten zurück in CSS-Pixel
@@ -76,7 +77,7 @@ test('Sonne: nach Drehen oder Verkleinern bleibt keine Stelle außerhalb des Bil
 test('Takt: Funken flüssig, sonst gedeckelt je Qualität', () => {
   assert.equal(frameGap({ quality: 'voll', sparks: true }), 0);
   assert.equal(frameGap({ quality: 'voll' }), 1000 / GAME_FPS.voll);
-  assert.equal(frameGap({ quality: 'sparsam' }), 1000 / GAME_FPS.sparsam);
+  assert.equal(frameGap({ quality: 'sparsam', busy: true }), 1000 / GAME_FPS.sparsam); // ohne Übergang ruht „sparsam“ (6.4)
 });
 
 test('Auflösung: senkt bei wiederholt langsamen Bildern, auch über 250 ms', () => {
@@ -136,4 +137,13 @@ test('Auflösung: 50-Hz-Gerät mit 30er-Plan (40 ms je Bild, etwas Streuung) erh
   st.scale = 0.8;
   for (let t = 0; t < 12_000; t += 41) adaptScale(st, 41, 1000 / 30, t); // 41/33,3 = 1,23: über 1,2, unter 1,25
   assert.equal(st.scale, 1);
+});
+
+test('Takt: Leerlauf nach 15 s mit 12 Bildern/s, „sparsam“ ruht ohne Übergang', () => {
+  assert.equal(frameGap({ quality: 'voll', idle: IDLE_MS - 1 }), 1000 / GAME_FPS.voll);
+  assert.equal(frameGap({ quality: 'voll', idle: IDLE_MS }), 1000 / IDLE_FPS);
+  assert.equal(frameGap({ quality: 'voll', busy: true, idle: IDLE_MS }), 1000 / GAME_FPS.voll);
+  assert.equal(frameGap({ quality: 'sparsam' }), null);
+  assert.equal(frameGap({ quality: 'sparsam', busy: true }), 1000 / GAME_FPS.sparsam);
+  assert.equal(frameGap({ quality: 'sparsam', sparks: true }), 0);
 });

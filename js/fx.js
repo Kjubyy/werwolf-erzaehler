@@ -4,7 +4,7 @@
 // und ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
 // Liest nur Ereignisse aus fxevents.js und den Zustand aus living.js, verändert nie den Spielzustand.
 // Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so viele Partikel, Szene vierfach langsamer.
-import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState } from './title-scene.js';
+import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState, IDLE_MS, IDLE_FPS } from './title-scene.js';
 export { adaptScale, adaptState }; // Tests prüfen die Anpassung über fx.js
 
 export const QUALITIES = ['aus', 'sparsam', 'voll'];
@@ -29,10 +29,14 @@ export function arcTarget(arc) {
   return { x: 0.8 - a * 0.55, y: 0.3 - Math.sin(a * Math.PI) * 0.24 };
 }
 
-// Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt, null = Schleife ruht bis kick()
-export function frameGap({ quality, sparks = false }) {
-  if (sparks) return 0; // Funken laufen flüssig
-  return 1000 / (GAME_FPS[quality] ?? 20);
+// Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt, null = Schleife ruht bis kick().
+// Funken flüssig; Übergänge im Takt der Stufe; „sparsam“ ruht ohne Übergang; „voll“ fällt nach 15 s Ruhe auf 12 Bilder/s.
+export function frameGap({ quality, sparks = false, busy = false, idle = 0 }) {
+  if (sparks) return 0;
+  const fps = GAME_FPS[quality] ?? 20;
+  if (busy) return 1000 / fps;
+  if (quality === 'sparsam') return null;
+  return idle >= IDLE_MS ? 1000 / IDLE_FPS : 1000 / fps;
 }
 
 // Sonne: eine freie Stelle suchen, an der die Scheibe samt hellem Hof keinen Inhalt berührt (Rechtecke in
@@ -150,6 +154,7 @@ export class FxLayer {
     this.last = 0;
     this.raf = 0;
     this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
+    this.activeAt = 0; // letzte Änderung (Ereignis, Übergang, Funken, Größe)
     this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
     this.cursor = 0;
     this.alive = 0; // Zeitpunkt, bis zu dem Partikel sichtbar sind
@@ -282,6 +287,7 @@ export class FxLayer {
       this.partMat.uniforms.uDpr.value = dpr;
     }
     this.placeMoon();
+    this.activeAt = performance.now();
     this.draw(); // sofort neu zeichnen, kein leeres Bild nach dem Drehen
     this.kick();
   }
@@ -416,6 +422,7 @@ export class FxLayer {
   // rect: Bildschirm-Rechteck der Schrittkarte (für Funken); optional.
   async handle(events, rect) {
     this.ad.ignoreUntil = performance.now() + 500; // Aufbau der Oberfläche ist kein Messwert
+    this.activeAt = performance.now();
     if (!events.length) { if (this.renderer) this.schedulePlace(); return; } // Schrittwechsel: Inhalt kann sich verschoben haben
     if (!(await this.ensure())) return;
     this.placeMoon(); // sofort, damit der Mond gleich an der richtigen Stelle aufgeht
@@ -581,6 +588,7 @@ export class FxLayer {
       this.arc = l.moonArc;
       this.schedulePlace();
     }
+    this.activeAt = performance.now();
     this.kick();
   }
 
@@ -604,8 +612,8 @@ export class FxLayer {
     this.timer = setTimeout(() => { this.timer = 0; this.raf = requestAnimationFrame((t) => this.frame(t)); }, wait);
   }
 
-  gap() {
-    return frameGap({ quality: this.quality, sparks: this.clock < this.alive });
+  gap(now = performance.now()) {
+    return frameGap({ quality: this.quality, sparks: this.clock < this.alive, busy: this.tweens.length > 0, idle: now - this.activeAt });
   }
 
   stop() {
@@ -641,8 +649,9 @@ export class FxLayer {
       return k < 1;
     });
     for (const t of finished) t.done?.();
+    if (this.tweens.length || this.clock < this.alive) this.activeAt = now;
     this.draw();
-    this.schedule(this.gap());
+    this.schedule(this.gap(now));
   }
 
   draw() {
