@@ -1,7 +1,7 @@
 # Werwolf-Erzähler
 
 Web-App (PWA) für den **Erzähler** bei *Die Werwölfe von Düsterwald*: Sie führt Schritt für Schritt durch
-Nacht und Tag und spielt zu jedem Schritt einen stimmungsvollen Sound. Der Erzähler spricht selbst,
+Nacht und Tag und spielt zu jedem Schritt einen stimmungsvollen Ton. Der Erzähler spricht selbst,
 die App liefert Ablauf und Atmosphäre.
 
 **Öffnen:** https://kjubyy.github.io/werwolf-erzaehler/
@@ -11,7 +11,7 @@ die App liefert Ablauf und Atmosphäre.
   Ereignis-Phase ab Tag 2). Spielart, Rollenwahl und Lautstärke werden gemerkt
 - **Einrichtung in 4 Schritten:** Spielart → Rollen → Spieler (optional) → Klang & Los. *Wie letztes Mal starten* übernimmt die letzte Runde
 - **Geführter Ablauf** in der offiziellen Reihenfolge: **Weiter**, **Zurück** und *Nochmal* unten, *Ohne Ton weiter*
-  im Menü, mit Fortschrittsbalken je Nacht/Tag und Anzeige, ob ein Sound gerade läuft
+  im Menü, mit Fortschrittsbalken je Nacht/Tag und Anzeige, ob gerade ein Ton läuft
 - **Spieler-Dashboard und Chronik:** Namen und Rollen der Spieler, Frage nach der aufgedeckten Karte, Verlauf (ohne Geheimnisse
   Lebender) mit *Letzten Eintrag rückgängig*, Chronik der Runde
 - **Erzähler-Tipps** unter jedem Schritt (im Menü abschaltbar)
@@ -40,16 +40,16 @@ die App liefert Ablauf und Atmosphäre.
 
 Tipp: Für mehr Lautstärke das Handy mit einer **Bluetooth-Box** koppeln.
 
-## Sounds
-Alle Sounds stehen unter **CC0** (gemeinfrei). Quelle und Nachweis je Datei: [`sounds/LICENSES.md`](sounds/LICENSES.md)
+## Klänge
+Alle Klänge stehen unter **CC0** (gemeinfrei). Quelle und Nachweis je Datei: [`sounds/LICENSES.md`](sounds/LICENSES.md)
 
 Klang-Ebenen:
-- **Rollen-Sounds** je Schritt, viele mit Varianten (`-2`, `-3`), zufällig gewählt
+- **Rollen-Klänge** je Schritt, viele mit Varianten (`-2`, `-3`), zufällig gewählt
 - **Atmo-Schichten** je Phase (Nacht: Grillen, Bäume, Wind · Tag: Vögel, Bäume, Bach)
 - **Atmo-Ereignisse:** zufällig verstreute, leise Einzelklänge (Eule, ferner Wolf, Hund, Donner · Hahn, Kuh, Pferd, Krähe)
 - **Spannungs-Bett** unter dem Werwolf-Schritt (Bordun mit Herzschlag)
 - **Musik** je Szene (Nacht, Morgen, Tag, Abstimmung), steigert sich von Runde zu Runde; eigener Regler „Musik“
-- **Ducking:** Atmo wird leiser, solange ein Rollen-Sound läuft; eigener Regler „Atmosphäre“
+- **Ducking:** Atmo wird leiser, solange ein Rollen-Ton läuft; eigener Regler „Atmosphäre“
 - Gemischt mit [`tools/mix-sounds.py`](tools/mix-sounds.py) (ffmpeg + numpy, teils eigene Synthese)
 - Zum Abhören aller Klänge, Szenen und Übergänge: lokal [`tools/hoerprobe.html`](tools/hoerprobe.html) öffnen (`python3 -m http.server 8080`, dann `http://localhost:8080/tools/hoerprobe.html`). Bis zur Abnahme auch online: https://kjubyy.github.io/werwolf-erzaehler/tools/hoerprobe.html (bei schon genutzter App ein privates Fenster nehmen)
 
@@ -74,7 +74,7 @@ danach wird nur die App veröffentlicht (`index.html`, `styles.css`, `sw.js`, `m
 
 ## Lizenz
 Code: alle Rechte vorbehalten (keine offene Lizenz, Entscheidung E1). Fremdmaterial mit eigenen Lizenzen:
-- Sounds: CC0, Nachweis je Datei in [`sounds/LICENSES.md`](sounds/LICENSES.md)
+- Klänge: CC0, Nachweis je Datei in [`sounds/LICENSES.md`](sounds/LICENSES.md)
 - Figuren von game-icons.net: CC BY 3.0, [`icons/LICENSES.md`](icons/LICENSES.md)
 - Schrift Grenze Gotisch: SIL OFL 1.1, [`fonts/OFL.txt`](fonts/OFL.txt)
 - three.js (Ausschnitt): MIT, [`vendor/LICENSE-three.txt`](vendor/LICENSE-three.txt)

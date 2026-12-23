@@ -984,17 +984,14 @@ const checks = {
     await p.click('#btn-setup');
     const notes = await p.locator('.wiz-step[data-step="3"] > p.note').count();
     ok(notes === 0, `Einrichtung Schritt 3: ${notes} wiederholender Absatz`);
-    // SLOP-GATE-16: keine Ereignis-Stufe bricht um, auch nicht auf dem kleinsten Handy
+    // SLOP-GATE-16: jede Ereignis-Stufe passt in eine Zeile, auch auf dem kleinsten Handy
     await p.click('.wiz-dots button[data-goto="1"]');
     await p.click('#modes button[data-mode="neumond"]');
     for (const width of [390, 320]) {
       await p.setViewportSize({ width, height: 844 });
-      const lines = await p.$$eval('#event-every button', (els) => els.map((e) => {
-        const r = document.createRange();
-        r.selectNodeContents(e);
-        return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size;
-      }));
-      ok(lines.every((n) => n === 1), `${width}px: Ereignis-Stufen brechen um (Zeilen ${lines.join('/')})`);
+      // nowrap verhindert den Umbruch; dann darf aber kein Text über den Knopf hinausragen
+      const over = await p.$$eval('#event-every button', (els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+      ok(over.length === 0, `${width}px: Ereignis-Stufe läuft über den Knopf: ${over.join(', ')}`);
     }
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(url);

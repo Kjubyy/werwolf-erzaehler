@@ -264,6 +264,7 @@ body.scene .title-view h1 { text-shadow: 0 2px 18px rgb(0 0 0 / 0.6); }
 .group-title { margin: var(--space-2) 0 var(--space-1); font-size: var(--text-s); color: var(--muted); font-family: var(--book); }
 
 #event-every button { padding-inline: var(--space-1); white-space: nowrap; } /* drei Stufen nebeneinander, ohne Umbruch */
+@media (max-width: 359px) { #event-every button { font-size: var(--text-s); } }
 
 /* Auswahl-Karten (Rollen, Tote Rollen) */
 .checklist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
