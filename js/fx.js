@@ -30,13 +30,13 @@ export function arcTarget(arc) {
 }
 
 // Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt, null = Schleife ruht bis kick().
-// Funken flüssig; Übergänge im Takt der Stufe; „sparsam“ ruht ohne Übergang; „voll“ fällt nach 15 s Ruhe auf 12 Bilder/s,
-// außer bei Regen (rain): Mit 12 Bildern/s springen die Regenstriche sichtbar (≈ 35 px je Bild).
-export function frameGap({ quality, sparks = false, busy = false, idle = 0, rain = false }) {
+// Funken flüssig; Übergänge im Takt der Stufe; unter offenem Dialog und bei „sparsam“ ruht die Schleife ohne Übergang;
+// „voll“ fällt nach 15 s Ruhe auf 12 Bilder/s, außer bei Regen (rain): mit 12 Bildern/s springen die Striche (≈ 35 px je Bild).
+export function frameGap({ quality, sparks = false, busy = false, idle = 0, rain = false, dialog = false }) {
   if (sparks) return 0;
   const fps = GAME_FPS[quality] ?? 20;
   if (busy) return 1000 / fps;
-  if (quality === 'sparsam') return null;
+  if (dialog || quality === 'sparsam') return null; // unter offenem Dialog genügt ein Standbild
   return idle >= IDLE_MS && !rain ? 1000 / IDLE_FPS : 1000 / fps;
 }
 
@@ -157,6 +157,7 @@ export class FxLayer {
     this.raf = 0;
     this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
     this.activeAt = 0; // letzte Änderung (Ereignis, Übergang, Funken, Größe)
+    this.dialog = false; // offener Dialog: Standbild
     this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
     this.cursor = 0;
     this.alive = 0; // Zeitpunkt, bis zu dem Partikel sichtbar sind
@@ -398,8 +399,9 @@ export class FxLayer {
     const onDialog = () => {
       this.ad.ignoreUntil = performance.now() + 500;
       const open = !!document.querySelector('dialog[open]');
+      this.dialog = open;
       if (!open) this.schedulePlace();
-      this.tween('hide', open ? 1 : 0, this.reduced ? 0.15 : 0.35);
+      this.tween('hide', open ? 1 : 0, this.reduced ? 0.15 : 0.35); // läuft noch, danach ruht die Schleife
       this.kick();
     };
     this.observer = new MutationObserver((list) => {
@@ -417,6 +419,7 @@ export class FxLayer {
     this.settled = (e) => { if (e.target.closest?.('.screen')) this.schedulePlace(); };
     document.addEventListener('animationend', this.settled);
     this.state.hide = document.querySelector('dialog[open]') ? 1 : 0;
+    this.dialog = !!document.querySelector('dialog[open]');
     this.state.swap = 0;
   }
 
@@ -615,7 +618,7 @@ export class FxLayer {
   }
 
   gap(now = performance.now()) {
-    return frameGap({ quality: this.quality, sparks: this.clock < this.alive, busy: this.tweens.length > 0, idle: now - this.activeAt, rain: this.state.rain > 0.01 });
+    return frameGap({ quality: this.quality, sparks: this.clock < this.alive, busy: this.tweens.length > 0, idle: now - this.activeAt, rain: this.state.rain > 0.01, dialog: this.dialog });
   }
 
   stop() {

@@ -248,6 +248,62 @@ const checks = {
     ok(s.dark <= 0.95, `„sparsam“ dunkelt bei Regen nicht ab: Helligkeit ×${s.dark}`);
     return { errors: [], info: `sparsam ${s.streaks} % Striche, ×${s.dark}; voll ${v.streaks} % Striche` };
   },
+  // ANIM-02: Menü im Spiel und Hilfe auf dem Titel → 0 Bilder/s (Ziel ≤ 0,5)
+  async ANIM02_dialoge(browser) {
+    const { context, page: p, cdp, errors } = await open(browser);
+    await p.waitForTimeout(1500);
+    await p.click('#title .help-link');
+    await p.waitForTimeout(800);
+    const help = await measure(p, cdp, 4000);
+    await p.click('#help [data-close]:not(.icon)');
+    await p.click('#btn-quick');
+    await p.waitForTimeout(6000);
+    await p.click('#btn-menu');
+    await p.waitForTimeout(800);
+    const menu = await measure(p, cdp, 4000);
+    await p.click('#btn-close');
+    await p.waitForTimeout(1000);
+    const back = await measure(p, cdp, 2000);
+    await context.close();
+    console.log(`  ANIM02 Hilfe: ${fmt(help)}\n  ANIM02 Menü: ${fmt(menu)}\n  ANIM02 danach: ${fmt(back)}`);
+    ok(help.frames <= 0.5, `Titel unter Hilfe ${help.frames} Bilder/s`);
+    ok(menu.frames <= 0.5, `Spiel unter Menü ${menu.frames} Bilder/s`);
+    ok(back.frames >= 5, `nach dem Schließen läuft die Szene nicht weiter (${back.frames} Bilder/s)`);
+    return { errors, info: `Hilfe ${help.frames}, Menü ${menu.frames}, danach ${back.frames}` };
+  },
+  // ANIM-02, Zyklen: jeden Dialog mehrfach öffnen und schließen (auch schnell hintereinander). Danach weder eine
+  // zweite Schleife noch eine hängende Szene: Titel und Spiel wieder 30 Bilder/s („voll“, 320×568), nach stop() 0
+  async ANIM02_zyklen(browser) {
+    const { context, page: p, cdp, errors } = await open(browser, { viewport: { width: 320, height: 568 } });
+    const cycle = async (ids) => {
+      for (let round = 0; round < 3; round++) {
+        for (const id of ids) {
+          await p.evaluate((d) => document.getElementById(d).showModal(), id);
+          await p.waitForTimeout(round === 1 ? 40 : 450); // Runde 2: schließen, während der Mond noch ausblendet
+          await p.evaluate((d) => document.getElementById(d).close(), id);
+          await p.waitForTimeout(round === 1 ? 40 : 300);
+        }
+      }
+    };
+    await p.waitForTimeout(1500);
+    await cycle(['help', 'confirm']); // Dialoge über dem Titelbild
+    await p.waitForTimeout(600);
+    const title = await measure(p, cdp, 3000);
+    await p.click('#btn-quick');
+    await p.waitForTimeout(4000);
+    await cycle(['menu', 'players-dialog', 'chronicle-dialog', 'end-dialog', 'confirm', 'help']);
+    await p.waitForTimeout(800);
+    const game = await measure(p, cdp, 3000);
+    await p.evaluate(() => window.__fx.stop());
+    const rest = await measure(p, cdp, 2000);
+    await context.close();
+    console.log(`  ANIM02z Titel: ${fmt(title)}\n  ANIM02z Spiel: ${fmt(game)}\n  ANIM02z nach stop(): ${fmt(rest)}`);
+    ok(title.frames >= 5 && title.frames <= 30 + 8, `Titel nach Dialogen: ${title.frames} Bilder/s (Ziel 30)`);
+    ok(title.raf <= 1.2 * title.frames + 1, `Titel: ${title.raf} rAF/s für ${title.frames} Bilder/s`);
+    ok(game.frames >= 5 && game.frames <= 30 + 8, `Spiel nach Dialogen: ${game.frames} Bilder/s (Ziel 30)`);
+    ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
+    return { errors, info: `Titel ${title.frames}, Spiel ${game.frames}, nach stop() ${rest.frames}` };
+  },
   // ANIM-04: Qualitätswechsel setzt die Auflösung zurück; Dialog-Spitzen senken sie nicht
   async ANIM04_aufloesung(browser) {
     const { context, page: p, cdp, errors } = await open(browser);

@@ -126,3 +126,7 @@ test('Titelszene: nur merkliche Zeigeränderung zählt als Aktivität, auch in k
   for (let x = 0.03; x < 0.06; x += 0.005) s.setPointer(x, 0); // langsame Bewegung in kleinen Schritten
   assert.ok(s.activeAt > 0);
 });
+
+test('Titelszene: pausiert unter offenem Dialog', () => {
+  assert.equal(titleGap(sceneSettings('voll'), { paused: true }), null);
+});

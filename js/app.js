@@ -403,13 +403,17 @@ async function startTitleScene() {
   const ok = await scene.start(canvas);
   if (titleScene !== scene) { scene.dispose(); return; }
   document.body.classList.toggle('scene', ok);
-  if (!ok) { titleScene = null; scene.dispose(); }
+  if (!ok) { titleScene = null; scene.dispose(); return; }
+  scene.pause(!!document.querySelector('dialog[open]')); // schon offener Dialog (z. B. Hilfe während des Ladens)
 }
 function stopTitleScene() {
   titleScene?.dispose();
   titleScene = null;
   document.body.classList.remove('scene');
 }
+// Offener Dialog über dem Titelbild (Hilfe, Rückfrage): Szene hält an
+new MutationObserver(() => titleScene?.pause(!!document.querySelector('dialog[open]')))
+  .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
 $('title').addEventListener('pointermove', (e) => titleScene?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1));
 
 function setWizStep(n, { focus = true } = {}) {

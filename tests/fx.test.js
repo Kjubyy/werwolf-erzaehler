@@ -153,3 +153,8 @@ test('Takt: bei Regen kein Leerlauf-Takt (Regenstriche würden springen)', () =>
   assert.equal(frameGap({ quality: 'voll', idle: IDLE_MS, rain: false }), 1000 / IDLE_FPS);
   assert.equal(frameGap({ quality: 'sparsam', rain: true }), null); // „sparsam“ ruht auch bei Regen, die Striche entfallen dort (rainLines 0)
 });
+
+test('Takt: offener Dialog → Schleife ruht nach dem Ausblenden', () => {
+  assert.equal(frameGap({ quality: 'voll', dialog: true }), null);
+  assert.equal(frameGap({ quality: 'voll', dialog: true, busy: true }), 1000 / GAME_FPS.voll); // Mond blendet noch aus
+});

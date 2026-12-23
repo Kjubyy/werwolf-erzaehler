@@ -26,8 +26,9 @@ export function sceneSettings(quality = 'voll', reduced = false) {
 }
 
 // Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt (Kamerafahrt), null = ruht bis kick()
-export function titleGap(st, { push = false, idle = 0 } = {}) {
+export function titleGap(st, { push = false, idle = 0, paused = false } = {}) {
   if (push) return 0;
+  if (paused) return null; // unter offenem Dialog: Standbild
   return idle >= IDLE_MS ? 1000 / IDLE_FPS : 1000 / st.fps;
 }
 
@@ -594,6 +595,7 @@ export class TitleScene {
     this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
     this.activeAt = 0; // letzte Zeigerbewegung oder Kamerafahrt
     this.anchor = [0, 0]; // Zeigerstelle bei der letzten Aktivität
+    this.paused = false; // offener Dialog: Standbild
     this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
     this.token = 0; // erhöht bei dispose(): ein noch ladendes start() bricht dann ab
     this.renderer = null;
@@ -763,6 +765,14 @@ export class TitleScene {
     this.raf = this.timer = 0;
   }
 
+  // Unter offenem Dialog: Standbild; beim Schließen weiter. Nur auf Wechsel reagieren: der Beobachter meldet jede
+  // open-Änderung, auch von Dialogen, die den Zustand nicht ändern (z. B. Hilfe zu, Rückfrage schon offen)
+  pause(on) {
+    if (this.paused === !!on) return;
+    this.paused = !!on;
+    if (!on) { this.activeAt = performance.now(); this.kick(); }
+  }
+
   frame(now) {
     this.raf = 0;
     // Aufwachzeit nach Wanduhr: der rAF-Zeitstempel kann deutlich vor dem Aufruf liegen (gemessen bis 13 ms)
@@ -786,7 +796,7 @@ export class TitleScene {
     this.apply(ps);
     this.draw();
     if (this.push) this.activeAt = now;
-    this.schedule(titleGap(this.settings, { push: !!this.push, idle: now - this.activeAt })); // 30 Bilder/s, im Leerlauf 12
+    this.schedule(titleGap(this.settings, { push: !!this.push, idle: now - this.activeAt, paused: this.paused })); // 30 Bilder/s, im Leerlauf 12
   }
 
   apply(ps) {
