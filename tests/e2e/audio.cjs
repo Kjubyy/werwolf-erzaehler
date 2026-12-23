@@ -87,6 +87,22 @@ const checks = {
     ok(await p.evaluate(() => window.__audio.music.voices.size === 0 && window.__audio.fx === null), 'Stopp beendet nicht alles');
     return { errors, info: `${buttons.length} Klänge, ${scenes.length} Szenen, ${(await entries()).length} Protokoll-Zeilen` };
   },
+  async musikprobe(b) {
+    const { page: p, errors } = await open(b);
+    await p.waitForFunction(() => window.__audio.music.voices.has('mus-nacht-0') && window.__audio.fx === null, null, { timeout: 15000 });
+    await p.click('#btn-menu');
+    await p.click('#menu summary:has-text("Klang-Mischung")');
+    await p.click('#menu [data-preview="bed"]');
+    await p.waitForFunction(() => document.getElementById('mix-note').textContent === 'Musik läuft gerade – Regler wirkt direkt', null, { timeout: 4000 });
+    ok(await p.evaluate(() => window.__audio.previewNode === null), 'zweite Kopie der laufenden Musik');
+    await p.keyboard.press('Escape');
+    await goTo(p, 'Opfer verkünden');
+    await p.waitForFunction(() => window.__audio.fx === null && window.__audio.music.voices.size === 0, null, { timeout: 15000 });
+    await p.click('#btn-menu');
+    await p.click('#menu [data-preview="bed"]');
+    await p.waitForFunction(() => window.__audio.previewNode?.name === 'mus-nacht-0', null, { timeout: 5000 });
+    return { errors, info: 'Hinweis bei laufender Musik, sonst Probe mus-nacht-0' };
+  },
   async szenen(b) {
     const { page: p, errors } = await open(b);
     await p.waitForFunction(() => window.__audio.music.voices.has('mus-nacht-0'), null, { timeout: 8000 });

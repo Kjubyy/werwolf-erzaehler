@@ -976,7 +976,10 @@ function previewSound(kind) {
   const phase = step?.phase ?? 'night';
   if (kind === 'fx') return step && !step.optional ? step.sound : TEST_TONE;
   if (kind === 'atmo') return AMBIENT_LAYERS[phase].atmo;
-  if (kind === 'bed') return step?.bed ?? (phase === 'night' ? 'mus-nacht-0' : 'mus-tag-unruhig');
+  if (kind === 'bed') { // der Grund-Stem der Musik dieses Schritts; ohne Musik (kein Spiel, Opfer, Ende) die Nacht
+    const music = step && soundscape({ game, step, living: livingState(game) }).music;
+    return music ? Object.keys(music.stems)[0] : 'mus-nacht-0';
+  }
   return AMBIENT_EVENTS[phase];
 }
 function syncFxButtons() {
@@ -1008,15 +1011,19 @@ reducedMotion.addEventListener?.('change', (e) => { fx.reduced = e.matches; if (
 document.querySelectorAll('[data-preview]').forEach((b) =>
   b.addEventListener('click', async () => {
     try { await audio.unlock(); } catch { return; }
-    const ok = await audio.preview(b.dataset.preview, previewSound(b.dataset.preview));
-    if (!ok && audio.fx) explainBusyPreview(b);
+    const kind = b.dataset.preview;
+    const sound = previewSound(kind);
+    // läuft die Musik schon, keine zweite Kopie darüberlegen
+    if (kind === 'bed' && audio.music.voices.has(sound)) return showPreviewNote(b, 'Musik läuft gerade – Regler wirkt direkt');
+    const ok = await audio.preview(kind, sound);
+    if (!ok && audio.fx) showPreviewNote(b, 'Probe geht erst, wenn der Rollen-Sound fertig ist.');
   }));
-// Während ein Rollen-Sound läuft, startet keine Probe: kurz sagen, warum (statt eines scheinbar toten Knopfs)
-let busyNote = null;
-function explainBusyPreview(button) {
-  $(button.closest('#menu') ? 'mix-note' : 'test-tone-note').textContent = 'Probe geht erst, wenn der Rollen-Sound fertig ist.';
-  clearTimeout(busyNote);
-  busyNote = setTimeout(syncSilentControls, 3000); // setzt die ursprünglichen Texte wieder
+// Startet keine Probe, kurz sagen, warum (statt eines scheinbar toten Knopfs)
+let previewNoteTimer = null;
+function showPreviewNote(button, text) {
+  $(button.closest('#menu') ? 'mix-note' : 'test-tone-note').textContent = text;
+  clearTimeout(previewNoteTimer);
+  previewNoteTimer = setTimeout(syncSilentControls, 3000); // setzt die ursprünglichen Texte wieder
 }
 
 async function startGame() {
