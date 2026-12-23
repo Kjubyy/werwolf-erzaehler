@@ -9,6 +9,7 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "serve": "python3 -m http.server 8080",
-    "e2e": "node tests/e2e/smoke.cjs http://localhost:8080/ && node tests/e2e/journeys.cjs http://localhost:8080/ && node tests/e2e/controls.cjs http://localhost:8080/ && node tests/e2e/rewind.cjs http://localhost:8080/ && node tests/e2e/storage-matrix.cjs http://localhost:8080/ && node tests/e2e/second-game.cjs http://localhost:8080/ && node tests/e2e/dead-cases.cjs http://localhost:8080/ && node tests/e2e/quickstart.cjs http://localhost:8080/ && node tests/e2e/endings.cjs http://localhost:8080/ && node tests/e2e/keys.cjs http://localhost:8080/ && node tests/e2e/audio-pause.cjs http://localhost:8080/ && node tests/e2e/audio-mode.cjs http://localhost:8080/ && node tests/e2e/design.cjs http://localhost:8080/ && node tests/e2e/audio.cjs http://localhost:8080/"
+    "e2e": "node tests/e2e/smoke.cjs http://localhost:8080/ && node tests/e2e/journeys.cjs http://localhost:8080/ && node tests/e2e/controls.cjs http://localhost:8080/ && node tests/e2e/rewind.cjs http://localhost:8080/ && node tests/e2e/storage-matrix.cjs http://localhost:8080/ && node tests/e2e/second-game.cjs http://localhost:8080/ && node tests/e2e/dead-cases.cjs http://localhost:8080/ && node tests/e2e/quickstart.cjs http://localhost:8080/ && node tests/e2e/endings.cjs http://localhost:8080/ && node tests/e2e/keys.cjs http://localhost:8080/ && node tests/e2e/audio-pause.cjs http://localhost:8080/ && node tests/e2e/audio-mode.cjs http://localhost:8080/ && node tests/e2e/design.cjs http://localhost:8080/ && node tests/e2e/audio.cjs http://localhost:8080/ && node tests/e2e/perf.cjs http://localhost:8080/",
+    "perf": "node tests/e2e/perf.cjs http://localhost:8080/"
   }
 }

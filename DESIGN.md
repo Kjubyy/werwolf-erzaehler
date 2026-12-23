@@ -166,7 +166,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 ## Bildsprache
 - **Figuren:** Scherenschnitte von game-icons.net (CC BY 3.0, Nachweis in `icons/LICENSES.md` und in der Hilfe), gebündelt in `icons/sprite.svg`, eingefärbt per `currentColor`. Neue Figuren nur aus derselben Quelle oder im selben Stil.
 - **Bedien-Icons:** eigene Linien-Icons (24px Raster, 1,8 Strich, runde Enden).
-- **Vignette:** Figur im weichen Lichtkreis (radialer Verlauf), Ring pulsiert, solange ein Sound läuft.
+- **Vignette:** Figur im weichen Lichtkreis (radialer Verlauf). Läuft ein Ton, glimmt ein Ring um die Karte weich auf und ab (nur Deckkraft); Antippen der Figur beendet den Ton.
 - **Zierlinie** unter Titel und Kapitel, **Doppelrahmen** auf dem Start (Buchdeckel).
 - **Papierkorn:** feines Rauschen, Deckkraft ~0,07, nie über Inhalten.
 - **Dorf-Horizont:** Höhe 18,33vw (max. 22vh); im Querformat-Spiel ausgeblendet. Mit WebGL ersetzt ihn im Spiel die Düsterwald-Szene (siehe Lebendiger Hintergrund); das SVG bleibt der Rückfall für „Aus“ und Geräte ohne WebGL.

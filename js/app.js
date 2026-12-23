@@ -1090,6 +1090,8 @@ const doRepeat = () => {
 $('btn-next').addEventListener('click', doNext);
 $('btn-prev').addEventListener('click', doPrev);
 $('btn-replay').addEventListener('click', doRepeat);
+// Figur antippen: laufenden Ton beenden (Glimm-Ring zeigt, dass einer läuft)
+$('step-icon').addEventListener('click', () => { if (document.body.classList.contains('playing')) audio.stopFx(); });
 $('calldead-toggle').addEventListener('change', (e) => { callDead = e.target.checked; saveSetup(); go(setCallDead(game, callDead), false); });
 // Schnellaktionen im Menü: erst schließen, dann ausführen
 $('btn-repeat').addEventListener('click', () => { $('menu').close(); doRepeat(); });

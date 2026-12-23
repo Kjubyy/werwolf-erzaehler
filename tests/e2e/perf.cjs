@@ -1,0 +1,155 @@
+// Phase 6: Animationen und Akku. Jede Messung zählt Aufwachvorgänge, Bilder, Draw-Calls,
+// Style-Recalcs und Timer und vergleicht mit einem Zielwert.
+// Aufruf: node tests/e2e/perf.cjs <url> [Name-Präfix]
+const { chromium } = require('playwright');
+
+const url = process.argv[2] || 'http://localhost:8080/';
+const only = process.argv[3];
+const ok = (c, m) => { if (!c) throw new Error(m); };
+
+// Zähler im Seitenkontext, vor allen App-Skripten
+const INSTRUMENT = `(() => {
+  const P = window.__perf = { raf: 0, frames: 0, draws: 0, timers: {}, sources: 0, gl: [] };
+  const raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (cb) => { P.raf++; return raf((t) => { const d = P.draws; cb(t); if (P.draws > d) P.frames++; }); };
+  const st = window.setTimeout.bind(window);
+  window.setTimeout = (fn, ms, ...a) => {
+    const m = (new Error().stack || '').match(/\\/js\\/([\\w-]+\\.js)/);
+    const k = m ? m[1] : 'andere';
+    P.timers[k] = (P.timers[k] || 0) + 1;
+    return st(fn, ms, ...a);
+  };
+  for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+    if (!C) continue;
+    for (const f of ['drawArrays', 'drawElements']) {
+      const o = C.prototype[f];
+      C.prototype[f] = function (...a) { P.draws++; return o.apply(this, a); };
+    }
+  }
+  const gc = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (t, ...a) {
+    const c = gc.call(this, t, ...a);
+    if (c && /webgl/.test(t) && !P.gl.includes(c)) P.gl.push(c);
+    return c;
+  };
+  const AC = window.AudioContext;
+  if (AC) {
+    const o = AC.prototype.createBufferSource;
+    AC.prototype.createBufferSource = function () { P.sources++; return o.call(this); };
+  }
+})();`;
+
+async function open(browser, { setup = {}, viewport = { width: 390, height: 844 }, ctx = {} } = {}) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, ...ctx });
+  await context.addInitScript(INSTRUMENT);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(url);
+  await page.evaluate((s) => {
+    localStorage.clear();
+    localStorage.setItem('werwolf-setup', JSON.stringify({ volume: 0, fx: 'voll', mode: 'standard', started: true, ...s }));
+  }, setup);
+  await page.reload();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Performance.enable');
+  return { context, page, cdp, errors };
+}
+
+async function sample(p, cdp) {
+  const { metrics } = await cdp.send('Performance.getMetrics');
+  const m = Object.fromEntries(metrics.map((x) => [x.name, x.value]));
+  const P = await p.evaluate(() => {
+    const { gl, ...rest } = window.__perf;
+    return { ...rest, timers: { ...rest.timers }, live: gl.filter((g) => !g.isContextLost()).length };
+  });
+  return { m, P };
+}
+// Werte je Sekunde über ein Messfenster von ms Millisekunden
+async function measure(p, cdp, ms = 5000) {
+  const a = await sample(p, cdp);
+  await p.waitForTimeout(ms);
+  const b = await sample(p, cdp);
+  const s = ms / 1000;
+  const rate = (k) => +((b.P[k] - a.P[k]) / s).toFixed(1);
+  const timers = {};
+  for (const k of Object.keys(b.P.timers)) timers[k] = +((b.P.timers[k] - (a.P.timers[k] || 0)) / s).toFixed(1);
+  return {
+    raf: rate('raf'), frames: rate('frames'), draws: rate('draws'),
+    recalcs: +((b.m.RecalcStyleCount - a.m.RecalcStyleCount) / s).toFixed(1),
+    task: +((b.m.TaskDuration - a.m.TaskDuration) / s).toFixed(3),
+    timers, sources: b.P.sources - a.P.sources, live: b.P.live,
+  };
+}
+const fmt = (r) => `raf ${r.raf}/s · Bilder ${r.frames}/s · Draws ${r.draws}/s · Recalcs ${r.recalcs}/s · Timer ${JSON.stringify(r.timers)} · Kontexte ${r.live}`;
+
+const label = (p) => p.textContent('#step-label').then((t) => t.trim());
+async function advance(p) {
+  if (await p.isDisabled('#btn-next')) {
+    await p.click('#event-kind button[data-kind="sofort"]');
+    await p.click('#btn-event-done');
+  }
+  await p.click('#btn-next');
+}
+async function toStep(p, name, guard = 80) {
+  while ((await label(p)) !== name) { ok(guard-- > 0, `Schritt ${name} nicht erreicht`); await advance(p); }
+}
+// verborgenen Tab nachstellen (Headless kennt keinen echten Tab-Wechsel)
+const hide = (p, on) => p.evaluate((h) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, on);
+
+const STD = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'hauptmann'];
+
+const checks = {
+  // ANIM-06, IMP-AUDIT-14: Glimmen ohne Style-Recalcs, nur opacity; CRIT-A-26: Figur antippen stoppt den Ton
+  async ANIM06_glimmen(browser) {
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'aus', chosen: { standard: STD } } });
+    await p.click('#btn-quick');
+    await p.waitForFunction(() => document.body.classList.contains('playing'), null, { timeout: 5000 });
+    await p.click('#step-icon');
+    const stopped = await p.evaluate(() => !document.body.classList.contains('playing'));
+    // Himmel und Horizont blenden nach dem Start mehrere Sekunden über (SVG-Übergänge); erst danach messen
+    await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 15000 });
+    // Glimmen dauerhaft an, auch wenn ein noch laufender Ton währenddessen endet und die Klasse abnimmt
+    await p.evaluate(() => {
+      const b = document.body;
+      b.classList.add('playing');
+      new MutationObserver(() => { if (!b.classList.contains('playing')) b.classList.add('playing'); })
+        .observe(b, { attributes: true, attributeFilter: ['class'] });
+    });
+    const r = await measure(p, cdp, 4000);
+    // nur laufende Animationen: beendete Einblendungen (fill: both) bleiben sonst in der Liste
+    const props = await p.evaluate(() => [...new Set(document.getAnimations().filter((a) => a.playState === 'running')
+      .flatMap((a) => a.effect.getKeyframes())
+      .flatMap((k) => Object.keys(k).filter((x) => !['offset', 'computedOffset', 'easing', 'composite'].includes(x))))]);
+    await context.close();
+    console.log(`  ANIM06: ${fmt(r)} · animiert: ${props.join(', ')}`);
+    ok(stopped, 'Antippen der Figur stoppt den Ton nicht');
+    ok(props.every((x) => x === 'opacity'), `animiert nicht nur opacity: ${props.join(', ')}`);
+    ok(r.recalcs <= 5, `Glimmen: ${r.recalcs} Recalcs/s (Ziel ≤ 5)`);
+    return { errors, info: `${r.recalcs} Recalcs/s` };
+  },
+};
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader'] });
+  const report = [];
+  let failed = 0;
+  for (const [name, fn] of Object.entries(checks)) {
+    if (only && !name.startsWith(only)) continue;
+    try {
+      const { errors, info } = await fn(browser);
+      if (errors?.length) throw new Error(`Konsolenfehler: ${errors.join(' | ')}`);
+      report.push(`ok   ${name}: ${info}`);
+    } catch (e) {
+      failed++;
+      report.push(`FAIL ${name}: ${e.message.split('\n')[0]}`);
+    }
+  }
+  await browser.close();
+  console.log(report.join('\n'));
+  if (failed) process.exit(1);
+})();
