@@ -215,7 +215,7 @@ body.scene .title-view::before {
   background: radial-gradient(ellipse min(70vw, 720px) min(40vh, 340px) at 50% 42%, rgb(5 7 15 / 0.72), rgb(5 7 15 / 0.35) 55%, transparent 80%);
 }
 /* niedriges Querformat: schmaler, damit der Mond rechts oben ohne Schleier bleibt */
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 650px) {
   body.scene .title-view::before {
     background: radial-gradient(ellipse min(42vw, 420px) min(46vh, 340px) at 50% 42%, rgb(5 7 15 / 0.72), rgb(5 7 15 / 0.35) 55%, transparent 80%);
   }

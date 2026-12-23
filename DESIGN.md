@@ -168,7 +168,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Bedien-Icons:** eigene Linien-Icons (24px Raster, 1,8 Strich, runde Enden).
 - **Vignette:** Figur im weichen Lichtkreis (radialer Verlauf). Läuft ein Ton, glimmt ein Ring um die Karte weich auf und ab (nur Deckkraft); Antippen der Figur beendet den Ton.
 - **Zierlinie** unter Titel und Kapitel, **Doppelrahmen** auf dem Start (Buchdeckel).
-- **Papierkorn:** feines Rauschen, Deckkraft ~0,07, nie über Inhalten; über der WebGL-Szene (Titel, Spiel mit Effekten) zeichnet der Shader das Korn selbst, die CSS-Ebene ist dann aus. Auf dem Titel liegt über der Szene ein weicher dunkler Verlauf (Lese-Vignette) unter Titel und Knöpfen: eine Ellipse von höchstens 70vw × 40vh um Titel und Knöpfe, die Kirche und Dorf frei lässt; im niedrigen Querformat schmaler (42vw × 46vh), damit der Mond ohne Schleier bleibt.
+- **Papierkorn:** feines Rauschen, Deckkraft ~0,07, nie über Inhalten; über der WebGL-Szene (Titel, Spiel mit Effekten) zeichnet der Shader das Korn selbst, die CSS-Ebene ist dann aus. Auf dem Titel liegt über der Szene ein weicher dunkler Verlauf (Lese-Vignette) unter Titel und Knöpfen: eine Ellipse von höchstens 70vw × 40vh um Titel und Knöpfe, die Kirche und Dorf frei lässt; im Querformat bis 650 px Höhe schmaler (42vw × 46vh), damit der Mond ohne Schleier bleibt.
 - **Dorf-Horizont:** Höhe 18,33vw (max. 22vh); im Querformat-Spiel ausgeblendet. Mit WebGL ersetzt ihn im Spiel die Düsterwald-Szene (siehe Lebendiger Hintergrund); das SVG bleibt der Rückfall für „Aus“ und Geräte ohne WebGL.
 
 ## Tokens

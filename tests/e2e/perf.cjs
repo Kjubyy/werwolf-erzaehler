@@ -614,7 +614,46 @@ const checks = {
       return { grain, z, canvasZ };
     });
     await context.close();
+    // Querformat: die Vignette legt keinen Schleier über den Mond (Mondhelligkeit mit / ohne Vignette)
+    const moon = {};
+    for (const [w, h] of [[960, 540], [844, 390]]) {
+      const q = await open(browser, { viewport: { width: w, height: h }, ctx: { reducedMotion: 'reduce' } });
+      await q.page.waitForFunction(() => document.body.classList.contains('scene'));
+      await q.page.waitForTimeout(1500);
+      // mittlere Luminanz 13×13 um den hellsten Punkt außerhalb von Titel und Knöpfen (das ist der Mond)
+      const lum = (b64, at) => q.page.evaluate(async ([b64, at]) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${b64}`;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const { data: d, width: W } = g.getImageData(0, 0, img.width, img.height);
+        const L = (x, y) => { const k = (y * W + x) * 4; return 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]; };
+        if (!at) {
+          const rects = [...document.querySelectorAll('.masthead, .title-actions')].map((e) => e.getBoundingClientRect());
+          const inText = (x, y) => rects.some((r) => x > r.left - 8 && x < r.right + 8 && y > r.top - 8 && y < r.bottom + 8);
+          let best = -1;
+          for (let y = 0; y < img.height * 0.5; y += 2) for (let x = 0; x < W; x += 2) if (!inText(x, y) && L(x, y) > best) { best = L(x, y); at = [x, y]; }
+        }
+        let sum = 0, n = 0;
+        for (let y = at[1] - 6; y <= at[1] + 6; y++) for (let x = at[0] - 6; x <= at[0] + 6; x++) if (x >= 0 && y >= 0 && x < W && y < img.height) { sum += L(x, y); n++; }
+        return { at, lum: sum / n };
+      }, [b64, at]);
+      const tag = await q.page.addStyleTag({ content: 'body.scene .title-view::before { display: none !important; }' });
+      await q.page.waitForTimeout(300);
+      const without = await lum((await q.page.screenshot()).toString('base64'));
+      await tag.evaluate((e) => e.remove());
+      await q.page.waitForTimeout(300);
+      const withV = await lum((await q.page.screenshot()).toString('base64'), without.at);
+      await q.context.close();
+      errors.push(...q.errors);
+      moon[`${w}×${h}`] = { ohne: Math.round(without.lum), mit: Math.round(withV.lum) };
+    }
     const pct = (v) => `${(v * 100).toFixed(1)} %`;
+    console.log(`  ANIM11 Mond im Querformat: ${JSON.stringify(moon)}`);
+    for (const [k, m] of Object.entries(moon)) ok(m.mit >= 0.95 * m.ohne, `Vignette legt bei ${k} einen Schleier über den Mond (${m.mit} statt ${m.ohne})`);
     console.log(`  ANIM11: Korn ${r.grain}, Vignette z ${r.z}, Canvas z ${r.canvasZ}; Vignette dunkelt ${pct(dark)} der Bildpunkte ab (Rauschen ${pct(noise)})`);
     ok(r.grain === 'none', 'Papierkorn mischt über der Titelszene');
     ok(Number(r.z) > Number(r.canvasZ), `Vignette (z ${r.z}) liegt unter dem Canvas (z ${r.canvasZ})`);
