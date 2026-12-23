@@ -95,6 +95,7 @@ body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-image: var(--grain); opacity: 0.07; mix-blend-mode: soft-light;
 }
+body.fx::before, body.scene::before { display: none; } /* mit WebGL-Szene zeichnet der Shader das Korn selbst */
 
 body.day {
   --bg: var(--day-bg); --panel: var(--day-panel); --line: var(--day-line); --muted: var(--day-muted);
@@ -208,11 +209,12 @@ body.scene #title-canvas { display: block; }
 body.scene #horizon, body.scene #fx { display: none; }
 body.scene .title-view .cover-art { display: none; }
 body.scene:has(#start.active)::after { display: none; }
-/* weicher dunkler Verlauf hinter Titel und Knöpfen: Text bleibt auf der bewegten Szene lesbar */
+/* weicher dunkler Verlauf über der Szene, unter Titel und Knöpfen: Text bleibt auf der bewegten Szene lesbar */
 body.scene .title-view::before {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background: radial-gradient(ellipse min(70vw, 720px) min(48vh, 420px) at 50% 42%, rgb(5 7 15 / 0.72), rgb(5 7 15 / 0.35) 55%, transparent 80%);
 }
+body.scene .title-view > * { position: relative; z-index: 1; }
 body.scene .title-view h1 { text-shadow: 0 2px 18px rgb(0 0 0 / 0.6); }
 .title-actions { display: grid; gap: var(--space-3); width: min(100%, 380px); }
 .title-actions button { min-height: 60px; font-size: var(--text-xl); }

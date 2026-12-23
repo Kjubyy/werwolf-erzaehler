@@ -575,6 +575,53 @@ const checks = {
     ok(perFrame(daySparks) >= 1.5, `Tag mit Funken: ${perFrame(daySparks).toFixed(2)} Draws je Bild (Funken fehlen)`);
     return { errors, info: `Tag ${per.toFixed(2)}, Nacht ${perFrame(night).toFixed(2)}, mit Funken ${perFrame(sparks).toFixed(2)} / ${perFrame(daySparks).toFixed(2)} Draws je Bild` };
   },
+  // ANIM-11: kein Misch-Korn über laufender Szene; IMP-AUDIT-11: Vignette liegt über dem Titel-Canvas
+  async ANIM11_korn_vignette(browser) {
+    // reduzierte Bewegung: die Titelszene steht still, zwei Aufnahmen unterscheiden sich nur in dem, was wir umschalten
+    const { context, page: p, errors } = await open(browser, { ctx: { reducedMotion: 'reduce' } });
+    await p.waitForFunction(() => document.body.classList.contains('scene'));
+    await p.waitForTimeout(1500);
+    // Anteil der Bildpunkte, die b gegenüber a um mehr als 6 Stufen (Summe R+G+B) dunkler ist, im fertig zusammengesetzten Bild
+    const shot = async () => (await p.screenshot()).toString('base64');
+    const darker = (a, b) => p.evaluate(async ([a, b]) => {
+      const px = async (b64) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${b64}`;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        return g.getImageData(0, 0, img.width, img.height).data;
+      };
+      const [da, db] = [await px(a), await px(b)];
+      let n = 0;
+      for (let i = 0; i < da.length; i += 4) if (da[i] + da[i + 1] + da[i + 2] - (db[i] + db[i + 1] + db[i + 2]) > 6) n++;
+      return n / (da.length / 4);
+    }, [a, b]);
+    const withV = await shot();
+    const again = await shot();
+    await p.addStyleTag({ content: 'body.scene .title-view::before { display: none !important; }' });
+    await p.waitForTimeout(300);
+    const withoutV = await shot();
+    const dark = await darker(withoutV, withV);
+    const noise = Math.max(await darker(withV, again), await darker(again, withV));
+    const r = await p.evaluate(() => {
+      const grain = getComputedStyle(document.body, '::before').display;
+      const tv = document.querySelector('.title-view');
+      const z = getComputedStyle(tv, '::before').zIndex;
+      const canvasZ = getComputedStyle(document.getElementById('title-canvas')).zIndex;
+      return { grain, z, canvasZ };
+    });
+    await context.close();
+    const pct = (v) => `${(v * 100).toFixed(1)} %`;
+    console.log(`  ANIM11: Korn ${r.grain}, Vignette z ${r.z}, Canvas z ${r.canvasZ}; Vignette dunkelt ${pct(dark)} der Bildpunkte ab (Rauschen ${pct(noise)})`);
+    ok(r.grain === 'none', 'Papierkorn mischt über der Titelszene');
+    ok(Number(r.z) > Number(r.canvasZ), `Vignette (z ${r.z}) liegt unter dem Canvas (z ${r.canvasZ})`);
+    ok(noise < 0.005, `Titelbild steht nicht still (Rauschen ${pct(noise)}), Vergleich ungültig`);
+    ok(dark > 0.1, `Vignette dunkelt nur ${pct(dark)} der Bildpunkte ab (über der Szene erwartet: ≈ 30 %)`);
+    return { errors, info: 'Korn aus, Vignette über der Szene' };
+  },
   // ANIM-09 im kleinen Fenster: Titel und Spiel zeichnen 30 Bilder/s, deutlich unter dem Bildschirmtakt (60 Hz),
   // so dass sich zeigt, ob die Szenen zwischen zwei Bildern ruhen. Seit 6.4 „voll“: „sparsam“ ruht im Spiel ganz
   async ANIM09_takt_klein(browser) {
