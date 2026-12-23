@@ -978,6 +978,44 @@ const checks = {
     ok(!r.preload && warnings.length === 0, `Sprite-Preload: ${warnings[0] ?? 'Link vorhanden'}`);
     return { errors, info: 'ein Lichtkreis, keine Preload-Warnung' };
   },
+  // SLOP-GATE-14, SLOP-AUDIT-09, CRIT-A-25, CRIT-A-20
+  async A25_texte(browser) {
+    const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, started: false } });
+    await p.click('#btn-setup');
+    const notes = await p.locator('.wiz-step[data-step="3"] > p.note').count();
+    ok(notes === 0, `Einrichtung Schritt 3: ${notes} wiederholender Absatz`);
+    // SLOP-GATE-16: keine Ereignis-Stufe bricht um, auch nicht auf dem kleinsten Handy
+    await p.click('.wiz-dots button[data-goto="1"]');
+    await p.click('#modes button[data-mode="neumond"]');
+    for (const width of [390, 320]) {
+      await p.setViewportSize({ width, height: 844 });
+      const lines = await p.$$eval('#event-every button', (els) => els.map((e) => {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size;
+      }));
+      ok(lines.every((n) => n === 1), `${width}px: Ereignis-Stufen brechen um (Zeilen ${lines.join('/')})`);
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(url);
+    await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('werwolf-setup')); s.started = true; localStorage.setItem('werwolf-setup', JSON.stringify(s)); sessionStorage.clear(); });
+    await p.reload();
+    await p.click('#btn-quick');
+    await toStep(p, 'Opfer verkünden');
+    await p.click('#dead-chips button[data-role="seherin"]');
+    const phase = await p.evaluate(() => JSON.parse(localStorage.getItem('werwolf-game')).chronicle.deaths.find((d) => d.roleId === 'seherin')?.phase);
+    ok(phase === 'night', `Nachtopfer in der Chronik als „${phase}“ gebucht`);
+    await toStep(p, 'Was ist heute passiert?');
+    const small = await p.$eval('#cases button small', (s) => parseFloat(getComputedStyle(s).fontSize));
+    ok(small >= 14, `Fall-Hinweis nur ${small} px`);
+    const heading = (await p.textContent('#menu-sounds-title')).trim();
+    // alles Sichtbare und Versteckte der Seite: Aktionen heißen „Ton“, Einstellungen und Sammlungen „Klang“
+    const mixed = await p.evaluate(() => document.body.textContent.match(/[^.\n]{0,30}Sound[^.\n]{0,30}|Jeden Morgen/g) ?? []);
+    ok(mixed.length === 0, `gemischte Begriffe: ${mixed.join(' | ')}`);
+    await context.close();
+    ok(!/Sound/.test(heading), `Begriff gemischt: „${heading}“`);
+    return { errors, info: `Fall-Hinweis ${small} px` };
+  },
 };
 
 (async () => {

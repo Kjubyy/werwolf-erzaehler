@@ -74,7 +74,7 @@ export const DAY = [
   },
   {
     id: 'sonderfaelle', label: 'Was ist heute passiert?', art: 'glocke', optional: true,
-    cue: 'Spiel nur die Sounds der Fälle, die wirklich passiert sind.',
+    cue: 'Spiel nur die Töne der Fälle, die wirklich passiert sind.',
     when: (c) => CASES.some((x) => c.needsCase(x.id)),
   },
 ];

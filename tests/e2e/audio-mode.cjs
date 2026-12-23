@@ -115,7 +115,7 @@ run({
     await p.click('#menu summary:has-text("Klang-Mischung")');
     await p.click('#menu [data-preview="atmo"]');
     const note = () => p.textContent('#mix-note');
-    await p.waitForFunction(() => document.getElementById('mix-note').textContent === 'Probe geht erst, wenn der Rollen-Sound fertig ist.', null, { timeout: 2000 })
+    await p.waitForFunction(() => document.getElementById('mix-note').textContent === 'Probe geht erst, wenn der Rollen-Ton fertig ist.', null, { timeout: 2000 })
       .catch(async () => { throw new Error(`kein Hinweis: ${await note()}`); });
     await p.waitForFunction(() => document.getElementById('mix-note').textContent.startsWith('Jede Ebene'), null, { timeout: 6000 });
     return { errors, info: 'kurzer Hinweis, danach wieder der alte Text' };

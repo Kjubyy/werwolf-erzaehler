@@ -481,7 +481,7 @@ function mutedText() {
   if (audio.volume === 0) return 'Lautstärke steht auf 0, im Menü lauter stellen';
   if (audio.levels.fx === 0) return 'Ebene „Rollen“ steht auf 0, im Menü lauter stellen';
   if (audio.lastFail === 'blocked') return 'Ton blockiert, tippe auf „Nochmal“';
-  return 'Für diesen Schritt fehlt der Sound';
+  return 'Für diesen Schritt fehlt der Ton';
 }
 
 let soundGen = 0;
@@ -907,7 +907,7 @@ function openMenu() {
   updateFxStatus();
 }
 
-// Ohne Ton gibt es nichts zu hören: Testton, Proben und Einzel-Sounds sperren und sagen, warum.
+// Ohne Ton gibt es nichts zu hören: Testton, Proben und Einzeltöne sperren und sagen, warum.
 function syncSilentControls() {
   const on = audio.silent;
   document.querySelectorAll('[data-preview], #menu-sounds button').forEach((b) => { b.disabled = on; });
@@ -1017,7 +1017,7 @@ document.querySelectorAll('[data-preview]').forEach((b) =>
     // läuft die Musik schon, keine zweite Kopie darüberlegen
     if (kind === 'bed' && audio.music.voices.has(sound)) return showPreviewNote(b, 'Musik läuft gerade – Regler wirkt direkt');
     const ok = await audio.preview(kind, sound);
-    if (!ok && audio.fx) showPreviewNote(b, 'Probe geht erst, wenn der Rollen-Sound fertig ist.');
+    if (!ok && audio.fx) showPreviewNote(b, 'Probe geht erst, wenn der Rollen-Ton fertig ist.');
   }));
 // Startet keine Probe, kurz sagen, warum (statt eines scheinbar toten Knopfs)
 let previewNoteTimer = null;

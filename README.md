@@ -18,7 +18,7 @@ die App liefert Ablauf und Atmosphäre.
 - **„Was ist heute passiert?“** am Ende des Tages: ein Knopf je Sonderfall (Jäger, Sündenbock, Dorfdepp, Alter),
   nur antippen, was passiert ist
 - **Menü:** Schnellaktionen · Spieler · Verlauf · tote Rollen markieren (ohne Dashboard auch direkt beim Opfer-Schritt antippbar) ·
-  Sonder-Sounds · Lautstärke je Ebene (Rollen, Atmosphäre, Musik, Umgebung) · Tipps an/aus · Hilfe · Spiel beenden
+  Sonder-Klänge · Lautstärke je Ebene (Rollen, Atmosphäre, Musik, Umgebung) · Tipps an/aus · Hilfe · Spiel beenden
 - **Ohne Ton spielen** (Schalter, Menü oder Taste T) und **Eigene Musik weiterlaufen lassen** (wenn das Gerät es anbietet)
 - **Hausregel „Tote Rollen trotzdem aufrufen“:** Karten bleiben verdeckt; Opfer-Schritt und Verlauf nennen keine Rollen
 - **Sicher gegen Fehltipps:** Abbrechen ohne Sieger mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar,

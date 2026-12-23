@@ -184,7 +184,7 @@ Alle Werte stehen als CSS-Variablen in `:root` (styles.css). Neue Regeln verwend
 - **Schalter** (`label.switch`): Text links, eigene Wippe rechts (48 × 28px, an = getönte Fläche mit Akzentrand, Griff in Kerzengold). Die ganze Zeile ist antippbar und mindestens 44px hoch; das `<input type="checkbox">` bleibt darunter, Tastatur und Vorlesen funktionieren wie gewohnt.
 - **Kästchen** (Tote Rollen, Dashboard „tot“): eigener Rahmen (24px, 2px Linie), abgehakt mit goldenem Haken.
 - **Regler:** goldene Spur bis zum Griff, Rest in gedämpfter Linie; runder Griff 26px in Kerzengold. Die Spur liest `--fill`, das `js/controls.js` aus dem Wert setzt (Firefox: `::-moz-range-progress`).
-- **Menü in Gruppen:** Schnellaktionen · Spieler (nur mit Dashboard) · Tote Rollen · Sonder-Sounds · Ereignisse (Neumond) · Einstellungen · Spiel. Jede Gruppe hat dieselbe Überschrift: kursive Buch-Serif, kleines Symbol in Kerzengold aus dem Sprite, feine Linie bis zum Rand. Gruppen ohne Inhalt verschwinden ganz.
+- **Menü in Gruppen:** Schnellaktionen · Spieler (nur mit Dashboard) · Tote Rollen · Sonder-Klänge · Ereignisse (Neumond) · Einstellungen · Spiel. Jede Gruppe hat dieselbe Überschrift: kursive Buch-Serif, kleines Symbol in Kerzengold aus dem Sprite, feine Linie bis zum Rand. Gruppen ohne Inhalt verschwinden ganz.
 - **Spiel beenden** ist ein ruhiger Textknopf; der Sieger wird im eigenen Dialog gewählt. Rot (Glutrot) bleibt nur für das endgültige „Ohne Sieger abbrechen“.
 
 ## Layout

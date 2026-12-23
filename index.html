@@ -65,7 +65,7 @@
         <div id="event-every-box" hidden>
           <h3 id="event-every-title">Ereigniskarte ziehen</h3>
           <div id="event-every" class="seg seg3" role="group" aria-labelledby="event-every-title">
-            <button data-every="1" aria-pressed="true">Jeden Morgen</button>
+            <button data-every="1" aria-pressed="true">Jeden Tag</button>
             <button data-every="2" aria-pressed="false">Jeden 2.</button>
             <button data-every="3" aria-pressed="false">Jeden 3.</button>
           </div>
@@ -80,7 +80,6 @@
 
       <div class="wiz-step" data-step="3" hidden>
         <h2 class="wiz-title">Spieler <small>(optional)</small></h2>
-        <p class="note">Mit Namen zeigt die App, wer welche Rolle hat, zählt Tränke und merkt sich Verliebte. Ohne Namen einfach weiter.</p>
         <label class="switch"><input id="dash-toggle-setup" class="dash-toggle" type="checkbox" /> <span>Spieler-Dashboard<br><small class="note">Namen, Tränke, Verliebte, Verlauf</small></span></label>
         <div id="players-setup" class="players-setup" hidden>
           <label for="player-names" class="note">Ein Name pro Zeile. Rollen, Bürgermeister, Verliebte usw. trägst du im Spiel unter Menü → Spieler ein.</label>
@@ -106,7 +105,7 @@
           <button data-fx="voll" aria-pressed="false">Voll</button>
         </div>
         <label class="switch"><input id="calldead-setup" type="checkbox" /> <span>Tote Rollen trotzdem aufrufen<br><small class="note">Hausregel, wenn Karten verdeckt bleiben</small></span></label>
-        <label class="switch"><input id="silent-setup" type="checkbox" /> <span>Ohne Ton spielen<br><small class="note">Keine Sounds laden, nur Ablauf und Hinweise</small></span></label>
+        <label class="switch"><input id="silent-setup" type="checkbox" /> <span>Ohne Ton spielen<br><small class="note">Keine Klänge laden, nur Ablauf und Hinweise</small></span></label>
         <label class="switch"><input id="ownmusic-setup" type="checkbox" /> <span>Eigene Musik weiterlaufen lassen<br><small class="note">Am iPhone bleibt die App dann bei Stummschalter stumm</small></span></label>
       </div>
 
@@ -271,7 +270,7 @@
       <label class="switch" id="calldead-row"><input id="calldead-toggle" type="checkbox" /> <span>Tote Rollen trotzdem aufrufen<br><small class="note">Hausregel, wenn Karten verdeckt bleiben</small></span></label>
     </section>
     <section class="menu-group" aria-labelledby="menu-sounds-title">
-      <h3 class="menu-h" id="menu-sounds-title"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#glocke"/></svg> Sonder-Sounds</h3>
+      <h3 class="menu-h" id="menu-sounds-title"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#glocke"/></svg> Sonder-Klänge</h3>
       <div id="menu-sounds" class="grid2"></div>
     </section>
     <section class="menu-group" aria-labelledby="events-title">
@@ -369,7 +368,7 @@
       <button class="icon" data-close aria-label="Hilfe schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-close"/></svg></button>
     </div>
     <ul class="help-list">
-      <li><b>Weiter</b> geht zum nächsten Schritt und spielt seinen Sound. Du sprichst den Text selbst, unter jedem Schritt steht ein kurzer Tipp.</li>
+      <li><b>Weiter</b> geht zum nächsten Schritt und spielt seinen Ton. Du sprichst den Text selbst, unter jedem Schritt steht ein kurzer Tipp.</li>
       <li><b>Zurück</b> (links unten) geht einen Schritt zurück, ohne Ton. <b>Nochmal</b> (rechts unten) wiederholt den Ton. <b>Ohne Ton weiter</b> steht im Menü.</li>
       <li><b>Ohne Ton spielen:</b> beim Einrichten einschalten, im Spiel mit <b>Ton aus</b> im Menü oder der Taste T. Ablauf und Hinweise bleiben, <b>Nochmal</b> ist dann gesperrt.</li>
       <li><b>Kein Ton am iPhone?</b> Lautstärke-Tasten drücken. Mit neuerem iOS spielt die App auch, wenn der Stummschalter an ist. Bei älterem iOS oder mit <b>Eigene Musik weiterlaufen lassen</b> den Stummschalter an der Seite ausschalten.</li>
