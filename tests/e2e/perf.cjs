@@ -332,6 +332,38 @@ const checks = {
     ok(day.t === night.t, `Wolken und Nebel driften während des Übergangs (Szenenzeit ${night.t} → ${day.t})`);
     return { errors, info: `Titel ${title.frames}, Spiel ${game.frames}, Tag in ${secs.toFixed(1)} s, danach ${after.frames}` };
   },
+  // ANIM-03, Wechsel zur Laufzeit (Systemeinstellung ändert sich bei offener App), in beide Richtungen,
+  // auf dem Titel und im Spiel: danach stimmt die Bildrate, und nach stop() ruht die Effekt-Ebene ganz
+  async ANIM03b_wechsel(browser) {
+    const { context, page: p, cdp, errors } = await open(browser);
+    const rm = (on) => p.emulateMedia({ reducedMotion: on ? 'reduce' : 'no-preference' });
+    await p.waitForTimeout(1500);
+    await rm(true);
+    await p.waitForTimeout(1500); // Titelszene startet neu (three.js liegt im Cache)
+    const tRed = await measure(p, cdp, 3000);
+    await rm(false);
+    await p.waitForTimeout(1500);
+    const tBack = await measure(p, cdp, 3000);
+    await p.click('#btn-quick');
+    await p.waitForTimeout(5000);
+    await rm(true);
+    await p.waitForTimeout(4500); // Neuaufbau spielt das Aufdecken nach: Funken (≈ 3 s) laufen flüssig aus
+    const gRed = await measure(p, cdp, 3000);
+    await rm(false);
+    await p.waitForTimeout(1500);
+    const gBack = await measure(p, cdp, 3000);
+    await p.evaluate(() => window.__fx.stop());
+    const rest = await measure(p, cdp, 2000);
+    await context.close();
+    console.log(`  ANIM03b Titel → reduziert: ${fmt(tRed)}\n  ANIM03b Titel → normal: ${fmt(tBack)}\n  ANIM03b Spiel → reduziert: ${fmt(gRed)}\n  ANIM03b Spiel → normal: ${fmt(gBack)}\n  ANIM03b nach stop(): ${fmt(rest)}`);
+    ok(tRed.frames <= 1, `Titel nach Wechsel auf reduziert: ${tRed.frames} Bilder/s`);
+    ok(tBack.frames >= 5 && tBack.frames <= 38, `Titel nach Wechsel zurück: ${tBack.frames} Bilder/s (Ziel 30)`);
+    ok(gRed.frames <= 1, `Spiel nach Wechsel auf reduziert: ${gRed.frames} Bilder/s`);
+    ok(gBack.frames >= 5 && gBack.frames <= 38, `Spiel nach Wechsel zurück: ${gBack.frames} Bilder/s (Ziel 30)`);
+    ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
+    ok(tBack.live <= 2 && gBack.live <= 2, `zu viele WebGL-Kontexte: Titel ${tBack.live}, Spiel ${gBack.live}`);
+    return { errors, info: `Titel ${tRed.frames}/${tBack.frames}, Spiel ${gRed.frames}/${gBack.frames}, nach stop() ${rest.frames}` };
+  },
   // ANIM-04: Qualitätswechsel setzt die Auflösung zurück; Dialog-Spitzen senken sie nicht
   async ANIM04_aufloesung(browser) {
     const { context, page: p, cdp, errors } = await open(browser);

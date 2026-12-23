@@ -1015,7 +1015,11 @@ async function updateFxStatus() {
   el.hidden = ok;
   if (!ok) el.textContent = 'Effekte sind in diesem Browser nicht verfügbar: WebGL fehlt. Meist hilft es, in den Browser-Einstellungen die Hardwarebeschleunigung einzuschalten und den Browser neu zu starten.';
 }
-reducedMotion.addEventListener?.('change', (e) => { fx.reduced = e.matches; if (fx.renderer) { const q = fx.quality; fx.dispose(); fx.quality = q; setFx(q); } });
+reducedMotion.addEventListener?.('change', (e) => {
+  fx.reduced = e.matches;
+  if (fx.renderer) { const q = fx.quality; fx.dispose(); fx.quality = q; setFx(q); }
+  if (titleScene) { stopTitleScene(); startTitleScene(); } // die Titelszene liest „reduziert“ nur beim Start
+});
 
 document.querySelectorAll('[data-preview]').forEach((b) =>
   b.addEventListener('click', async () => {

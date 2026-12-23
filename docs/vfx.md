@@ -31,7 +31,7 @@ Ton und Bild starten im selben Moment: Der Schrittwechsel löst den Rollen-Sound
 | Aus | – | – | three.js wird nicht geladen, Canvas entfernt, WebGL freigegeben |
 | Sparsam | 90, 40 % der Funken | DPR 1 | keine Bilder, solange nichts passiert; Übergänge mit 20 Bildern/s; Regen ohne Fäden, nur abgedunkelt |
 | Voll (Standard) | 260 | DPR ≤ 1,5 (Titel ≤ 1,25) | Wolken und Nebel driften mit 30 Bildern/s, nach 15 s Ruhe mit 12 |
-| Bewegung reduzieren (System) | halb so viele | wie Stufe | Standbild ohne Drift; Übergänge laufen in voller Länge zu Ende und bleiben dann stehen; Regen ohne Fäden, nur abgedunkelt |
+| Bewegung reduzieren (System) | halb so großer Partikelvorrat (große Effekte fallen kleiner aus) | wie Stufe | Standbild ohne Drift; Übergänge laufen in voller Länge zu Ende und bleiben dann stehen; Regen ohne Fäden, nur abgedunkelt |
 
 Weitere Punkte: Die Schleife wacht per Zeitgeber zum nächsten Bild auf, ruht bei „sparsam“, offenem Dialog und „Bewegung reduzieren“ ganz und pausiert im Hintergrund-Tab. Unterbrochene Übergänge laufen vom aktuellen Wert weiter. Ohne WebGL läuft das Spiel still ohne Effekte weiter. Der Partikel-Pool ist ein fester Ringpuffer ohne Speicherzuwachs.
 

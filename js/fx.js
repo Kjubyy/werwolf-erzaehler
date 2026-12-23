@@ -3,7 +3,7 @@
 // der lebendige Hintergrund aus living.js (Mondlauf, Wetter, erlöschende Fenster, Himmel je Schritt)
 // und ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
 // Liest nur Ereignisse aus fxevents.js und den Zustand aus living.js, verändert nie den Spielzustand.
-// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so viele Partikel, Szene als Standbild.
+// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so großer Partikelvorrat, Szene als Standbild.
 import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState, IDLE_MS, IDLE_FPS, planFor } from './title-scene.js';
 export { adaptScale, adaptState }; // Tests prüfen die Anpassung über fx.js
 
@@ -250,7 +250,7 @@ export class FxLayer {
       Object.assign(this.state, livingTargets(this.living, this));
       this.arc = this.living.moonArc;
     }
-    { // bei „Bewegung reduzieren“ sanfter: halb so viele Partikel, langsamer Drift, aber Himmel wie immer
+    { // bei „Bewegung reduzieren“ halb so großer Partikelvorrat (große Effekte fallen kleiner aus); Himmel wie immer, als Standbild
       const n = Math.round(CAPACITY[this.quality] * (this.reduced ? 0.5 : 1));
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
