@@ -1012,6 +1012,28 @@ function setFx(q) {
   }
 }
 document.querySelectorAll('button[data-fx]').forEach((b) => b.addEventListener('click', () => setFx(b.dataset.fx)));
+
+// Reicht die Bühne unter die Steuerleiste, blendet ihr unterer Rand aus (.more-below): So sieht man, dass der
+// Erzähltipp weitergeht. Ganz unten angekommen, steht der Text wieder voll da. Gemessen wird nur bei Größenänderung
+// (Inhalt kommt, geht oder klappt ein), beim Scrollen und nach der Auftritts-Animation, nie pro Bild.
+{
+  const stage = document.querySelector('#play .stage');
+  const text = stage.querySelector('.stage-text');
+  let queued = false;
+  const mark = () => {
+    queued = false;
+    // nur echte Scroll-Bereiche: Ragt Inhalt sichtbar über den Rand (overflow: visible), bliebe er unter der Maske unsichtbar
+    for (const el of [stage, text]) {
+      const scrolls = /auto|scroll/.test(getComputedStyle(el).overflowY);
+      el.classList.toggle('more-below', scrolls && el.scrollHeight - el.clientHeight - el.scrollTop > 4);
+    }
+  };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+  const ro = new ResizeObserver(later);
+  for (const el of [stage, text, ...text.children]) ro.observe(el);
+  for (const el of [stage, text]) el.addEventListener('scroll', later, { passive: true });
+  stage.addEventListener('animationend', later);
+}
 // Zeigt im Menü, warum keine Effekte zu sehen sind (z. B. Hardwarebeschleunigung im Browser aus)
 async function updateFxStatus() {
   const el = $('fx-status');

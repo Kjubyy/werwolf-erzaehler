@@ -1046,6 +1046,60 @@ const checks = {
     await context.close();
     return { errors, info: all.filter((n) => !n.endsWith(':')).join(', ') };
   },
+  // Polish 8.2 F2: Reicht die Bühne unter die Steuerleiste, ist das zu sehen (Ausblend-Maske am unteren Rand),
+  // und der Erzähltipp lässt sich ganz hervorscrollen. Passt alles, liegt keine Maske über dem Text.
+  async P2_tipp_erreichbar(browser) {
+    const errors = [];
+    const infos = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+      const t = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: [...NAMES, 'Greta', 'Hans'] } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      await toStep(p, 'Hexe');
+      await settled(p);
+      const measure = () => p.evaluate(() => {
+        const st = document.querySelector('#play .stage');
+        const s = st.getBoundingClientRect();
+        const c = document.getElementById('step-cue').getBoundingClientRect();
+        const n = document.getElementById('up-next').getBoundingClientRect();
+        const m = getComputedStyle(st);
+        const mask = (m.maskImage || m.webkitMaskImage || 'none') !== 'none';
+        return { below: Math.round(st.scrollHeight - st.clientHeight - st.scrollTop), cut: Math.round(Math.max(c.bottom, n.bottom) - s.bottom), mask };
+      });
+      const hexe = await measure();
+      ok(hexe.below > 0 || !hexe.mask, `${viewport.width}px Hexe: Maske ohne Überlauf`);
+      await toStep(p, 'Opfer verkünden');
+      await p.click('#track-panel > .chips .chip:has-text("Anna")');
+      await settled(p);
+      const a = await measure();
+      ok(a.cut > 0, `${viewport.width}px: Testlage passt ganz (cut ${a.cut}); der Check prüft nichts`);
+      ok(a.mask, `${viewport.width}px: Tipp ${a.cut} px unter dem Bühnenrand abgeschnitten, ohne Hinweis`);
+      await shot(p, `p2-abgeschnitten-${viewport.width}`);
+      await p.$eval('#play .stage', (st) => { st.scrollTop = st.scrollHeight; });
+      await p.waitForTimeout(100);
+      const end = await measure();
+      ok(end.cut <= 0, `${viewport.width}px: Tipp auch ganz unten nicht erreichbar (${end.cut} px)`);
+      ok(!end.mask, `${viewport.width}px: Maske bleibt am Ende stehen`);
+      await shot(p, `p2-gescrollt-${viewport.width}`);
+      errors.push(...t.errors);
+      await t.context.close();
+      infos.push(`${viewport.width}px ${a.cut} px verdeckt → Maske, am Ende frei`);
+    }
+    // Handy quer, Ereignis: Der Text ragt sichtbar über seinen Kasten (kein eigener Scroll-Bereich) und bekommt keine Maske,
+    // sonst wäre der untere Teil samt „Karte vorgelesen & erledigt“ unsichtbar und nicht antippbar
+    const q = await open(browser, { viewport: { width: 844, height: 390 }, setup: { mode: 'neumond' } });
+    await q.page.click('#btn-quick');
+    await toStep(q.page, 'Ereignis ziehen');
+    await settled(q.page);
+    const masked = await q.page.$$eval('#play .more-below', (els) => els.filter((e) => !/auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.className));
+    ok(masked.length === 0, `844px Ereignis: Maske auf nicht scrollendem Kasten (${masked.join(', ')})`);
+    await q.page.click('#event-kind button[data-kind="sofort"]', { timeout: 5000 });
+    await q.page.click('#btn-event-done', { timeout: 5000 });
+    errors.push(...q.errors);
+    await q.context.close();
+    infos.push('844px quer: Ereignis antippbar');
+    return { errors, info: infos.join('; ') };
+  },
   // IMP-AUDIT-06: senkrechtes Wischen auf einem Regler scrollt, verstellt aber nichts; waagerechtes Ziehen regelt
   async A26_regler_wischen(browser) {
     const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, volume: 0.8, started: false }, ctx: { hasTouch: true } });

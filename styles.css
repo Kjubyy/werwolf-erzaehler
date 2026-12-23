@@ -404,6 +404,11 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 var(--fo
   min-height: 0; overflow: hidden; overscroll-behavior: contain; container-type: size;
 }
 body.optional #play .stage, body.gate #play .stage, body.track #play .stage { overflow-y: auto; }
+/* Mehr Inhalt unter dem Rand (app.js setzt .more-below): der untere Rand blendet aus, statt hart abzuschneiden */
+#play .stage.more-below, #play .stage-text.more-below {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
+}
 #step-muted { color: var(--danger); font-size: var(--text-m); display: flex; align-items: center; gap: var(--space-1); }
 #step-muted svg.art { color: var(--danger); }
 
