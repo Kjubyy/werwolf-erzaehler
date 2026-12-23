@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sunSpot, gameScale } from '../js/fx.js';
+import { sunSpot, gameScale, frameGap, GAME_FPS } from '../js/fx.js';
 
 const horizon = (w, h) => h * (1 - (0.06 + 0.3 * gameScale(w, h))); // Horizonthöhe in CSS-Pixeln
 // Szenenkoordinaten zurück in CSS-Pixel
@@ -71,4 +71,10 @@ test('Sonne: nach Drehen oder Verkleinern bleibt keine Stelle außerhalb des Bil
   const s = spot([], 390, 844, quer), c = css(s, 390, 844);
   assert.equal(s.disc, true);
   assert.ok(c.x >= c.r && c.x <= 390 - c.r, `x=${c.x}`);
+});
+
+test('Takt: Funken flüssig, sonst gedeckelt je Qualität', () => {
+  assert.equal(frameGap({ quality: 'voll', sparks: true }), 0);
+  assert.equal(frameGap({ quality: 'voll' }), 1000 / GAME_FPS.voll);
+  assert.equal(frameGap({ quality: 'sparsam' }), 1000 / GAME_FPS.sparsam);
 });

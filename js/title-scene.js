@@ -22,6 +22,12 @@ export function sceneSettings(quality = 'voll', reduced = false) {
   return { ...base, parallax: !reduced, push: !reduced, timeScale: reduced ? 0.25 : 1 };
 }
 
+// Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt (Kamerafahrt), null = ruht bis kick()
+export function titleGap(st, { push = false } = {}) {
+  if (push) return 0;
+  return 1000 / st.fps;
+}
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const num = (v) => (Number.isFinite(v) ? v : 0);
 
@@ -544,6 +550,8 @@ export class TitleScene {
     this.slow = 0;
     this.frames = 0;
     this.raf = 0;
+    this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
+    this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
     this.token = 0; // erhöht bei dispose(): ein noch ladendes start() bricht dann ab
     this.renderer = null;
   }
@@ -677,16 +685,26 @@ export class TitleScene {
     p.resolve();
   }
 
+  // Schleife anstoßen: zeichnet sofort; ein wartender Zeitgeber wird abgebrochen
   kick() {
     if (!this.renderer || this.raf || this.entered || document.hidden) return;
-    this.last = performance.now();
-    this.lastDraw = 0;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; } else this.last = performance.now();
     this.raf = requestAnimationFrame((t) => this.frame(t));
+  }
+
+  // nächstes Bild planen: kurz vor Ablauf per Zeitgeber, dann im Bildschirmtakt zeichnen
+  schedule(gap) {
+    if (gap === null || !this.renderer || this.entered || document.hidden) return;
+    const wait = gap - (performance.now() - this.woke) - 4; // Wanduhr gegen Wanduhr, siehe frame()
+    // kein Zeitgeber, wenn das nächste Bild ohnehin beim nächsten Takt fällig ist (z. B. „voll“ im Titel: 60 Bilder/s)
+    if (wait <= 0) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
+    this.timer = setTimeout(() => { this.timer = 0; this.raf = requestAnimationFrame((t) => this.frame(t)); }, wait);
   }
 
   stop() {
     if (this.raf) cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    clearTimeout(this.timer);
+    this.raf = this.timer = 0;
   }
 
   // Langsames Gerät: Auflösung schrittweise senken (nur die Optik)
@@ -700,12 +718,11 @@ export class TitleScene {
   }
 
   frame(now) {
-    this.raf = requestAnimationFrame((t) => this.frame(t));
-    const minGap = 1000 / this.settings.fps - 3;
-    if (this.lastDraw && now - this.lastDraw < minGap) return; // Bildrate deckeln („sparsam“: 30)
+    this.raf = 0;
+    // Aufwachzeit nach Wanduhr: der rAF-Zeitstempel kann deutlich vor dem Aufruf liegen (gemessen bis 13 ms)
+    this.woke = performance.now();
     const real = now - this.last;
     this.last = now;
-    this.lastDraw = now;
     const dt = Math.min(0.1, real / 1000);
     this.adapt(real);
     this.clock += dt * this.settings.timeScale;
@@ -721,6 +738,7 @@ export class TitleScene {
     }
     this.apply(ps);
     this.draw();
+    this.schedule(titleGap(this.settings, { push: !!this.push })); // Bildrate gedeckelt („sparsam“: 30)
   }
 
   apply(ps) {

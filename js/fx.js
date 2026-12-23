@@ -28,6 +28,12 @@ export function arcTarget(arc) {
   return { x: 0.8 - a * 0.55, y: 0.3 - Math.sin(a * Math.PI) * 0.24 };
 }
 
+// Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt, null = Schleife ruht bis kick()
+export function frameGap({ quality, sparks = false }) {
+  if (sparks) return 0; // Funken laufen flüssig
+  return 1000 / (GAME_FPS[quality] ?? 20);
+}
+
 // Sonne: eine freie Stelle suchen, an der die Scheibe samt hellem Hof keinen Inhalt berührt (Rechtecke in
 // CSS-Pixeln). So nah über dem Horizont wie möglich, sonst höher; auf schmalen Geräten kleiner.
 // keep: die bisherige Stelle, damit die Sonne nicht unnötig umzieht.
@@ -142,6 +148,8 @@ export class FxLayer {
     this.clock = 0;
     this.last = 0;
     this.raf = 0;
+    this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
+    this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
     this.cursor = 0;
     this.alive = 0; // Zeitpunkt, bis zu dem Partikel sichtbar sind
     this.failed = false;
@@ -572,11 +580,24 @@ export class FxLayer {
   }
 
   // --- Schleife: läuft, solange die Szene sichtbar ist, mit gedeckelter Bildrate ---
+  // Schleife anstoßen: zeichnet sofort; ein wartender Zeitgeber wird abgebrochen
   kick() {
     if (!this.renderer || this.raf || document.hidden) return;
-    this.last = performance.now();
-    this.lastDraw = 0;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; } else this.last = performance.now();
     this.raf = requestAnimationFrame((t) => this.frame(t));
+  }
+
+  // nächstes Bild planen: kurz vor Ablauf per Zeitgeber, dann im Bildschirmtakt zeichnen
+  schedule(gap) {
+    if (gap === null || !this.renderer || document.hidden) return;
+    const wait = gap - (performance.now() - this.woke) - 4; // Wanduhr gegen Wanduhr, siehe frame()
+    // kein Zeitgeber, wenn das nächste Bild ohnehin beim nächsten Takt fällig ist (z. B. „voll“ im Titel: 60 Bilder/s)
+    if (wait <= 0) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
+    this.timer = setTimeout(() => { this.timer = 0; this.raf = requestAnimationFrame((t) => this.frame(t)); }, wait);
+  }
+
+  gap() {
+    return frameGap({ quality: this.quality, sparks: this.clock < this.alive });
   }
 
   // Langsames Gerät: Auflösung der Szene schrittweise senken (nur Optik, nie die Spiellogik)
@@ -592,11 +613,14 @@ export class FxLayer {
 
   stop() {
     if (this.raf) cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    clearTimeout(this.timer);
+    this.raf = this.timer = 0;
   }
 
   frame(now) {
     this.raf = 0;
+    // Aufwachzeit nach Wanduhr: der rAF-Zeitstempel kann deutlich vor dem Aufruf liegen (gemessen bis 13 ms)
+    this.woke = performance.now();
     if (!this.renderer || document.hidden) return;
     if (document.body.classList.contains('scene')) {
       // Titelbild läuft (eigene Szene, #fx ausgeblendet): nicht zeichnen, nur gelegentlich nachsehen
@@ -604,15 +628,11 @@ export class FxLayer {
       this.paused = setTimeout(() => { this.paused = 0; this.kick(); }, 500);
       return;
     }
-    this.raf = requestAnimationFrame((t) => this.frame(t));
-    // Funken laufen flüssig, sonst gedeckelt („voll“ 30, „sparsam“ 20 Bilder pro Sekunde)
+    // Funken laufen flüssig, sonst gedeckelt („voll“ 30, „sparsam“ 20 Bilder pro Sekunde, siehe frameGap)
     const sparks = this.clock < this.alive;
-    const gap = sparks ? 0 : 1000 / (GAME_FPS[this.quality] ?? 20) - 3;
-    if (this.lastDraw && now - this.lastDraw < gap) return;
     const real = now - this.last;
     const dt = Math.min(0.1, real / 1000) * this.speed;
     this.last = now;
-    this.lastDraw = now;
     if (!sparks) this.adapt(real);
     this.clock += dt;
     this.sceneTime += dt * (this.reduced ? 0.25 : 1);
@@ -626,6 +646,7 @@ export class FxLayer {
     });
     for (const t of finished) t.done?.();
     this.draw();
+    this.schedule(this.gap());
   }
 
   draw() {

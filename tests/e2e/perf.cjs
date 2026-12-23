@@ -137,6 +137,36 @@ const checks = {
     ok(r.recalcs <= 5, `Glimmen: ${r.recalcs} Recalcs/s (Ziel ≤ 5)`);
     return { errors, info: `${r.recalcs} Recalcs/s` };
   },
+  // ANIM-09: Aufwachvorgänge ≈ Bilder (Ziel raf ≤ 1,2 × Bilder + 1), Spiel und Titel
+  async ANIM09_takt(browser) {
+    const { context, page: p, cdp, errors } = await open(browser);
+    await p.waitForTimeout(1500);
+    const title = await measure(p, cdp, 4000);
+    await p.click('#btn-quick');
+    await p.waitForTimeout(6000); // Nacht-Übergang vorbei
+    const game = await measure(p, cdp, 5000);
+    await context.close();
+    console.log(`  ANIM09 Titel: ${fmt(title)}\n  ANIM09 Spiel: ${fmt(game)}`);
+    ok(title.raf <= 1.2 * title.frames + 1, `Titel: ${title.raf} rAF/s für ${title.frames} Bilder/s`);
+    ok(game.raf <= 1.2 * game.frames + 1, `Spiel: ${game.raf} rAF/s für ${game.frames} Bilder/s`);
+    return { errors, info: `Titel ${title.raf}/${title.frames}, Spiel ${game.raf}/${game.frames}` };
+  },
+  // ANIM-09 bei „sparsam“: Titel 30, Spiel 20 Bilder/s. Hier liegt das Ziel deutlich unter dem Bildschirmtakt,
+  // so dass auch die Titelszene zeigt, ob sie zwischen zwei Bildern ruht (bei „voll“ zeichnet sie jeden Takt)
+  async ANIM09_takt_sparsam(browser) {
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' }, viewport: { width: 320, height: 568 } });
+    await p.waitForTimeout(1500);
+    const title = await measure(p, cdp, 4000);
+    await p.click('#btn-quick');
+    await p.waitForTimeout(6000);
+    const game = await measure(p, cdp, 5000);
+    await context.close();
+    console.log(`  ANIM09s Titel: ${fmt(title)}\n  ANIM09s Spiel: ${fmt(game)}`);
+    ok(title.frames > 5 && game.frames > 5, `Szene zeichnet nicht: Titel ${title.frames}, Spiel ${game.frames} Bilder/s`);
+    ok(title.raf <= 1.2 * title.frames + 1, `Titel: ${title.raf} rAF/s für ${title.frames} Bilder/s`);
+    ok(game.raf <= 1.2 * game.frames + 1, `Spiel: ${game.raf} rAF/s für ${game.frames} Bilder/s`);
+    return { errors, info: `Titel ${title.raf}/${title.frames}, Spiel ${game.raf}/${game.frames}` };
+  },
 };
 
 (async () => {
