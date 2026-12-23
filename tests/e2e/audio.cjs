@@ -42,6 +42,32 @@ async function goTo(p, name) {
 }
 
 const checks = {
+  async szenen(b) {
+    const { page: p, errors } = await open(b);
+    await p.waitForFunction(() => window.__audio.music.voices.has('mus-nacht-0'), null, { timeout: 8000 });
+    await goTo(p, 'Morgen');
+    await p.waitForFunction(() => window.__audio.music.set?.name === 'tag-hell', null, { timeout: 8000 });
+    await goTo(p, 'Diskussion & Abstimmung');
+    await p.waitForFunction(() => window.__audio.music.set?.name === 'spannung', null, { timeout: 8000 });
+    const fx = (await log(p)).filter((e) => e.kind === 'fx').map((e) => e.name);
+    ok(fx.some((n) => n.startsWith('abstimmung')), `kein Abstimmungs-Stinger: ${fx.join(', ')}`);
+    // Nochmal: dieselbe Fassung, auch wenn inzwischen ein Tod die Stufe erhöht hat
+    const last = async () => (await log(p)).filter((e) => e.kind === 'fx').map((e) => e.name).at(-1);
+    const played = await last();
+    await p.evaluate(() => { window.__audio.log.length = 0; });
+    await p.click('#btn-replay');
+    await p.waitForFunction(() => window.__audio.log.some((e) => e.kind === 'fx'), null, { timeout: 8000 });
+    ok((await last()) === played, `Nochmal spielt ${await last()} statt ${played}`);
+    // Regler „Musik“ und Ohne Ton: Musik stoppt und kommt mit „Ton an“ zurück
+    ok((await p.textContent('label[for="menu-level-bed"]')).trim() === 'Musik', 'Regler heißt nicht Musik');
+    await p.locator('body').focus();
+    await p.keyboard.press('t');
+    await p.waitForFunction(() => window.__audio.music.voices.size === 0, null, { timeout: 4000 });
+    ok(await p.isDisabled('[data-preview="bed"]'), 'Musik-Probe ist ohne Ton nicht gesperrt');
+    await p.keyboard.press('t');
+    await p.waitForFunction(() => window.__audio.music.voices.has('mus-spannung-0'), null, { timeout: 8000 });
+    return { errors, info: `Stinger: ${fx.join(', ')}` };
+  },
   async einblenden(b) {
     const { page: p, errors } = await open(b);
     const g = await p.evaluate(() => window.__audio.atmoSlot.node.gain.gain.value);

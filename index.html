@@ -294,9 +294,9 @@
         <div class="vol mix-row"><label class="vol-label" for="menu-level-atmo"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-atmo"/></svg> <span class="vol-text">Atmosphäre</span></label>
           <input id="menu-level-atmo" data-level="atmo" type="range" min="0" max="1" step="0.05" value="0.7" />
           <button class="icon preview" data-preview="atmo" aria-label="Probehören: Atmosphäre"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-play"/></svg></button></div>
-        <div class="vol mix-row"><label class="vol-label" for="menu-level-bed"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#werwolf"/></svg> <span class="vol-text">Spannung</span></label>
+        <div class="vol mix-row"><label class="vol-label" for="menu-level-bed"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#werwolf"/></svg> <span class="vol-text">Musik</span></label>
           <input id="menu-level-bed" data-level="bed" type="range" min="0" max="1" step="0.05" value="0.7" />
-          <button class="icon preview" data-preview="bed" aria-label="Probehören: Spannung"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-play"/></svg></button></div>
+          <button class="icon preview" data-preview="bed" aria-label="Probehören: Musik"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-play"/></svg></button></div>
         <div class="vol mix-row"><label class="vol-label" for="menu-level-ev"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#dorf"/></svg> <span class="vol-text">Umgebung</span></label>
           <input id="menu-level-ev" data-level="ev" type="range" min="0" max="1" step="0.05" value="0.7" />
           <button class="icon preview" data-preview="ev" aria-label="Probehören: Umgebung"><svg class="art" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#i-play"/></svg></button></div>
@@ -375,17 +375,18 @@
       <li><b>Ohne Ton spielen:</b> beim Einrichten einschalten, im Spiel mit <b>Ton aus</b> im Menü oder der Taste T. Ablauf und Hinweise bleiben, <b>Nochmal</b> ist dann gesperrt.</li>
       <li><b>Kein Ton am iPhone?</b> Lautstärke-Tasten drücken. Mit neuerem iOS spielt die App auch, wenn der Stummschalter an ist. Bei älterem iOS oder mit <b>Eigene Musik weiterlaufen lassen</b> den Stummschalter an der Seite ausschalten.</li>
       <li><b>Eigene Musik weiterlaufen lassen</b> (beim Einrichten, wenn das Gerät es anbietet): Musik aus anderen Apps läuft weiter. Ohne den Schalter pausiert sie meist beim ersten Tipp.</li>
+      <li><b>Klang-Mischung</b> (im Menü): Rollen, Atmosphäre, <b>Musik</b> (die Musik der App selbst) und Umgebung haben je einen Regler und einen Knopf zum Probehören. Mit <b>Eigene Musik weiterlaufen lassen</b> hat das nichts zu tun, das betrifft Musik aus anderen Apps.</li>
       <li><b>Opfer verkünden:</b> Ist der Jäger ein Opfer, tippe auf <b>Jäger schießt</b>. Er schießt sofort.</li>
       <li><b>Ereignis ziehen</b> (Neumond, ab Tag 2): Der zuletzt Ausgeschiedene liest die oberste Karte vor. <b>Weiter</b> geht erst, wenn du <b>Karte vorgelesen &amp; erledigt</b> antippst. Zeitlich begrenzte und dauerhafte Ereignisse stehen im Menü.</li>
       <li><b>Was ist heute passiert?</b> Am Ende des Tages: Tippe nur die Fälle an, die passiert sind (Jäger, Sündenbock, Dorfdepp, Alter). Dann <b>Weiter</b> zur Nacht.</li>
       <li><b>Spieler-Dashboard (optional):</b> Beim Start oder im Menü einschalten. Ausschalten blendet es nur aus, nichts geht verloren. Vor dem Start Namen eintragen, im Menü unter <b>Spieler verwalten</b> jedem seine Rolle zuordnen. Dann merkt sich die App Tränke, Schutz, Bürgermeister, Verliebte und Verzauberte, streicht tote Rollen selbst und schlägt Folgen vor (z. B. Kummertod).</li>
-      <li><b>Welche Karte hatte …?</b> Stirbt jemand ohne zugeordnete Rolle, fragt das Dashboard beim Opfer und nach der Abstimmung nach der aufgedeckten Karte. So weiß die App, welche Rolle tot ist.</li>
+      <li><b>Welche Karte hatte …?</b> Stirbt jemand ohne zugeordnete Rolle, fragt das Dashboard beim Opfer-Schritt und bei der Abstimmung nach der aufgedeckten Karte. So weiß die App, welche Rolle tot ist.</li>
       <li><b>Verlauf</b> (im Menü, mit Dashboard): Schritt für Schritt rückgängig machen. Rollen stehen dort nur bei Toten; wer lebt und verliebt, verzaubert oder geschützt ist, wird nicht genannt.</li>
       <li><b>Tote Rollen</b> beim Schritt <b>Opfer verkünden</b> antippen (mit Dashboard: den Spieler) oder im Menü abhaken: Sie werden nachts übersprungen.</li>
-      <li><b>Hausregel „Tote Rollen trotzdem aufrufen“</b> (Karten bleiben verdeckt): Beim Opfer-Schritt erscheinen keine Rollen und keine Kartenfrage, auch der Verlauf nennt keine. Tote Rollen im Menü abhaken (mit Dashboard genügt bei zugeordneter Rolle der Spieler). Du rufst sie dann zum Schein auf; der Hinweis dazu steht auf Handy und Tablet unter der Karte, nicht auf dem großen Bildschirm.</li>
+      <li><b>Hausregel „Tote Rollen trotzdem aufrufen“</b> (Karten bleiben verdeckt): Beim Opfer-Schritt erscheinen keine Rollen und keine Kartenfrage, auch der Verlauf nennt keine. Tote Rollen im Menü abhaken (mit Dashboard genügt bei zugeordneter Rolle der Spieler). Du rufst sie dann zum Schein auf; der Hinweis dazu steht auf dem Handy und im Hochformat unter der Karte, nicht auf breiten Bildschirmen (auch Tablet quer).</li>
       <li><b>Spiel beenden</b> im Menü: Sieger antippen, das Spiel ist sofort zu Ende. Ein Fehltipp lässt sich unten mit <b>Zurück ins Spiel</b> rückgängig machen, auch nach dem Neuladen.</li>
       <li><b>Tastatur / Klicker:</b> Leertaste, → oder Bild↓ weiter, ← oder Bild↑ zurück, R nochmal, T Ton aus/an, M Menü.</li>
-      <li><b>TV-Fernbedienung:</b> → oder OK weiter, ← zurück. Das Menü öffnet die Taste M bzw. die Menütaste der Fernbedienung, falls sie M sendet.</li>
+      <li><b>TV-Fernbedienung:</b> → oder OK weiter, ← zurück. Das Menü öffnet die Taste M.</li>
     </ul>
     <p class="note credits">Figuren: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> von Lorc, Delapouite, DarkZaitzev und Skoll, Lizenz <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Schrift: Grenze Gotisch (OFL).</p>
     <button class="primary" data-close>Verstanden</button>

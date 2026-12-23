@@ -18,7 +18,7 @@ die App liefert Ablauf und Atmosphäre.
 - **„Was ist heute passiert?“** am Ende des Tages: ein Knopf je Sonderfall (Jäger, Sündenbock, Dorfdepp, Alter),
   nur antippen, was passiert ist
 - **Menü:** Schnellaktionen · Spieler · Verlauf · tote Rollen markieren (ohne Dashboard auch direkt beim Opfer-Schritt antippbar) ·
-  Sonder-Sounds · Lautstärke je Ebene (Rollen, Atmosphäre, Spannung, Umgebung) · Tipps an/aus · Hilfe · Spiel beenden
+  Sonder-Sounds · Lautstärke je Ebene (Rollen, Atmosphäre, Musik, Umgebung) · Tipps an/aus · Hilfe · Spiel beenden
 - **Ohne Ton spielen** (Schalter, Menü oder Taste T) und **Eigene Musik weiterlaufen lassen** (wenn das Gerät es anbietet)
 - **Hausregel „Tote Rollen trotzdem aufrufen“:** Karten bleiben verdeckt; Opfer-Schritt und Verlauf nennen keine Rollen
 - **Sicher gegen Fehltipps:** Abbrechen ohne Sieger mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar,
@@ -48,6 +48,7 @@ Klang-Ebenen:
 - **Atmo-Schichten** je Phase (Nacht: Grillen, Bäume, Wind · Tag: Vögel, Bäume, Bach)
 - **Atmo-Ereignisse:** zufällig verstreute, leise Einzelklänge (Eule, ferner Wolf, Hund, Donner · Hahn, Kuh, Pferd, Krähe)
 - **Spannungs-Bett** unter dem Werwolf-Schritt (Bordun mit Herzschlag)
+- **Musik** je Szene (Nacht, Morgen, Tag, Abstimmung), steigert sich von Runde zu Runde; eigener Regler „Musik“
 - **Ducking:** Atmo wird leiser, solange ein Rollen-Sound läuft; eigener Regler „Atmosphäre“
 - Gemischt mit [`tools/mix-sounds.py`](tools/mix-sounds.py) (ffmpeg + numpy, teils eigene Synthese)
 
