@@ -151,7 +151,7 @@ const checks = {
     ok(game.raf <= 1.2 * game.frames + 1, `Spiel: ${game.raf} rAF/s für ${game.frames} Bilder/s`);
     return { errors, info: `Titel ${title.raf}/${title.frames}, Spiel ${game.raf}/${game.frames}` };
   },
-  // ANIM-09, Drosseln: senkt adapt() die Auflösung (size() → kick()), darf keine zweite Schleife entstehen.
+  // ANIM-09, Drosseln: senkt adaptScale die Auflösung (size() → kick()), darf keine zweite Schleife entstehen.
   // „sparsam“ zeichnet 20 Bilder/s; nach stop() muss die Szene ganz ruhen
   async ANIM09_drossel(browser) {
     const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' }, viewport: { width: 320, height: 568 } });
@@ -185,6 +185,11 @@ const checks = {
     await p.waitForFunction(() => window.__fx?.renderer);
     const after = await p.evaluate(() => window.__fx.scale);
     await p.click('#btn-close');
+    await p.waitForTimeout(700);
+    await p.click('#btn-menu');
+    // Dialog öffnen setzt die Sperrzeit: Spitzen beim Aufbau zählen nicht
+    const blocked = await p.evaluate(() => window.__fx.ad.ignoreUntil > performance.now());
+    await p.click('#btn-close');
     for (let i = 0; i < 6; i++) { await p.click('#btn-menu'); await p.waitForTimeout(300); await p.click('#btn-close'); await p.waitForTimeout(300); }
     await measure(p, cdp, 2000);
     const spikes = await p.evaluate(() => window.__fx.scale);
@@ -192,6 +197,7 @@ const checks = {
     console.log(`  ANIM04: nach Qualitätswechsel ${after}, nach 6 Dialogen ${spikes}`);
     ok(after === 1, `Qualitätswechsel lässt Auflösung bei ${after}`);
     ok(spikes === 1, `Dialog-Spitzen senken die Auflösung auf ${spikes}`);
+    ok(blocked, 'Dialog öffnen setzt keine Sperrzeit');
     return { errors, info: `Skala ${after} / ${spikes}` };
   },
   // ANIM-04, Erholung: dreimal drosseln, dann dreimal hochschalten. Auch das Hochschalten (size() → kick())

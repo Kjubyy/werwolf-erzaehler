@@ -29,10 +29,13 @@ export function titleGap(st, { push = false } = {}) {
 }
 
 // Auflösung an das Gerät anpassen (nur die Optik). Gemessen wird das Verhältnis echter zu geplanter Bildabstand:
-// Median über 24 Bilder > 1,5 → Auflösung × 0,8 (min. 0,5); 10 s lang ≤ 1,2 → × 1,25 (max. 1).
+// Median über 24 Bilder > 1,5 → Auflösung × 0,8 (min. 0,5); `wait` lang (anfangs 10 s) ≤ 1,25 → × 1,25 (max. 1).
+// 1,25 statt 1,2: Auf 50-Hz-Fernsehern liegt ein 30er-Plan bei 40/33,3 = 1,2, das gilt noch als pünktlich.
+// Hysterese: Muss kurz (< 30 s) nach dem Hochschalten wieder gedrosselt werden, verdoppelt sich die Wartezeit
+// bis zum nächsten Hochschalten (höchstens 5 min). So pendelt ein Gerät an der Grenze nicht alle paar Sekunden.
 // Bilder ohne Plan (erstes nach Pause/kick) und während der Sperrzeit nach Schrittwechsel oder Dialog zählen nicht.
 export function adaptState() {
-  return { scale: 1, samples: [], okSince: 0, ignoreUntil: 0 };
+  return { scale: 1, samples: [], okSince: 0, ignoreUntil: 0, wait: 10_000, raisedAt: -Infinity };
 }
 export function adaptScale(st, ms, target, now) {
   if (!(target > 0) || now < st.ignoreUntil) return st.scale;
@@ -42,12 +45,16 @@ export function adaptScale(st, ms, target, now) {
   const median = [...st.samples].sort((a, b) => a - b)[12];
   if (median > 1.5) {
     st.okSince = now;
-    if (st.scale > 0.5) { st.scale = Math.max(0.5, st.scale * 0.8); st.samples = []; }
-  } else if (median > 1.2) {
+    if (st.scale > 0.5) {
+      if (now - st.raisedAt < 30_000) st.wait = Math.min(st.wait * 2, 300_000);
+      st.scale = Math.max(0.5, st.scale * 0.8);
+      st.samples = [];
+    }
+  } else if (median > 1.25) {
     st.okSince = now;
-  } else if (st.scale < 1 && now - st.okSince >= 10_000) {
+  } else if (st.scale < 1 && now - st.okSince >= st.wait) {
     st.scale = Math.min(1, st.scale * 1.25);
-    st.okSince = now;
+    st.okSince = st.raisedAt = now;
     st.samples = [];
   }
   return st.scale;

@@ -111,3 +111,29 @@ test('Auflösung: ohne geplanten Abstand (erstes Bild nach Pause) keine Messung'
   assert.equal(st.scale, 1);
   assert.equal(st.samples.length, 0);
 });
+
+test('Auflösung: Pendeln an der Grenze verlängert die Wartezeit bis 5 min', () => {
+  const st = adaptState();
+  let t = 0;
+  // Bilder mit ms Abstand liefern, bis sich die Stufe ändert (höchstens bis `limit`)
+  const until = (ms, limit) => { const s = st.scale; for (; t < limit && st.scale === s; t += ms) adaptScale(st, ms, 33, t); };
+  until(100, 10_000); // langsam: senken
+  assert.equal(st.scale, 0.8);
+  assert.equal(st.wait, 10_000);
+  const waits = [];
+  for (let i = 0; i < 8; i++) {
+    until(34, t + st.wait + 2000); // pünktlich: nach der Wartezeit hochschalten
+    assert.equal(st.scale, 1);
+    until(100, t + 10_000); // gleich wieder langsam: senken, Wartezeit verdoppeln
+    assert.equal(st.scale, 0.8);
+    waits.push(st.wait);
+  }
+  assert.deepEqual(waits, [20_000, 40_000, 80_000, 160_000, 300_000, 300_000, 300_000, 300_000]);
+});
+
+test('Auflösung: 50-Hz-Gerät mit 30er-Plan (40 ms je Bild, etwas Streuung) erholt sich', () => {
+  const st = adaptState();
+  st.scale = 0.8;
+  for (let t = 0; t < 12_000; t += 41) adaptScale(st, 41, 1000 / 30, t); // 41/33,3 = 1,23: über 1,2, unter 1,25
+  assert.equal(st.scale, 1);
+});
