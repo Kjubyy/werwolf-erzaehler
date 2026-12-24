@@ -11,8 +11,8 @@ export const CHANGELOG = [
         title: 'Klang',
         items: [
           'Neues Klangbild mit echten Tieraufnahmen aus Wald und Dorf, dazu Musik, die von Runde zu Runde dichter und bedrohlicher wird.',
-          'Am Morgen kräht ein Hahn, die Hexe lacht, und die meisten Rollen haben mehrere Fassungen, damit es nicht eintönig wird.',
-          'iPhone: Mit neuerem iOS ist die App auch bei eingeschaltetem Stummschalter zu hören. Ein Schalter lässt eigene Musik aus anderen Apps weiterlaufen.',
+          'Am Morgen kräht ein Hahn, die Hexe lacht, und viele Klänge gibt es in mehreren Fassungen, damit es nicht eintönig wird.',
+          'iPhone: Mit neuerem iOS ist die App auch bei eingeschaltetem Stummschalter zu hören. Ein Schalter lässt eigene Musik aus anderen Apps weiterlaufen (dann gilt der Stummschalter wieder).',
           '„Ton aus“ spielt ohne Klänge, mit vollem Ablauf und allen Hinweisen.',
         ],
       },
@@ -30,7 +30,7 @@ export const CHANGELOG = [
         items: [
           'Karten blättern weich um, vorwärts wie rückwärts. Wer als tot angetippt wird, glüht kurz auf, am Ende hebt sich die Siegerkarte.',
           'Sonne und Mond suchen sich einen freien Platz und verdecken keine Texte oder Knöpfe.',
-          'Die Effekte schonen den Akku: Sie ruhen, solange das Menü offen ist, die App im Hintergrund liegt oder sich nichts tut.',
+          'Die Effekte schonen den Akku: Sie ruhen, solange das Menü offen ist oder die App im Hintergrund liegt, und laufen langsamer, wenn sich nichts tut.',
         ],
       },
       {

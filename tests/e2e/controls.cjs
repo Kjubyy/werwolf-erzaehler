@@ -177,10 +177,15 @@ async function open(browser, viewport) {
     await expect('erneut geöffnet', { open: true });
     await page.click('#changelog .dialog-head [data-close]');
     await expect('nach dem X', { open: false });
-    // Knopf unten
+    // Knopf unten (ganz unten im Dialog); danach beginnt der Dialog beim nächsten Öffnen wieder oben
     await page.click('#btn-changelog');
     await page.click('#changelog > button[data-close]');
     await expect('nach „Schließen“', { open: false });
+    await page.click('#btn-changelog');
+    const top = await page.$eval('#changelog', (d) => d.scrollTop);
+    if (top !== 0) fails.push(`Was ist neu ${tag}: beginnt beim erneuten Öffnen bei scrollTop ${top} statt oben`);
+    await page.keyboard.press('Escape');
+    await expect('zuletzt nach Escape', { open: false });
     if (errors.length) fails.push(`Konsole ${tag}: ${errors.join(' | ')}`);
     console.log(`${fails.length > failsBefore ? 'FAIL' : 'ok  '} Was ist neu ${tag}: Version ${VERSION}, Escape, X und Knopf schließen`);
     await context.close();

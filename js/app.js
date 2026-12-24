@@ -1203,7 +1203,7 @@ $('btn-new').addEventListener('click', async () => {
   goStart(true);
 });
 $('app-version').textContent = VERSION;
-$('btn-changelog').addEventListener('click', () => { renderChangelog($('changelog-body')); $('changelog').showModal(); });
+$('btn-changelog').addEventListener('click', () => { renderChangelog($('changelog-body')); $('changelog').showModal(); $('changelog').scrollTop = 0; });
 document.querySelectorAll('[data-help]').forEach((b) => b.addEventListener('click', () => $('help').showModal()));
 document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 
