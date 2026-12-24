@@ -14,6 +14,7 @@
       "werewolf_howl-01": "data/sounds/lossless_sources/werewolf_howl-01.flac",
       "werewolf_snarl-01": "data/sounds/lossless_sources/werewolf_snarl-01.flac",
       "wolf-howl-02": "data/sounds/lossless_sources/wolf-howl-02.flac",
+      "husten": "data/sounds/lossless_sources/cough-male-02.flac",
       "bat-1": "data/sounds/lossless_sources/bat-1.flac",
       "bat-2": "data/sounds/lossless_sources/bat-2.flac",
       "bat-3": "data/sounds/lossless_sources/bat-3.flac",
@@ -50,7 +51,8 @@
     "files": {
       "rifle-mid-1": "glob:gun/rifle/model-1894-mid-shot1.flac",
       "rifle-mid-2": "glob:gun/rifle/model-1894-mid-shot2.flac",
-      "rifle-near-1": "gun/rifle/model-1894-near-shot1.flac"
+      "rifle-near-1": "gun/rifle/model-1894-near-shot1.flac",
+      "pfeil": "sword/flyby/scythian-recurve-arrow-passby-1.flac"
     }
   },
   "animater": {
@@ -61,7 +63,14 @@
       "wing-362405-0": "assets/sounds/surfaces/freesound/wing-362405-0.ogg",
       "wing-389634-0": "assets/sounds/surfaces/freesound/wing-389634-0.ogg",
       "wing-561364-0": "assets/sounds/surfaces/freesound/wing-561364-0.ogg",
-      "hen-233097-0": { "path": "assets/sounds/wildlife/town/hen-233097-0.ogg", "license_file": "assets/sounds/wildlife/town/License.txt" }
+      "hen-233097-0": { "path": "assets/sounds/wildlife/town/hen-233097-0.ogg", "license_file": "assets/sounds/wildlife/town/License.txt" },
+      "pfeil-treffer": "assets/sounds/surfaces/freesound/arrow-wood-521242-0.ogg",
+      "wood-step-1": "assets/sounds/surfaces/freesound/wood-step-485421-0.ogg",
+      "wood-step-2": "assets/sounds/surfaces/freesound/wood-step-485421-1.ogg",
+      "wood-step-3": "assets/sounds/surfaces/freesound/wood-step-485421-2.ogg",
+      "crow-1": { "path": "assets/sounds/wildlife/crow/crow-536732-0.ogg", "license_file": "assets/sounds/wildlife/crow/License.txt" },
+      "crow-2": { "path": "assets/sounds/wildlife/crow/crow-741366-0.ogg", "license_file": "assets/sounds/wildlife/crow/License.txt" },
+      "feuer": { "path": "assets/sounds/places/fire/fire-pot-451287-0.ogg", "license_file": "assets/sounds/places/fire/License.txt" }
     }
   },
   "robj": {
@@ -72,7 +81,40 @@
       "bell-01": "sounds/lavender-cc0-sounds/100-CC0-SFX/bell_01.ogg",
       "bell-02": "sounds/lavender-cc0-sounds/100-CC0-SFX/bell_02.ogg",
       "gong-01": "sounds/lavender-cc0-sounds/100-CC0-SFX/gong_01.ogg",
-      "thunder-01": "sounds/lavender-cc0-sounds/100-cc0-sfx-2/sfx100v2_thunder_01.ogg"
+      "thunder-01": "sounds/lavender-cc0-sounds/100-cc0-sfx-2/sfx100v2_thunder_01.ogg",
+      "kessel": "sounds/lavender-cc0-sounds/40-cc0-water-splash-slime-sfx/loop_bubbles_02.ogg",
+      "knarren": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak1.ogg",
+      "knarren-2": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak2.ogg",
+      "stoff": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/cloth1.ogg",
+      "karte": "sounds/lavender-cc0-sounds/kenney_casinoaudio/Audio/cardSlide1.ogg"
+    }
+  },
+  "vsco2": {
+    "kind": "git", "repo": "https://github.com/sgossner/VSCO-2-CE", "ref": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+    "license_file": "LICENSE", "license_check": "contains:CC0 1.0 Universal",
+    "credit": "VSCO 2 Community Edition (Versilian Studios), CC0 1.0",
+    "files": {
+      "windspiel": "VSCO 1 Percussion/varMetal/various/windchimes_asc1.wav",
+      "harfe-F2": "Strings/Harp/KSHarp_F2_mf.wav",
+      "harfe-C3": "Strings/Harp/KSHarp_C3_mf.wav",
+      "harfe-G3": "Strings/Harp/KSHarp_G3_mf.wav",
+      "harfe-D4": "Strings/Harp/KSHarp_D4_mf.wav",
+      "harfe-F4": "Strings/Harp/KSHarp_F4_mf.wav",
+      "harfe-A4": "Strings/Harp/KSHarp_A4_mf.wav",
+      "harfe-C5": "Strings/Harp/KSHarp_C5_mf.wav",
+      "harfe-E5": "Strings/Harp/KSHarp_E5_mf.wav",
+      "harfe-G5": "Strings/Harp/KSHarp_G5_mf.wav",
+      "harfe-D6": "Strings/Harp/KSHarp_D6_mf.wav",
+      "harfe-F6": "Strings/Harp/KSHarp_F6_mf.wav"
+    }
+  },
+  "raisedead": {
+    "kind": "git", "repo": "https://github.com/Jay-2212/raise-dead", "ref": "ee05cd3bc55931bf9b27d7e072d53777d4689136",
+    "license_file": "CREDITS.md", "license_check": "contains:Evil Cackle Laugh 1\") | CC0 1.0",
+    "credit": "Jay-2212/raise-dead CREDITS.md: \"Evil Cackle Laugh 1\" von Nocturnal_Vanguard, https://opengameart.org/content/evil-cackle-laugh-1; Totenglocke eigene Synthese des Projekts",
+    "files": {
+      "alte-hexe": "assets/audio/sfx/witch_cackle_2.ogg",
+      "totenglocke": "assets/audio/exorcism/rip_bell_toll.ogg"
     }
   },
   "omarchy": {

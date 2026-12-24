@@ -1,9 +1,9 @@
 """Überarbeitung der vorhandenen Stinger (FOLEY-02, -05, -06, -16): Erkennungsmerkmal nach vorn, Hit auf 0,25 s
-(Knopf-Stinger: Einsatz sofort), Stille weg, Länge 2,5–4,5 s, mono-tauglich, Obertöne für Handy-Lautsprecher.
+(Knopf-Stinger: Einsatz sofort), Stille weg, Länge meist 5–6,5 s mit weichem Ausklang, mono-tauglich, Obertöne für Handy-Lautsprecher.
 Material: die heutigen Dateien (tools/raw/alt/, über fetch.py --alt)."""
 import numpy as np
 
-from dsp import SR, fade, load, loudness, narrow, presence, ring, trim_lead, trim_tail
+from dsp import SR, ausklang, fade, load, loudness, narrow, presence, ring, trim_lead, trim_tail
 
 PRE = 0.25  # s vor dem Hit (Kartendrehung: TIMING.reveal)
 
@@ -14,22 +14,19 @@ PRE = 0.25  # s vor dem Hit (Kartendrehung: TIMING.reveal)
 #   'at':    wie 'rise', aber Hit von Hand (Option hit, s in der alten Datei): Einsatz des Rufs, wo die
 #            Automatik ihn verfehlt (mitten im Ruf oder auf einem Nebengeräusch)
 #   Optionen: knopf (Einsatz ≤ 20 ms), presence (True oder Werte für dsp.presence), lufs (Ziel), br (Bitrate),
-#             fin/fout (Ein-/Ausblenden in s; sonst 3 ms und höchstens 0,6 s)
-WOLF = {'fin': 0.06, 'fout': 1.2}  # weicher Einsatz und Ausklang: das Heulen läuft weiter
+#             fin/fout (Ein-/Ausblenden in s; sonst 3 ms und höchstens 0,6 s), weich (dsp.ausklang in s statt fout)
+LANG = {'weich': 3.4}  # Ausklang über gut die Hälfte der Länge: nicht bis zum Schluss volle Lautstärke (Wunsch nach dem Spieltest)
+WOLF = {'fin': 0.06, **LANG}  # weicher Einsatz: das Heulen läuft weiter
 CUTS = {
-    'nacht': ('rise', 4.5, {}), 'nacht-2': ('loud', 4.5, {}), 'nacht-3': ('at', 3.0, {'hit': 5.65}),
-    'werwolf': ('at', 4.5, {'hit': 2.9, **WOLF}), 'werwolf-2': ('at', 4.5, {'hit': 1.9, **WOLF}),
-    'werwolf-3': ('at', 4.5, {'hit': 2.45, **WOLF}),
-    'dieb': ('rise', 3.0, {}), 'amor': ('rise', 3.5, {'fin': 0.06}),
-    'liebende': ('onset', 2.85, {'presence': {'gain': 4.0, 'drive': 12.0}}),
-    'heiler': ('onset', 3.0, {}), 'heiler-2': ('onset', 3.0, {}),
-    'seherin': ('onset', 3.5, {'lufs': -19.5}), 'seherin-2': ('onset', 3.5, {'lufs': -19.5}),
-    'floetenspieler': ('onset', 4.0, {}), 'floetenspieler-2': ('onset', 3.5, {}),
-    'verzauberte': ('at', 3.0, {'hit': 1.45}), 'verzauberte-2': ('loud', 3.0, {}),
-    'opfer': ('at', 3.7, {'hit': 0.9, 'presence': True}), 'opfer-2': ('at', 4.5, {'hit': 1.2, 'presence': True}),
-    'ereignis': ('onset', 3.0, {'presence': True}), 'hauptmann': ('at', 4.5, {'hit': 2.35}),
+    'nacht': ('rise', 6.5, LANG), 'nacht-2': ('at', 5.0, {'hit': 4.22, **LANG}), 'nacht-3': ('at', 5.4, {'hit': 3.7, **LANG}),
+    'werwolf': ('at', 6.5, {'hit': 2.9, **WOLF}), 'werwolf-2': ('at', 6.5, {'hit': 1.9, **WOLF}),
+    'werwolf-3': ('at', 6.5, {'hit': 2.45, **WOLF}),
+    'heiler': ('onset', 5.5, {'weich': 3.2}), 'heiler-2': ('onset', 5.5, {'weich': 3.2}),
+    'seherin': ('onset', 5.5, {'lufs': -19.5, **LANG}), 'seherin-2': ('onset', 5.5, {'lufs': -19.5, **LANG}),
+    'floetenspieler': ('onset', 6.2, LANG), 'floetenspieler-2': ('onset', 6.2, LANG),
+    'verzauberte': ('at', 3.0, {'hit': 1.45}), 'verzauberte-2': ('loud', 3.0, {}),  # gefällt so, nicht ändern
+    'hauptmann': ('at', 4.9, {'hit': 2.35, 'weich': 2.4}),
     'suendenbock': ('onset', 2.5, {'knopf': True}), 'dorfdepp': ('onset', 4.2, {'knopf': True}),
-    'alter': ('onset', 3.8, {'knopf': True}),
     'sieg-dorf': ('onset', 10.0, {'br': '112k'}), 'sieg-werwoelfe': ('onset', 10.0, {'br': '112k'}),
     'sieg-verliebte': ('onset', 10.0, {'br': '112k'}), 'sieg-floete': ('onset', 10.0, {'br': '112k'}),
 }
@@ -96,8 +93,13 @@ def cut(name):
     out = a[int(start * SR): int((start + length) * SR)]
     if len(out) < 0.75 * length * SR:  # Höhepunkt lag am Dateiende: mit Hallfahne auf Länge bringen
         out = ring(out, 0.8 * length)
-    out = fade(out, opt.get('fin', 0.003), opt.get('fout', min(0.6, len(out) / SR / 4)))
-    out = trim_tail(out, keep=0.03)  # MP3 hängt selbst noch ≈ 50 ms an
+    if 'weich' in opt:
+        out = ausklang(fade(out, opt.get('fin', 0.003), 0.0), opt['weich'])
+    else:
+        out = fade(out, opt.get('fin', 0.003), opt.get('fout', min(0.6, len(out) / SR / 4)))
+    # −50 dBFS gilt für die fertige Datei; MP3 hängt selbst noch ≈ 50 ms an
+    thr = min(-40.0, -50.0 - (opt.get('lufs', -16.0) - loudness(out)[0])) if 'weich' in opt else -50.0
+    out = trim_tail(out, keep=0.03, thr_db=thr)
     if mode == 'onset':
         out = trim_lead(out)
     extra = opt.get('presence')

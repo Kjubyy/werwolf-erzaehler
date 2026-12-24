@@ -14,7 +14,7 @@ import licenses  # noqa: E402
 from dsp import HERE, encode  # noqa: E402
 import vsco  # noqa: E402
 
-MODULES = ['cue_loops', 'cue_stinger', 'cue_abstimmung', 'cue_hexe', 'cue_jaeger', 'cue_morgen', 'cue_extra', 'cue_music']
+MODULES = ['cue_loops', 'cue_stinger', 'cue_rollen', 'cue_abstimmung', 'cue_hexe', 'cue_jaeger', 'cue_morgen', 'cue_extra', 'cue_music']
 CREDITS = os.path.join(HERE, 'credits.json')
 
 

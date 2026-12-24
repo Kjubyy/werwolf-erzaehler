@@ -3,7 +3,7 @@
   "total_max_bytes": 20000000,
   "rules": [
     ["ev-", "umgebung"], ["atmo-", "atmo"], ["bett-", "bett"], ["mus-akzent", "akzent"], ["mus-", "musik"],
-    ["sieg-", "finale"], ["morgen", "morgen"], ["seherin", "stinger_leise"], ["jaeger", "knopf"], ["suendenbock", "knopf"],
+    ["sieg-", "finale"], ["morgen", "morgen"], ["seherin", "stinger_leise"], ["dieb", "stinger_leise"], ["jaeger", "knopf"], ["suendenbock", "knopf"],
     ["dorfdepp", "knopf"], ["alter", "knopf"]
   ],
   "loops": ["atmo-", "bett-", "mus-nacht", "mus-tag", "mus-spannung", "mus-daemmerung"],
