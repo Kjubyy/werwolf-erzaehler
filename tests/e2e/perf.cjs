@@ -445,7 +445,10 @@ const checks = {
     const shown = await p.evaluate(() => { const c = document.getElementById('fx'); return !!c && getComputedStyle(c).display !== 'none'; });
     await context.close();
     console.log(`  ANIM05 Einrichtung: ${fmt(wiz)}\n  ANIM05 Titel: ${fmt(title)}`);
-    ok(wiz.frames <= 0.5, `Einrichtung nach Spiel ${wiz.frames} Bilder/s`);
+    // Seit 1.2.0 läuft in der Einrichtung die Titelszene; die Spielebene muss trotzdem stehen
+    ok(!(wiz.timers['fx.js'] > 0), `Einrichtung: ${wiz.timers['fx.js']} fx.js-Timer/s`);
+    ok(wiz.frames > 0 && wiz.frames <= 32, `Einrichtung nach Spiel ${wiz.frames} Bilder/s`);
+    ok(wiz.live === 1, `Einrichtung: ${wiz.live} WebGL-Kontexte`);
     ok(!(title.timers['fx.js'] > 0), `Titel: ${title.timers['fx.js']} fx.js-Timer/s`);
     ok(title.live === 1, `Titel: ${title.live} WebGL-Kontexte`);
     ok(!shown, 'Effekt-Ebene außerhalb des Spiels sichtbar');
