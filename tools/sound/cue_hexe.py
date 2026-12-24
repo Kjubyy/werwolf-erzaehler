@@ -26,7 +26,7 @@ def stinger(laugh, length, bubbles, pad, fire=False):
         m.add(load('animater:feuer', start=3.0, dur=length), 0, -20)
     m.add(norm(chord('string-section', pad, length - 1.0, vel=0.3, release=1.0, attack=0.5)), 0, -20)
     m.add(pan(laugh, -0.1), HIT, 0)
-    return finish(m.buf, 1.5, weich=True)
+    return finish(m.buf, 2.6, weich=True)
 
 
 RECIPES = {

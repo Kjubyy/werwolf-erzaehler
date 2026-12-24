@@ -39,7 +39,7 @@ def nacht_4():
     # bell-01 ist ein Glöckchen (≈ 1,3/3,2 kHz); erst bei rate 0,3 klingt sie wie eine Turmglocke
     m.add(norm(reverb_ms(trim_lead(load('robj:bell-01', rate=0.3)), 2.5, 0.4)), HIT + 0.1, -2)
     m.add(trim_lead(load('stendhal:werewolf_howl-01')), 1.3, -9, p=0.3)
-    return {'a': finish(m.buf, 1.8, weich=True), 'lufs': -16.0}
+    return {'a': finish(m.buf, 3.2, weich=True), 'lufs': -16.0}
 
 
 def werwolf_4():
@@ -60,7 +60,7 @@ def werwolf_4():
         for off, gain in ((0.0, -2), (0.3, -7)):
             m.add(kick, HIT + i * BEAT + off, gain)
             m.add(heart(3, 0.6), HIT + i * BEAT + off, gain - 4)
-    return {'a': finish(m.buf, 1.8, -15.3, weich=True), 'lufs': -15.3}  # obere Hälfte der Klasse: lauter als die normalen Fassungen
+    return {'a': finish(m.buf, 2.8, -15.3, weich=True), 'lufs': -15.3}  # obere Hälfte der Klasse: lauter als die normalen Fassungen
 
 
 def werwolf_5():

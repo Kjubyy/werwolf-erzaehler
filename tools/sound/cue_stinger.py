@@ -15,20 +15,18 @@ PRE = 0.25  # s vor dem Hit (Kartendrehung: TIMING.reveal)
 #            Automatik ihn verfehlt (mitten im Ruf oder auf einem Nebengeräusch)
 #   Optionen: knopf (Einsatz ≤ 20 ms), presence (True oder Werte für dsp.presence), lufs (Ziel), br (Bitrate),
 #             fin/fout (Ein-/Ausblenden in s; sonst 3 ms und höchstens 0,6 s), weich (dsp.ausklang in s statt fout)
-LANG = {'weich': 1.8}  # langer, weicher Ausklang (Spieltest 1.1.0: vorher zu kurz und zu früh ausgeblendet)
+LANG = {'weich': 3.4}  # Ausklang über gut die Hälfte der Länge: nicht bis zum Schluss volle Lautstärke (Wunsch nach dem Spieltest)
 WOLF = {'fin': 0.06, **LANG}  # weicher Einsatz: das Heulen läuft weiter
 CUTS = {
     'nacht': ('rise', 6.5, LANG), 'nacht-2': ('at', 5.0, {'hit': 4.22, **LANG}), 'nacht-3': ('at', 5.4, {'hit': 3.7, **LANG}),
     'werwolf': ('at', 6.5, {'hit': 2.9, **WOLF}), 'werwolf-2': ('at', 6.5, {'hit': 1.9, **WOLF}),
     'werwolf-3': ('at', 6.5, {'hit': 2.45, **WOLF}),
-    'amor': ('at', 5.7, {'hit': 1.3, 'fin': 0.06, **LANG}),
-    'heiler': ('onset', 5.5, {'weich': 2.2}), 'heiler-2': ('onset', 5.5, {'weich': 2.2}),
+    'heiler': ('onset', 5.5, {'weich': 3.2}), 'heiler-2': ('onset', 5.5, {'weich': 3.2}),
     'seherin': ('onset', 5.5, {'lufs': -19.5, **LANG}), 'seherin-2': ('onset', 5.5, {'lufs': -19.5, **LANG}),
     'floetenspieler': ('onset', 6.2, LANG), 'floetenspieler-2': ('onset', 6.2, LANG),
     'verzauberte': ('at', 3.0, {'hit': 1.45}), 'verzauberte-2': ('loud', 3.0, {}),  # gefällt so, nicht ändern
-    'ereignis': ('onset', 5.0, {'presence': True, **LANG}), 'hauptmann': ('at', 4.9, {'hit': 2.35, 'weich': 1.0}),
+    'hauptmann': ('at', 4.9, {'hit': 2.35, 'weich': 2.4}),
     'suendenbock': ('onset', 2.5, {'knopf': True}), 'dorfdepp': ('onset', 4.2, {'knopf': True}),
-    'alter': ('onset', 5.8, {'knopf': True, **LANG}),
     'sieg-dorf': ('onset', 10.0, {'br': '112k'}), 'sieg-werwoelfe': ('onset', 10.0, {'br': '112k'}),
     'sieg-verliebte': ('onset', 10.0, {'br': '112k'}), 'sieg-floete': ('onset', 10.0, {'br': '112k'}),
 }
@@ -99,7 +97,9 @@ def cut(name):
         out = ausklang(fade(out, opt.get('fin', 0.003), 0.0), opt['weich'])
     else:
         out = fade(out, opt.get('fin', 0.003), opt.get('fout', min(0.6, len(out) / SR / 4)))
-    out = trim_tail(out, keep=0.03)  # MP3 hängt selbst noch ≈ 50 ms an
+    # −50 dBFS gilt für die fertige Datei; MP3 hängt selbst noch ≈ 50 ms an
+    thr = min(-40.0, -50.0 - (opt.get('lufs', -16.0) - loudness(out)[0])) if 'weich' in opt else -50.0
+    out = trim_tail(out, keep=0.03, thr_db=thr)
     if mode == 'onset':
         out = trim_lead(out)
     extra = opt.get('presence')

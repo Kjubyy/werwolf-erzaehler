@@ -44,7 +44,7 @@ def stinger(hits, pitches, inst='string-section', roll=False):
     for i, t in enumerate(hits):
         m.add(gran_cassa(3 if i == len(hits) - 1 else 2), HIT + t, 0)
     m.add(swell(chord(inst, pitches, LEN - HIT - 0.4, vel=0.85, release=0.4)), HIT, -4)
-    return finish(m.buf, 1.5, weich=True)
+    return finish(m.buf, 2.8, weich=True)
 
 
 def v(hits, pitches, inst='string-section', roll=False):

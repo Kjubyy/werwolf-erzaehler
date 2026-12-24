@@ -66,15 +66,43 @@
   ]
  },
  "alter": {
-  "note": "Überarbeitet: gekürzt (5.8 s), Hit vorn, mono-tauglich",
+  "note": "Uhr wird langsamer und bleibt stehen, Stock fällt, Harfe sinkt in d-Moll, Glocke",
   "refs": [
-   "alt:alter"
+   "eigen",
+   "animater:wood-step-1",
+   "animater:wood-step-2",
+   "animater:wood-step-3",
+   "vsco2:harfe-D4",
+   "vsco2:harfe-F4",
+   "vsco2:harfe-A4",
+   "vsco2:harfe-E5",
+   "vsco2:harfe-G5",
+   "raisedead:totenglocke",
+   "vsco:pack"
+  ],
+  "samples": [
+   "string-section/string-section_060_s.flac",
+   "string-section/string-section_065_s.flac",
+   "string-section/string-section_069_s.flac"
   ]
  },
  "amor": {
-  "note": "Überarbeitet: gekürzt (5.7 s), Hit vorn, mono-tauglich",
+  "note": "Pfeilflug und Treffer, Harfe in F-Dur, Windspiel",
   "refs": [
-   "alt:amor"
+   "sidekick:pfeil",
+   "animater:pfeil-treffer",
+   "vsco2:windspiel",
+   "vsco2:harfe-F2",
+   "vsco2:harfe-C3",
+   "vsco2:harfe-G3",
+   "vsco2:harfe-D4",
+   "vsco2:harfe-F4",
+   "vsco2:harfe-A4",
+   "vsco2:harfe-C5",
+   "vsco2:harfe-E5",
+   "vsco2:harfe-G5",
+   "vsco2:harfe-D6",
+   "vsco2:harfe-F6"
   ]
  },
  "atmo-bach": {
@@ -151,9 +179,10 @@
   ]
  },
  "ereignis": {
-  "note": "Überarbeitet: gekürzt (5 s), Hit vorn, mono-tauglich",
+  "note": "Bass zurückgenommen, gezogene Karte dazu",
   "refs": [
-   "alt:ereignis"
+   "alt:ereignis",
+   "robj:karte"
   ]
  },
  "ev-fledermaus": {

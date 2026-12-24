@@ -84,12 +84,15 @@ Jede neue Fassung behält das Erkennungsmerkmal der Rolle (Wolf heult, Hexe lach
 
 | Rückmeldung | Änderung |
 |---|---|
-| Kartenklänge zu kurz, zu früh ausgeblendet | Schritt-Stinger 4,5–6,5 s statt 2,4–4,5 s, weicher Ausklang (`dsp.ausklang`, cos², 1–2,2 s) statt 0,5–0,6 s linear. Unverändert: Verzauberte (gefällt so), Morgen, Jäger, Sündenbock, Dorfdepp, `werwolf-5`, Siege |
+| Kartenklänge zu kurz, zu früh ausgeblendet | Schritt-Stinger 4,5–6,5 s statt 2,4–4,5 s, weicher Ausklang (`dsp.ausklang`, cos², 2,4–3,5 s, etwa die halbe Länge) statt 0,5–0,6 s linear. Unverändert: Verzauberte (gefällt so), Morgen, Jäger, Sündenbock, Dorfdepp, `werwolf-5`, Siege |
 | Weiterblättern schneidet Klänge ab | `FX_FADE` 0,6 s statt 0,25 s |
 | Hexe übertrieben, zu männlich | Alle drei Fassungen und das ferne Lachen im Wald nutzen das Lachen der ersten Hexen-Fassung („Evil Cackle Laugh 1“) |
 | Dieb passt nicht, zu laut | Neu: Schleichschritte, knarrende Dielen, gezupfte Linie; −19,5 statt −16 LUFS |
 | Liebende zu bassig | Neu: Klavier und Streicher, leiser Herzschlag. Energie unter 250 Hz 6 statt 89 % |
 | Opfer verkünden zu bassig | Glocke höher und ohne Dröhnen. Energie unter 250 Hz 14 statt 88 % (`opfer`), 56 statt 84 % (`opfer-2`) |
+| Amor soll besser passen | Neu: Pfeilflug und Treffer, echte Harfe (VSCO 2 CE), Windspiel |
+| Ereignis ziehen zu bassig | Tiefen unter 240 Hz stark abgesenkt, gezogene Karte dazu |
+| Der Alte stirbt klingt nicht gut | Neu: Uhr wird langsamer und bleibt stehen, Stock fällt, Harfe in d-Moll und Glocke |
 
 Rezepte: `tools/sound/cue_rollen.py`, `cue_hexe.py`, `cue_stinger.py`.
 

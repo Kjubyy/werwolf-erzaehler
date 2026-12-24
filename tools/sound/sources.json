@@ -50,7 +50,8 @@
     "files": {
       "rifle-mid-1": "glob:gun/rifle/model-1894-mid-shot1.flac",
       "rifle-mid-2": "glob:gun/rifle/model-1894-mid-shot2.flac",
-      "rifle-near-1": "gun/rifle/model-1894-near-shot1.flac"
+      "rifle-near-1": "gun/rifle/model-1894-near-shot1.flac",
+      "pfeil": "sword/flyby/scythian-recurve-arrow-passby-1.flac"
     }
   },
   "animater": {
@@ -62,6 +63,7 @@
       "wing-389634-0": "assets/sounds/surfaces/freesound/wing-389634-0.ogg",
       "wing-561364-0": "assets/sounds/surfaces/freesound/wing-561364-0.ogg",
       "hen-233097-0": { "path": "assets/sounds/wildlife/town/hen-233097-0.ogg", "license_file": "assets/sounds/wildlife/town/License.txt" },
+      "pfeil-treffer": "assets/sounds/surfaces/freesound/arrow-wood-521242-0.ogg",
       "wood-step-1": "assets/sounds/surfaces/freesound/wood-step-485421-0.ogg",
       "wood-step-2": "assets/sounds/surfaces/freesound/wood-step-485421-1.ogg",
       "wood-step-3": "assets/sounds/surfaces/freesound/wood-step-485421-2.ogg",
@@ -84,6 +86,25 @@
       "knarren-2": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak2.ogg",
       "stoff": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/cloth1.ogg",
       "karte": "sounds/lavender-cc0-sounds/kenney_casinoaudio/Audio/cardSlide1.ogg"
+    }
+  },
+  "vsco2": {
+    "kind": "git", "repo": "https://github.com/sgossner/VSCO-2-CE", "ref": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+    "license_file": "LICENSE", "license_check": "contains:CC0 1.0 Universal",
+    "credit": "VSCO 2 Community Edition (Versilian Studios), CC0 1.0",
+    "files": {
+      "windspiel": "VSCO 1 Percussion/varMetal/various/windchimes_asc1.wav",
+      "harfe-F2": "Strings/Harp/KSHarp_F2_mf.wav",
+      "harfe-C3": "Strings/Harp/KSHarp_C3_mf.wav",
+      "harfe-G3": "Strings/Harp/KSHarp_G3_mf.wav",
+      "harfe-D4": "Strings/Harp/KSHarp_D4_mf.wav",
+      "harfe-F4": "Strings/Harp/KSHarp_F4_mf.wav",
+      "harfe-A4": "Strings/Harp/KSHarp_A4_mf.wav",
+      "harfe-C5": "Strings/Harp/KSHarp_C5_mf.wav",
+      "harfe-E5": "Strings/Harp/KSHarp_E5_mf.wav",
+      "harfe-G5": "Strings/Harp/KSHarp_G5_mf.wav",
+      "harfe-D6": "Strings/Harp/KSHarp_D6_mf.wav",
+      "harfe-F6": "Strings/Harp/KSHarp_F6_mf.wav"
     }
   },
   "raisedead": {
