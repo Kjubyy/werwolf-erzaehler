@@ -5,6 +5,14 @@
    "alt:abstimmung#gemurmel",
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L3_rr1.flac",
+   "acoustic-kit/lowtom_L2_rr1.flac",
+   "string-section/string-section_050_l.flac",
+   "string-section/string-section_057_l.flac",
+   "string-section/string-section_065_l.flac",
+   "string-section/string-section_076_l.flac"
   ]
  },
  "abstimmung-2": {
@@ -13,6 +21,14 @@
    "alt:abstimmung#gemurmel",
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L2_rr1.flac",
+   "acoustic-kit/kick_L3_rr1.flac",
+   "acoustic-kit/lowtom_L2_rr1.flac",
+   "string-section/string-section_050_l.flac",
+   "string-section/string-section_057_l.flac",
+   "string-section/string-section_060_l.flac"
   ]
  },
  "abstimmung-3": {
@@ -21,6 +37,15 @@
    "alt:abstimmung#gemurmel",
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L3_rr1.flac",
+   "acoustic-kit/lowtom_L1_rr1.flac",
+   "acoustic-kit/lowtom_L2_rr1.flac",
+   "string-section/string-section_057_l.flac",
+   "string-section/string-section_060_l.flac",
+   "string-section/string-section_065_l.flac",
+   "string-section/string-section_069_l.flac"
   ]
  },
  "abstimmung-4": {
@@ -29,18 +54,55 @@
    "alt:abstimmung#gemurmel",
    "vsco:pack",
    "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L2_rr1.flac",
+   "acoustic-kit/kick_L3_rr1.flac",
+   "acoustic-kit/lowtom_L2_rr1.flac",
+   "french-horn/french-horn_050_l.flac",
+   "french-horn/french-horn_053_l.flac",
+   "french-horn/french-horn_057_l.flac",
+   "french-horn/french-horn_060_l.flac"
   ]
  },
  "alter": {
-  "note": "Überarbeitet: gekürzt (3.8 s), Hit vorn, mono-tauglich",
+  "note": "Der Alte hustet, sein Stock fällt, Harfe sinkt in d-Moll, Glocke",
   "refs": [
-   "alt:alter"
+   "stendhal:husten",
+   "animater:wood-step-1",
+   "animater:wood-step-2",
+   "animater:wood-step-3",
+   "vsco2:harfe-D4",
+   "vsco2:harfe-F4",
+   "vsco2:harfe-A4",
+   "vsco2:harfe-E5",
+   "vsco2:harfe-G5",
+   "raisedead:totenglocke",
+   "vsco:pack"
+  ],
+  "samples": [
+   "string-section/string-section_060_s.flac",
+   "string-section/string-section_065_s.flac",
+   "string-section/string-section_069_s.flac"
   ]
  },
  "amor": {
-  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "note": "Pfeilflug und Treffer, Harfe in F-Dur, Windspiel",
   "refs": [
-   "alt:amor"
+   "sidekick:pfeil",
+   "animater:pfeil-treffer",
+   "vsco2:windspiel",
+   "vsco2:harfe-F2",
+   "vsco2:harfe-C3",
+   "vsco2:harfe-G3",
+   "vsco2:harfe-D4",
+   "vsco2:harfe-F4",
+   "vsco2:harfe-A4",
+   "vsco2:harfe-C5",
+   "vsco2:harfe-E5",
+   "vsco2:harfe-G5",
+   "vsco2:harfe-D6",
+   "vsco2:harfe-F6"
   ]
  },
  "atmo-bach": {
@@ -93,9 +155,21 @@
   ]
  },
  "dieb": {
-  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "note": "Schleichschritte, knarrende Dielen, gezupfte Linie, eine Karte huscht weg (leise)",
   "refs": [
-   "alt:dieb"
+   "robj:knarren",
+   "robj:knarren-2",
+   "robj:stoff",
+   "robj:karte",
+   "animater:wood-step-1",
+   "animater:wood-step-2",
+   "animater:wood-step-3",
+   "vsco:pack"
+  ],
+  "samples": [
+   "double-bass-plucked/double-bass-plucked_052.flac",
+   "double-bass-plucked/double-bass-plucked_056.flac",
+   "double-bass-plucked/double-bass-plucked_059.flac"
   ]
  },
  "dorfdepp": {
@@ -105,9 +179,10 @@
   ]
  },
  "ereignis": {
-  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "note": "Bass zurückgenommen, gezogene Karte dazu",
   "refs": [
-   "alt:ereignis"
+   "alt:ereignis",
+   "robj:karte"
   ]
  },
  "ev-fledermaus": {
@@ -147,9 +222,9 @@
   ]
  },
  "ev-lachen-fern": {
-  "note": "Lachen im Wald, sehr fern",
+  "note": "Lachen der alten Hexe, sehr fern",
   "refs": [
-   "stendhal:laugh-evil-04"
+   "raisedead:alte-hexe"
   ]
  },
  "ev-rabe": {
@@ -183,57 +258,70 @@
   ]
  },
  "floetenspieler": {
-  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (6.2 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:floetenspieler"
   ]
  },
  "floetenspieler-2": {
-  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (6.2 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:floetenspieler-2"
   ]
  },
  "hauptmann": {
-  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (4.9 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:hauptmann"
   ]
  },
  "heiler": {
-  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (5.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:heiler"
   ]
  },
  "heiler-2": {
-  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (5.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:heiler-2"
   ]
  },
  "hexe": {
-  "note": "Hexenlachen 1 + Kessel",
+  "note": "Alte Hexe: ganzes Lachen + Kessel",
   "refs": [
-   "stendhal:witch-cackle-1",
-   "alt:hexe#kessel",
+   "raisedead:alte-hexe",
+   "robj:kessel",
    "vsco:pack"
+  ],
+  "samples": [
+   "string-section/string-section_053_s.flac",
+   "string-section/string-section_060_s.flac"
   ]
  },
  "hexe-2": {
-  "note": "Hexenlachen 2 + Kessel",
+  "note": "Alte Hexe: Kichern ohne Aufschrei, etwas höher + Kessel über Feuer",
   "refs": [
-   "stendhal:laugh-evil-01",
-   "alt:hexe#kessel",
+   "raisedead:alte-hexe",
+   "robj:kessel",
+   "animater:feuer",
    "vsco:pack"
+  ],
+  "samples": [
+   "string-section/string-section_053_s.flac",
+   "string-section/string-section_057_s.flac"
   ]
  },
  "hexe-3": {
-  "note": "Hexenlachen 3 + Kessel",
+  "note": "Alte Hexe: kurzes, helleres Kichern + Kessel",
   "refs": [
-   "stendhal:laugh-evil-04",
-   "alt:hexe#kessel",
+   "raisedead:alte-hexe",
+   "robj:kessel",
    "vsco:pack"
+  ],
+  "samples": [
+   "string-section/string-section_053_s.flac",
+   "string-section/string-section_060_s.flac"
   ]
  },
  "jaeger": {
@@ -261,9 +349,22 @@
   ]
  },
  "liebende": {
-  "note": "Überarbeitet: gekürzt (2.85 s), Hit vorn, mono-tauglich",
+  "note": "Klavier-Perlen in F-Dur, warme Streicher, leiser Herzschlag",
   "refs": [
-   "alt:liebende"
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L1_rr1.flac",
+   "acoustic-kit/kick_L2_rr1.flac",
+   "string-section/string-section_053_s.flac",
+   "string-section/string-section_060_s.flac",
+   "string-section/string-section_069_s.flac",
+   "upright-piano/upright-piano_065_v2.flac",
+   "upright-piano/upright-piano_069_v2.flac",
+   "upright-piano/upright-piano_073_v2.flac",
+   "upright-piano/upright-piano_077_v2.flac",
+   "upright-piano/upright-piano_081_v2.flac"
   ]
  },
  "morgen": {
@@ -474,19 +575,19 @@
   ]
  },
  "nacht": {
-  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (6.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:nacht"
   ]
  },
  "nacht-2": {
-  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:nacht-2"
   ]
  },
  "nacht-3": {
-  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (5.4 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:nacht-3"
   ]
@@ -501,25 +602,38 @@
   ]
  },
  "opfer": {
-  "note": "Überarbeitet: gekürzt (3.7 s), Hit vorn, mono-tauglich",
+  "note": "Totenglocke ohne Dröhnen, Krähe, d-Moll",
   "refs": [
-   "alt:opfer"
+   "raisedead:totenglocke",
+   "animater:crow-1",
+   "vsco:pack"
+  ],
+  "samples": [
+   "string-section/string-section_060_s.flac",
+   "string-section/string-section_065_s.flac",
+   "string-section/string-section_069_s.flac"
   ]
  },
  "opfer-2": {
-  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "note": "etwas tiefere Totenglocke ohne Dröhnen, Nebelkrähe, c-Moll",
   "refs": [
-   "alt:opfer-2"
+   "raisedead:totenglocke",
+   "animater:crow-2",
+   "vsco:pack"
+  ],
+  "samples": [
+   "string-section/string-section_060_s.flac",
+   "string-section/string-section_065_s.flac"
   ]
  },
  "seherin": {
-  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (5.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:seherin"
   ]
  },
  "seherin-2": {
-  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (5.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:seherin-2"
   ]
@@ -567,19 +681,19 @@
   ]
  },
  "werwolf": {
-  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (6.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:werwolf"
   ]
  },
  "werwolf-2": {
-  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (6.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:werwolf-2"
   ]
  },
  "werwolf-3": {
-  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "note": "Überarbeitet: gekürzt (6.5 s), Hit vorn, mono-tauglich",
   "refs": [
    "alt:werwolf-3"
   ]
@@ -592,6 +706,9 @@
    "stendhal:werewolf_growl-02",
    "vsco:pack",
    "alt:werwolf"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L3_rr1.flac"
   ]
  },
  "werwolf-5": {

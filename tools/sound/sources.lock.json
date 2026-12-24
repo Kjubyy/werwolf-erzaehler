@@ -3,12 +3,39 @@
   "commit": "12d9eb397f4d369c595b263587a85a46b1d9f022",
   "credit": "roileaf/animater (Freesound-CC0-Aufnahmen, License.txt je Ordner)",
   "files": {
+   "crow-1": {
+    "license": "CC0",
+    "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/crow/License.txt",
+    "path": "assets/sounds/wildlife/crow/crow-536732-0.ogg",
+    "sha256": "eaa4efe1451ac7718268415fb3c1db88b2bf47f9eb0d48513825a05d465cd324",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/crow/crow-536732-0.ogg"
+   },
+   "crow-2": {
+    "license": "CC0",
+    "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/crow/License.txt",
+    "path": "assets/sounds/wildlife/crow/crow-741366-0.ogg",
+    "sha256": "fbfea97991951ea272e26da2219cee4e233f40f1cc4b6ca5c9593b0e9a2096bd",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/crow/crow-741366-0.ogg"
+   },
+   "feuer": {
+    "license": "CC0",
+    "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/places/fire/License.txt",
+    "path": "assets/sounds/places/fire/fire-pot-451287-0.ogg",
+    "sha256": "2a5555cb12f839707a58921ffe2c658371673e7cc0385dfeebbec9a30f10ab0f",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/places/fire/fire-pot-451287-0.ogg"
+   },
    "hen-233097-0": {
     "license": "CC0",
     "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/town/License.txt",
     "path": "assets/sounds/wildlife/town/hen-233097-0.ogg",
     "sha256": "972517f81bc8b96f552cc56bd697c301a134872428cc9081ebc6dd950087ce84",
     "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/town/hen-233097-0.ogg"
+   },
+   "pfeil-treffer": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/arrow-wood-521242-0.ogg",
+    "sha256": "c7bc64364a0e95abd8bd77f2fd5587f3692720e6d97e9707daeec87d0e3b43cd",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/arrow-wood-521242-0.ogg"
    },
    "wing-362405-0": {
     "license": "CC0",
@@ -27,6 +54,24 @@
     "path": "assets/sounds/surfaces/freesound/wing-561364-0.ogg",
     "sha256": "23dd9295414dd1c8d77a2c90f75d4c336eafc371b76976080fa55d4a8264e51f",
     "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wing-561364-0.ogg"
+   },
+   "wood-step-1": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/wood-step-485421-0.ogg",
+    "sha256": "c6694bf3d4c93877d02f22b7b2e7e004bb2c7c76a8da1e506378060023adb08b",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wood-step-485421-0.ogg"
+   },
+   "wood-step-2": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/wood-step-485421-1.ogg",
+    "sha256": "29b82cc200017f766e159529ba4095517b03dfe4a6f7b48be9c037a63f825ed6",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wood-step-485421-1.ogg"
+   },
+   "wood-step-3": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/wood-step-485421-2.ogg",
+    "sha256": "dd28aef39fbb9958cfa066f773a526e40f59c8b770565fbe55037779e9e481c4",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wood-step-485421-2.ogg"
    }
   },
   "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/License.txt"
@@ -93,6 +138,25 @@
   },
   "license_file": "https://github.com/funcoder/omarchy-ambient/blob/2686c861bff26bc7da55dd8e4e858f6d66d39a41/CREDITS.md"
  },
+ "raisedead": {
+  "commit": "ee05cd3bc55931bf9b27d7e072d53777d4689136",
+  "credit": "Jay-2212/raise-dead CREDITS.md: \"Evil Cackle Laugh 1\" von Nocturnal_Vanguard, https://opengameart.org/content/evil-cackle-laugh-1; Totenglocke eigene Synthese des Projekts",
+  "files": {
+   "alte-hexe": {
+    "license": "CC0",
+    "path": "assets/audio/sfx/witch_cackle_2.ogg",
+    "sha256": "3cd42d9ff5c6022b5c9edd50176dca56246e971720548f31481cf522c2aa4199",
+    "url": "https://github.com/Jay-2212/raise-dead/blob/ee05cd3bc55931bf9b27d7e072d53777d4689136/assets/audio/sfx/witch_cackle_2.ogg"
+   },
+   "totenglocke": {
+    "license": "CC0",
+    "path": "assets/audio/exorcism/rip_bell_toll.ogg",
+    "sha256": "dda43c9359dbffbfeca43ce8f6c203e16af3f596b60c19dd463b06cee9082f8a",
+    "url": "https://github.com/Jay-2212/raise-dead/blob/ee05cd3bc55931bf9b27d7e072d53777d4689136/assets/audio/exorcism/rip_bell_toll.ogg"
+   }
+  },
+  "license_file": "https://github.com/Jay-2212/raise-dead/blob/ee05cd3bc55931bf9b27d7e072d53777d4689136/CREDITS.md"
+ },
  "robj": {
   "commit": "813cc8a0956de622a273504a2d173e1462894e3b",
   "credit": "Spiegel: Robj1925/free-sfx-library; Original https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds (CC0)",
@@ -115,6 +179,36 @@
     "sha256": "4780a38e91688b59899b3679cf3534b4b75654b45a177af9d9fb681c447f7f9a",
     "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/100-CC0-SFX/gong_01.ogg"
    },
+   "karte": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/kenney_casinoaudio/Audio/cardSlide1.ogg",
+    "sha256": "006cf9822d15d7063f8899e56041f41646df30adb6fbd8b974ee5d5420012690",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/kenney_casinoaudio/Audio/cardSlide1.ogg"
+   },
+   "kessel": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/40-cc0-water-splash-slime-sfx/loop_bubbles_02.ogg",
+    "sha256": "e1b572a7a0ed264313b1ed3e66c3ee9839bcc04fd0bea913ff68158208623166",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/40-cc0-water-splash-slime-sfx/loop_bubbles_02.ogg"
+   },
+   "knarren": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak1.ogg",
+    "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak1.ogg"
+   },
+   "knarren-2": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak2.ogg",
+    "sha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak2.ogg"
+   },
+   "stoff": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/cloth1.ogg",
+    "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/cloth1.ogg"
+   },
    "thunder-01": {
     "license": "CC0",
     "path": "sounds/lavender-cc0-sounds/100-cc0-sfx-2/sfx100v2_thunder_01.ogg",
@@ -128,6 +222,12 @@
   "commit": "a3feb1228cb2613effffb58afd052ba2a63cc147",
   "credit": "blkpanfa/sidekick-sounds (The Free Firearm Sound Library, CC0 1.0)",
   "files": {
+   "pfeil": {
+    "license": "CC0",
+    "path": "sword/flyby/scythian-recurve-arrow-passby-1.flac",
+    "sha256": "caf72addd21144a6154e6608eb1e6210c06c65966b254b430e77500e236043a7",
+    "url": "https://github.com/blkpanfa/sidekick-sounds/blob/a3feb1228cb2613effffb58afd052ba2a63cc147/sword/flyby/scythian-recurve-arrow-passby-1.flac"
+   },
    "rifle-mid-1": {
     "license": "CC0",
     "path": "gun/rifle/model-1894-mid-shot1.flac",
@@ -188,6 +288,12 @@
     "path": "data/sounds/lossless_sources/creak-tree-2.flac",
     "sha256": "787228e2b7a81e7c832a71c2f651893ef260beac4c865c4de42a935e98d58b2a",
     "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/creak-tree-2.flac"
+   },
+   "husten": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/cough-male-02.flac",
+    "sha256": "69138b30d7d19c51e5745ad1ab5dec71d674e536f6e2a78604096ac0ec5bc9bb",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/cough-male-02.flac"
    },
    "laugh-evil-01": {
     "license": "CC0",
@@ -284,5 +390,84 @@
   "license_file": "core/LICENSES/VSCO-2-CE-LICENSE-CC0.txt",
   "release": "https://github.com/Diabl0269/agentsynth-sound-packs/releases/download/core-1.0.0/core.zip",
   "sha256": "211f6314ea43182aae8351948d98486696b065c9f7f87c283c8534ca40f47a55"
+ },
+ "vsco2": {
+  "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+  "credit": "VSCO 2 Community Edition (Versilian Studios), CC0 1.0",
+  "files": {
+   "harfe-A4": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_A4_mf.wav",
+    "sha256": "3665f3975cad4a33f46784aa4f896f4b4319ba2b7831e892d975bc38c9f09f23",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_A4_mf.wav"
+   },
+   "harfe-C3": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_C3_mf.wav",
+    "sha256": "e5d232771704e140959819de8cf2a3e0ba49d021ca77354c42664ce4fce6d9f3",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_C3_mf.wav"
+   },
+   "harfe-C5": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_C5_mf.wav",
+    "sha256": "7c8b862f6fd3f1442ed87537af976d84bda8c05a5b4900e8907d570b5202a517",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_C5_mf.wav"
+   },
+   "harfe-D4": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_D4_mf.wav",
+    "sha256": "ebfde8aab4411019e37e3426f4dd88d6a52a38c2d0261d7f10ec63d8ff584dc7",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_D4_mf.wav"
+   },
+   "harfe-D6": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_D6_mf.wav",
+    "sha256": "b040b61fb279efa1a9b9c60dcbd8626a37f57ffb30f3b50747a2123ee4db5bd2",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_D6_mf.wav"
+   },
+   "harfe-E5": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_E5_mf.wav",
+    "sha256": "95dd9ddb0bd15bee7687906e00f25aafcaa43020cc9501f0e8b6cabf0e9a53ec",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_E5_mf.wav"
+   },
+   "harfe-F2": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_F2_mf.wav",
+    "sha256": "d5c0fb42c176af334fd6f6d1b97858556619c51e177efb5b0c6c23bc19ce6dad",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_F2_mf.wav"
+   },
+   "harfe-F4": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_F4_mf.wav",
+    "sha256": "db27ebbb37334c10e06f2ae63f4d9ff555e4d11704fcc6f0bcf503863867e577",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_F4_mf.wav"
+   },
+   "harfe-F6": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_F6_mf.wav",
+    "sha256": "7cf4c012542df737be39900af262fdd980681956e734f43af106718184f34213",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_F6_mf.wav"
+   },
+   "harfe-G3": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_G3_mf.wav",
+    "sha256": "62600eb1b37bc2829ca65351f7ca7e506c9ae472abd5bea0765a8b8fa7df2772",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_G3_mf.wav"
+   },
+   "harfe-G5": {
+    "license": "CC0",
+    "path": "Strings/Harp/KSHarp_G5_mf.wav",
+    "sha256": "f2004dfc617997fbabc6f849add2af06f4f859361c44a8fca0f993dc7f999540",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_G5_mf.wav"
+   },
+   "windspiel": {
+    "license": "CC0",
+    "path": "VSCO 1 Percussion/varMetal/various/windchimes_asc1.wav",
+    "sha256": "4da1f0ec4ed2d94902a35995faef9ce2bd747a525761c0db7ace093359939693",
+    "url": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/VSCO 1 Percussion/varMetal/various/windchimes_asc1.wav"
+   }
+  },
+  "license_file": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE"
  }
 }

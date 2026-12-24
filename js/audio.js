@@ -32,7 +32,7 @@ export function tailOf(buf) {
   }
   return last < 0 ? buf.duration : Math.min(buf.duration, (last + 1) / buf.sampleRate);
 }
-const FX_FADE = 0.25; // Sekunden Ausblenden, wenn ein Rollen-Sound abgebrochen wird
+const FX_FADE = 0.6; // Sekunden Ausblenden, wenn ein Rollen-Sound abgebrochen wird
 export const BACKGROUND_GRACE = 30; // s im Hintergrund, bevor der Ton ausblendet und pausiert (kurzer App-Wechsel bleibt hörbar)
 // Regler 0…1 → Verstärkung. Quadratisch, damit die untere Reglerhälfte nicht fast den ganzen leisen Bereich abdeckt.
 export const gainFor = (v) => v * v;
