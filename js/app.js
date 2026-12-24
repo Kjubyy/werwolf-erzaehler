@@ -5,14 +5,14 @@ import { soundscape, soundsOf, upcomingSounds } from './soundscape.js';
 import {
   createGame, currentStep, peekNext, next, prev, setDead, endGame,
   resumeGame, canPrev, progress, isLastOfRound, roundSteps,
-  canNext, confirmEvent, endEvent, eventList, setCallDead,
+  canNext, confirmEvent, endEvent, eventList, setCallDead, roleSealed,
 } from './game.js';
 import { SoundBoard, LEVELS, DEFAULT_LEVELS, TEST_TONE, DEFAULT_VOLUME, VOLUME_CURVE, storedVolume } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
 import { snapshot, fxEvents } from './fxevents.js';
 import { livingState, applyLiving } from './living.js';
 import { setPlayers, withPlayerFields } from './players.js';
-import { initDashboard } from './dashboard.js';
+import { initDashboard, sealChip } from './dashboard.js';
 import { parseGame, serializeGame, isNewerGame, writeStored } from './storage.js';
 import { TitleScene } from './title-scene.js';
 import { initControls } from './controls.js';
@@ -732,6 +732,7 @@ function render(autoplay) {
   b.toggle('night', locked || step.phase === 'night'); // Ende bleibt gedimmt
   b.toggle('optional', !locked && step.optional);
   b.toggle('gate', !locked && step.gate);
+  b.toggle('amor', !locked && step.id === 'amor'); // einziger Schritt mit kleiner liegender Karte auf jedem Bildschirm
   b.toggle('ended', locked);
   for (const w of winnersFor('neumond')) b.toggle(`win-${w.id}`, locked && game.ended === w.id);
   if (changed) {
@@ -914,6 +915,12 @@ function renderDeadChips(step) {
     b.className = 'chip';
     b.dataset.role = r.id;
     b.setAttribute('aria-pressed', String(game.dead.includes(r.id)));
+    if (roleSealed(game, r.id)) {
+      const name = document.createElement('span');
+      name.textContent = r.name;
+      b.append(name);
+      return sealChip(b, art('totenkopf'));
+    }
     b.append(art(r.art, 'art'), r.name);
     b.addEventListener('click', () => go(setDead(game, r.id, !game.dead.includes(r.id)), false));
     return b;

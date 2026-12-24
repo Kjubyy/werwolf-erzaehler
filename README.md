@@ -55,7 +55,7 @@ Klang-Ebenen:
 - Zum Abhören aller Klänge, Szenen und Übergänge: lokal [`tools/hoerprobe.html`](tools/hoerprobe.html) öffnen (`python3 -m http.server 8080`, dann `http://localhost:8080/tools/hoerprobe.html`).
 
 ## Bilder
-Die Figuren stammen von [game-icons.net](https://game-icons.net) (Lorc, Delapouite, DarkZaitzev, Skoll), Lizenz [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Liste pro Figur: [`icons/LICENSES.md`](icons/LICENSES.md). Bedien-Icons, Dorf-Horizont und Ornamente sind eigene Zeichnungen. Neu bauen: `tools/build-sprite.py` (Anleitung im Kopf der Datei).
+Die Figuren stammen von [game-icons.net](https://game-icons.net) (Lorc, Delapouite, DarkZaitzev, Skoll, sbed), Lizenz [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Liste pro Figur: [`icons/LICENSES.md`](icons/LICENSES.md). Bedien-Icons, Dorf-Horizont und Ornamente sind eigene Zeichnungen. Neu bauen: `tools/build-sprite.py` (Anleitung im Kopf der Datei).
 
 ## Schrift
 *Grenze Gotisch* (Omnibus-Type), lokal eingebunden, Lizenz: SIL Open Font License 1.1 ([`fonts/OFL.txt`](fonts/OFL.txt))

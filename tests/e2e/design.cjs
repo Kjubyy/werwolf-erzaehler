@@ -185,7 +185,7 @@ const checks = {
     ok((await asked()).length === 0, 'Frage bleibt nach der Wahl');
     const dead = await p.evaluate(() => JSON.parse(localStorage.getItem('werwolf-game')).dead);
     ok(dead.join() === 'seherin', `tote Rollen: ${dead.join()}`);
-    // Weiter ohne Antwort: Bei der Abstimmung kommt die Frage wieder, auch wenn Cem dort nicht in der Liste steht
+    // Weiter ohne Antwort: Bei der Abstimmung kommt die Frage wieder, auch wenn Cem dort gesperrt ist
     await chip('Cem');
     await chip('Dora');
     // Mehrere offen: nur eine Frage, zum zuletzt Gestorbenen
@@ -207,7 +207,9 @@ const checks = {
     await p.click('.card-q .chip:has-text("Dorfbewohner")');
     ok((await asked()).length === 0, 'Frage bleibt nach „Dorfbewohner“');
     const vote = await p.locator('#track-panel > .chips .chip').allTextContents();
-    ok(vote.join() === 'Ben,Emil,Fritz', `unter „verurteilt“: ${vote.join(', ')}`); // ohne Nacht-Tote, mit dem wiederbelebten Ben
+    ok(vote.length === 6, `unter „verurteilt“: ${vote.join(', ')}`); // alle bleiben sichtbar
+    const open6 = await p.locator('#track-panel > .chips .chip:enabled').allTextContents();
+    ok(open6.join() === 'Ben,Emil,Fritz', `antippbar: ${open6.join(', ')}`); // ohne Nacht-Tote, mit dem wiederbelebten Ben
     const seen = [];
     await p.click('#btn-next');
     for (let i = 0; i < 40 && (await label(p)) !== 'Opfer verkünden'; i++) { seen.push(await label(p)); await advance(p); }
@@ -811,7 +813,7 @@ const checks = {
     o = await play({ width: 820, height: 1180 });
     const card = await box(o.page, '#step-card');
     const cue = await o.page.$eval('#step-cue', (e) => parseFloat(getComputedStyle(e).fontSize));
-    if (card.height < 540) fails.push(`Tablet: Karte nur ${Math.round(card.height)} px hoch`);
+    if (card.height < 430) fails.push(`Tablet: Karte nur ${Math.round(card.height)} px hoch`);
     if (cue < 20) fails.push(`Tablet: Tipp nur ${cue} px`);
     await o.context.close();
     // Desktop: Tipp nicht kleiner als Vorschau; Fallkarten nicht breiter als 520 px
@@ -1127,7 +1129,7 @@ const checks = {
   // Rand der Eingabe-Spalte, ohne Hinweis (Schwelle lag bei über 4 px). Ganz unten gescrollt ist die Maske wieder weg.
   async P2b_maske_ab_1px(browser) {
     const errors = [];
-    const t = await open(browser, { viewport: { width: 1200, height: 750 }, setup: { mode: 'neumond', chosen: { neumond: ['werwolf', 'jaeger', 'suendenbock', 'dorfdepp', 'alter'] } } });
+    const t = await open(browser, { viewport: { width: 1200, height: 560 }, setup: { mode: 'neumond', chosen: { neumond: ['werwolf', 'jaeger', 'suendenbock', 'dorfdepp', 'alter'] } } });
     const p = t.page;
     await p.click('#btn-quick');
     await toStep(p, 'Was ist heute passiert?');
@@ -1137,15 +1139,15 @@ const checks = {
       .map((e) => ({ cls: e.className, over: e.scrollHeight - e.clientHeight - e.scrollTop, mask: (getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage || 'none') !== 'none' })));
     const before = await measure();
     const cut = before.filter((b) => b.over >= 1);
-    ok(cut.length > 0, `1200×750: Testlage passt ganz (${before.map((b) => `${b.cls} ${b.over}`).join(', ')}); der Check prüft nichts`);
-    for (const b of cut) ok(b.mask, `1200×750, 4 Fälle: ${b.cls} ragt ${b.over} px über den Rand, ohne Maske`);
+    ok(cut.length > 0, `1200×560: Testlage passt ganz (${before.map((b) => `${b.cls} ${b.over}`).join(', ')}); der Check prüft nichts`);
+    for (const b of cut) ok(b.mask, `1200×560, 4 Fälle: ${b.cls} ragt ${b.over} px über den Rand, ohne Maske`);
     await p.$$eval('#play .stage, #play .stage-text', (els) => els.forEach((e) => { e.scrollTop = e.scrollHeight; }));
     await p.waitForTimeout(100);
     const after = await measure();
-    for (const b of after) ok(!b.mask, `1200×750: Maske bleibt ganz unten stehen (${b.cls})`);
+    for (const b of after) ok(!b.mask, `1200×560: Maske bleibt ganz unten stehen (${b.cls})`);
     errors.push(...t.errors);
     await t.context.close();
-    return { errors, info: `1200×750: ${cut.map((b) => `${b.cls} ${b.over} px → Maske`).join(', ')}, unten frei` };
+    return { errors, info: `1200×560: ${cut.map((b) => `${b.cls} ${b.over} px → Maske`).join(', ')}, unten frei` };
   },
   // Polish 8.2 F3: Legt sich die Karte hin (Eingabe-Schritt) oder stellt sie sich auf, springt sie nicht:
   // Im ersten Bild steht sie noch an der alten Oberkante und gleitet dann (nur transform) an ihren Platz.
@@ -1671,6 +1673,134 @@ const checks = {
     await context.close();
     ok(fails.length === 0, fails.join(' · '));
     return { errors, info: `7 Regler: Wischen ohne Wirkung, Ziehen regelt, Blatt scrollt` };
+  },
+  // Kleinere Karten: Auf jedem Schritt bleibt das Medaillon rund und der Name ganz auf der Karte, ohne Überlappung
+  async W0_kleine_karten(browser) {
+    const errors = [];
+    const chosen = { neumond: ['werwolf', ...STD, 'heiler', 'floetenspieler', 'alter', 'suendenbock', 'dorfdepp'] };
+    await Promise.all([[320, 568], [360, 640], [390, 844], [667, 375], [844, 390], [1366, 768], [1920, 1080]].map(async ([width, height]) => {
+      const t = await open(browser, { viewport: { width, height }, ctx: { reducedMotion: 'reduce' }, setup: { mode: 'neumond', chosen } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      for (let last = false; !last; await advance(p)) {
+        const name = await label(p);
+        last = name === 'Was ist heute passiert?';
+        const bad = await p.evaluate(() => {
+          const l = document.getElementById('step-label');
+          const f = document.querySelector('#step-card .card-front').getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(l);
+          const n = range.getBoundingClientRect();
+          const i = document.getElementById('step-icon').getBoundingClientRect();
+          return [
+            (n.left < f.left + 4 || n.right > f.right - 4 || n.bottom > f.bottom - 4 || l.scrollWidth > l.clientWidth + 1) && 'Name angeschnitten',
+            Math.abs(i.width - i.height) > 2 && `Medaillon oval (${Math.round(i.width)}×${Math.round(i.height)})`,
+            f.height > f.width && (i.top < f.top + 2 || i.bottom > n.top + 2) && 'Medaillon überlappt',
+          ].filter(Boolean).join(', ');
+        });
+        if (bad) errors.push(`${width}×${height} ${name}: ${bad}`);
+      }
+      errors.push(...t.errors);
+      await t.context.close();
+    }));
+    ok(errors.length === 0, errors.join(' · '));
+    return { errors, info: '7 Größen, alle Schritte der ersten Runde' };
+  },
+  // Nur der Amor-Schritt zeigt ein kleines liegendes Rechteck, auf jedem Bildschirm, mit und ohne Spielerliste
+  async W1_amor_rechteck(browser) {
+    const errors = [];
+    const infos = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 820, height: 1180 }, { width: 1024, height: 768 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+      for (const dashboard of [false, true]) {
+        const at = `${viewport.width}×${viewport.height}${dashboard ? ' mit Spielern' : ''}`;
+        const t = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, dashboard, names: NAMES } });
+        const p = t.page;
+        await p.click('#btn-quick');
+        await toStep(p, 'Amor');
+        await settled(p);
+        const card = await box(p, '#step-card');
+        const stage = await box(p, '#play .stage');
+        ok(card.width > card.height * 2 && card.width <= 420 && card.height <= 120, `${at}: Amor-Karte ${Math.round(card.width)}×${Math.round(card.height)}`);
+        ok(card.y >= stage.y - 1, `${at}: Amor-Karte oben abgeschnitten`);
+        const name = await p.$eval('#step-label', (e) => e.scrollWidth <= e.clientWidth + 1);
+        ok(name, `${at}: Name abgeschnitten`);
+        const cue = await box(p, '#step-cue');
+        const panel = dashboard ? await box(p, '#track-panel') : cue;
+        ok(Math.min(cue.y, panel.y) >= card.y + card.height, `${at}: Tipp oder Auswahl nicht unter der Karte`);
+        await shot(p, `w1-amor-${viewport.width}${dashboard ? '-spieler' : ''}`);
+        if (!dashboard) {
+          await p.click('#btn-next'); // Liebende: wieder die stehende Karte
+          await settled(p);
+          const next = await box(p, '#step-card');
+          ok(next.height > next.width, `${at}: Liebende liegt ebenfalls`);
+          await shot(p, `w1-liebende-${viewport.width}`);
+        }
+        infos.push(`${at} ${Math.round(card.width)}×${Math.round(card.height)}`);
+        errors.push(...t.errors);
+        await t.context.close();
+      }
+    }
+    return { errors, info: infos.join('; ') };
+  },
+  // Früher Gestorbene bleiben bei der Abstimmung sichtbar: Totenkopf, „bereits tot“, nicht antippbar; Korrektur im Menü
+  async W2_tote_gesperrt(browser) {
+    const errors = [];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080 }]) {
+      const t = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+      const p = t.page;
+      const chip = (n) => p.locator(`#track-panel > .chips .chip:has-text("${n}")`);
+      await p.click('#btn-quick');
+      await toStep(p, 'Opfer verkünden');
+      await chip('Anna').click();
+      await p.click('.card-q .chip:has-text("Seherin")');
+      await toStep(p, 'Diskussion & Abstimmung');
+      await chip('Ben').click();
+      await p.waitForSelector('.card-q .chip:enabled');
+      await p.click('.card-q .chip:has-text("Dorfbewohner")');
+      const look = (n) => chip(n).evaluate((e) => ({ off: e.disabled, skull: !!e.querySelector('use[href="#totenkopf"]'), text: e.textContent, h: e.getBoundingClientRect().height, opacity: +getComputedStyle(e).opacity, strike: getComputedStyle(e.querySelector('span:not(.sr-only)')).textDecorationLine }));
+      let anna = await look('Anna');
+      ok(anna.off && anna.skull && /bereits tot/.test(anna.text) && /Seherin/.test(anna.text), `Anna: ${JSON.stringify(anna)}`);
+      ok(anna.opacity < 1 && anna.strike === 'line-through' && anna.h >= 44, `Anna sieht nicht gesperrt aus: ${JSON.stringify(anna)}`);
+      let ben = await look('Ben');
+      ok(!ben.off && !ben.skull, `eben Verurteilter gesperrt: ${JSON.stringify(ben)}`);
+      await settled(p);
+      await shot(p, `w2-tag1-${viewport.width}`);
+      // zurück zum Opfer: der Tod vom Tag ist dort gesperrt, der aus der Nacht änderbar
+      while ((await label(p)) !== 'Opfer verkünden') await p.click('#btn-prev');
+      ok((await look('Ben')).off && !(await look('Anna')).off, 'Opfer nach dem Zurückblättern falsch gesperrt');
+      // nächste Runde: beide gesperrt
+      await toStep(p, 'Nacht beginnt');
+      await toStep(p, 'Diskussion & Abstimmung');
+      anna = await look('Anna'); ben = await look('Ben');
+      ok(anna.off && ben.off && ben.skull, `Runde 2: ${JSON.stringify([anna, ben])}`);
+      await shot(p, `w2-tag2-${viewport.width}`);
+      // Korrektur über das Menü
+      await p.click('#btn-menu');
+      await p.click('#players-summary button');
+      await p.locator('#players-list li:has-text("Ben") input[type="checkbox"]').click();
+      await p.keyboard.press('Escape');
+      await p.keyboard.press('Escape');
+      ben = await look('Ben');
+      ok(!ben.off && !ben.skull, `Ben nach der Korrektur: ${JSON.stringify(ben)}`);
+      errors.push(...t.errors);
+      await t.context.close();
+    }
+    // ohne Spielerliste: Rollen-Chips beim Opfer, tote Rolle aus Runde 1 in Runde 2 gesperrt
+    const t = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD } } });
+    const p = t.page;
+    await p.click('#btn-quick');
+    await toStep(p, 'Opfer verkünden');
+    const role = p.locator('#dead-chips .chip[data-role="seherin"]');
+    await role.click();
+    ok(await role.isEnabled(), 'eben gestorbene Rolle gesperrt');
+    await toStep(p, 'Nacht beginnt');
+    await toStep(p, 'Opfer verkünden');
+    ok(await role.isDisabled() && /bereits tot/.test(await role.textContent()), 'tote Rolle aus Runde 1 nicht gesperrt');
+    await settled(p);
+    await shot(p, 'w2-rollen-390');
+    errors.push(...t.errors);
+    await t.context.close();
+    return { errors, info: 'gesperrt mit Totenkopf, eigene Hälfte änderbar, Korrektur im Menü' };
   },
 };
 

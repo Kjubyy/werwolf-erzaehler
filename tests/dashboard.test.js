@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, next, currentStep } from '../js/game.js';
 import { parseGame, serializeGame } from '../js/storage.js';
 import { setPlayers, setRole, setPlayerDead } from '../js/players.js';
-import { stageNote, victimChoices, cardChoices, openCards } from '../js/dashboard.js';
+import { stageNote, victimChoices, isSealed, cardChoices, openCards } from '../js/dashboard.js';
 
 const game = () => setRole(setRole(setPlayers(createGame('standard', ['werwolf', 'seherin', 'hexe']), ['Anna', 'Ben', 'Cem']), 'p2', 'seherin'), 'p3', 'dorf');
 
@@ -36,17 +36,41 @@ test('Opfer-Auswahl: Lebende und in dieser Runde Gestorbene, keine alten Toten',
 const toStep = (g, id) => { while (currentStep(g).id !== id) g = next(g); return g; };
 const names = (list) => list.map((p) => p.name);
 
-test('Abstimmung: Nacht-Tote derselben Runde stehen nicht unter „Wer wurde verurteilt?“', () => {
+const sealed = (g, step) => names(victimChoices(g, step).filter((p) => isSealed(g, p.id, step)));
+
+test('Abstimmung: Nacht-Tote derselben Runde bleiben sichtbar, sind aber gesperrt', () => {
   let g = setPlayers(createGame('standard', ['werwolf', 'seherin']), ['Anna', 'Ben', 'Cem']);
   g = setPlayerDead(toStep(g, 'opfer'), 'p1', true);
   g = setPlayerDead(toStep(g, 'abstimmung'), 'p2', true);
-  assert.deepEqual(names(victimChoices(g, 'abstimmung')), ['Ben', 'Cem']);
+  assert.deepEqual(names(victimChoices(g, 'abstimmung')), ['Anna', 'Ben', 'Cem']);
+  assert.deepEqual(sealed(g, 'abstimmung'), ['Anna']);
+  // zurückgeblättert: Beim Opfer ist nur der Tod der Nacht änderbar, nicht der vom Tag
   assert.deepEqual(names(victimChoices(g, 'opfer')), ['Anna', 'Ben', 'Cem']);
+  assert.deepEqual(sealed(g, 'opfer'), ['Ben']);
   // nach Speichern und Laden bleibt die Unterscheidung erhalten
-  assert.deepEqual(names(victimChoices(parseGame(serializeGame(g)), 'abstimmung')), ['Ben', 'Cem']);
-  // ältere Verlaufs-Einträge ohne Schritt: wie bisher anzeigen
+  assert.deepEqual(sealed(parseGame(serializeGame(g)), 'abstimmung'), ['Anna']);
+  // ältere Verlaufs-Einträge ohne Schritt: Hälfte unbekannt, in derselben Runde änderbar
   const alt = { ...g, log: g.log.map(({ step, ...e }) => e) };
-  assert.deepEqual(names(victimChoices(alt, 'abstimmung')), ['Anna', 'Ben', 'Cem']);
+  assert.deepEqual(sealed(alt, 'abstimmung'), []);
+});
+
+test('Abstimmung: Tote früherer Runden bleiben sichtbar und gesperrt, auch ohne Verlaufs-Eintrag', () => {
+  let g = setPlayers(createGame('standard', ['werwolf', 'seherin']), ['Anna', 'Ben', 'Cem']);
+  g = setPlayerDead(toStep(g, 'abstimmung'), 'p1', true);
+  assert.deepEqual(sealed(g, 'abstimmung'), []);
+  g = toStep(next(g), 'abstimmung');
+  assert.equal(g.round, 2);
+  assert.deepEqual(names(victimChoices(g, 'abstimmung')), ['Anna', 'Ben', 'Cem']);
+  assert.deepEqual(sealed(g, 'abstimmung'), ['Anna']);
+  assert.deepEqual(sealed({ ...g, log: [] }, 'abstimmung'), ['Anna']);
+});
+
+test('Sperre: Im Menü während der Nacht markiert zählt zur Nacht, am Tag zum Tag', () => {
+  const start = setPlayers(createGame('standard', ['werwolf', 'hauptmann']), ['Anna', 'Ben']);
+  const night = setPlayerDead(toStep(start, 'werwolf'), 'p1', true);
+  assert.deepEqual([sealed(night, 'opfer'), sealed(night, 'abstimmung')], [[], ['Anna']]);
+  const day = setPlayerDead(toStep(start, 'hauptmann'), 'p1', true);
+  assert.deepEqual([sealed(day, 'opfer'), sealed(day, 'abstimmung')], [['Anna'], []]);
 });
 
 test('Kartenfrage: nur noch nicht vergebene Rollen, Werwölfe und Dorfbewohner immer', () => {
@@ -55,30 +79,31 @@ test('Kartenfrage: nur noch nicht vergebene Rollen, Werwölfe und Dorfbewohner i
   assert.deepEqual(cardChoices(g).map((r) => r.id), ['dorf', 'werwolf', 'hexe']);
 });
 
-test('Abstimmung: Wer in den Sonderfällen stirbt, bleibt sichtbar', () => {
+test('Abstimmung: Wer in den Sonderfällen stirbt, bleibt sichtbar und änderbar', () => {
   let g = setPlayers(createGame('standard', ['werwolf', 'jaeger']), ['Anna', 'Ben']);
   g = setPlayerDead(toStep(g, 'sonderfaelle'), 'p1', true);
   assert.deepEqual(names(victimChoices(g, 'abstimmung')), ['Anna', 'Ben']);
+  assert.deepEqual(sealed(g, 'abstimmung'), []);
 });
 
 test('Abstimmung: Es zählt der letzte Tod nach einer Wiederbelebung', () => {
   const start = setPlayers(createGame('standard', ['werwolf', 'seherin']), ['Anna', 'Ben']);
   const at = (g, step) => toStep({ ...g, index: 0 }, step); // auch zurückblättern
-  // erst in der Nacht, dann (wiederbelebt) verurteilt: sichtbar
+  // erst in der Nacht, dann (wiederbelebt) verurteilt: änderbar
   let g = setPlayerDead(at(start, 'opfer'), 'p1', true);
   g = setPlayerDead(setPlayerDead(g, 'p1', false), 'p1', false);
   g = setPlayerDead(at(g, 'abstimmung'), 'p1', true);
-  assert.deepEqual(names(victimChoices(g, 'abstimmung')), ['Anna', 'Ben']);
-  // erst verurteilt, dann wiederbelebt und beim Opfer eingetragen: ausgeblendet
+  assert.deepEqual(sealed(g, 'abstimmung'), []);
+  // erst verurteilt, dann wiederbelebt und beim Opfer eingetragen: gesperrt
   g = setPlayerDead(g, 'p1', false);
   g = setPlayerDead(at(g, 'opfer'), 'p1', true);
-  assert.deepEqual(names(victimChoices(g, 'abstimmung')), ['Ben']);
+  assert.deepEqual(sealed(g, 'abstimmung'), ['Anna']);
 });
 
-test('Abstimmung: Ein Fehltipp beim Opfer, wieder zurückgenommen, blendet niemanden aus', () => {
+test('Abstimmung: Ein Fehltipp beim Opfer, wieder zurückgenommen, sperrt niemanden', () => {
   let g = toStep(setPlayers(createGame('standard', ['werwolf', 'seherin']), ['Anna', 'Ben']), 'opfer');
   g = setPlayerDead(setPlayerDead(g, 'p1', true), 'p1', false);
-  assert.deepEqual(names(victimChoices(toStep(g, 'abstimmung'), 'abstimmung')), ['Anna', 'Ben']);
+  assert.deepEqual(sealed(toStep(g, 'abstimmung'), 'abstimmung'), []);
 });
 
 test('Kartenfrage: offene Karten, der zuletzt Gestorbene zuerst', () => {

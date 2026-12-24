@@ -4,6 +4,7 @@ import {
   assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, potionLocked, protect, lastProtected,
   setCard, revive, setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
 } from './players.js';
+import { NIGHT } from './flow.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,13 +21,15 @@ function el(tag, props = {}, ...kids) {
 }
 
 // Auswahl-Chips für Spieler (aria-pressed zeigt die Auswahl)
-function chips(list, { pressed = () => false, disabled = () => false, note = () => null, onPick, cls = '' }) {
+function chips(list, { pressed = () => false, disabled = () => false, note = () => null, seal = () => null, onPick, cls = '' }) {
   return el('div', { class: 'chips' }, ...list.map((p) => {
     const n = note(p);
-    return el('button', {
+    const skull = seal(p); // Totenkopf eines gesperrten Toten oder null
+    const chip = el('button', {
       class: `chip ${cls}`.trim(), 'aria-pressed': String(pressed(p)), disabled: disabled(p), 'data-id': p.id,
       onclick: () => onPick(p),
     }, el('span', {}, p.name), n ? el('small', {}, n) : null);
+    return skull ? sealChip(chip, skull) : chip;
   }));
 }
 
@@ -40,18 +43,44 @@ export function stageNote(g, p) {
 }
 
 // Wer steht unter „Wer ist heute Nacht gestorben?“ bzw. „Wer wurde verurteilt?“:
-// alle Lebenden und alle, die in dieser Runde gestorben sind (ihr Haken lässt sich so zurücknehmen).
-// Wer früher starb, war in einem Verlaufs-Eintrag dieser Runde schon tot und fällt heraus.
-// Bei der Abstimmung (stepId) fehlen auch die, die schon vor ihr gestorben sind (Nacht und Morgen).
+// bei der Abstimmung alle (früher Gestorbene gesperrt, siehe isSealed), beim Opfer die Lebenden und wer in dieser Runde starb.
 export function victimChoices(g, stepId) {
   const w = withPlayerFields(g);
-  const fresh = new Set();
-  for (const e of w.log) {
-    if (e.round !== g.round || !e.before?.players) continue;
-    for (const p of e.before.players) if (!p.dead) fresh.add(p.id);
-  }
-  const early = stepId === 'abstimmung' ? diedBeforeVote(w) : new Set();
-  return w.players.filter((p) => !p.dead || (fresh.has(p.id) && !early.has(p.id)));
+  if (stepId === 'abstimmung') return w.players;
+  const last = lastDeaths(w);
+  return w.players.filter((p) => !p.dead || last.get(p.id)?.round >= g.round);
+}
+
+// Tote sind auf der Bühne nur in derselben Runde und Hälfte (Nacht oder Tag) änderbar, in der sie starben.
+// Korrekturen danach gehen über das Menü. Ohne Verlaufs-Eintrag (gekürzt) gilt der Tod als alt;
+// Einträge ohne Schritt (ältere Spielstände) kennen die Hälfte nicht, dort zählt nur die Runde.
+export function isSealed(g, id, stepId) {
+  const w = withPlayerFields(g);
+  if (!player(w, id)?.dead) return false;
+  const death = lastDeaths(w).get(id);
+  if (!death || death.round !== g.round) return true;
+  return !!death.step && half(death.step) !== half(stepId);
+}
+
+// Morgen und Opfer zählen zur Nacht davor (wie in der Chronik)
+const NIGHT_STEPS = new Set([...NIGHT.map((s) => s.id), 'morgen', 'opfer']);
+const half = (stepId) => (NIGHT_STEPS.has(stepId) ? 'night' : 'day');
+
+// Für jeden Spieler zählt sein letzter Tod (nach einer Wiederbelebung der neue).
+function lastDeaths(w) {
+  const last = new Map();
+  eachDeath(w, (id, e) => last.set(id, e));
+  return last;
+}
+
+// Gesperrter Chip eines Toten: Totenkopf statt Auswahl, nicht antippbar; für Screenreader „bereits tot“.
+export function sealChip(button, skull) {
+  button.classList.add('sealed');
+  button.disabled = true;
+  button.removeAttribute('aria-pressed'); // keine Auswahl mehr
+  button.prepend(skull);
+  button.append(el('span', { class: 'sr-only' }, ', bereits tot'));
+  return button;
 }
 
 // Jeder Tod laut Verlauf in zeitlicher Folge: Vorher lebend, danach (nächster Eintrag bzw. jetzt) tot.
@@ -62,17 +91,6 @@ function eachDeath(w, visit) {
       if (!p.dead && after.find((q) => q.id === p.id)?.dead) visit(p.id, e, i);
     }
   });
-}
-
-// Für jeden Spieler zählt sein letzter Tod in dieser Runde; Einträge ohne Schritt (ältere Spielstände) zählen nicht.
-function diedBeforeVote(w) {
-  const early = new Set();
-  eachDeath(w, (id, e) => {
-    if (e.round !== w.round) return;
-    if (e.step && e.step !== 'abstimmung' && e.step !== 'sonderfaelle') early.add(id);
-    else early.delete(id);
-  });
-  return early;
 }
 
 // Tote ohne bekannte Karte, der zuletzt Gestorbene zuerst (ohne Verlaufs-Eintrag hinten, in Spielerreihenfolge).
@@ -215,6 +233,7 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         const victims = victimChoices(g, step.id);
         parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(victims, {
           cls: 'death',
+          seal: (p) => (isSealed(g, p.id, step.id) ? art('totenkopf') : null),
           pressed: (p) => p.dead,
           note: (p) => stageNote(g, p),
           onPick: (p) => go(p.dead ? revive(getGame(), p.id) : setPlayerDead(getGame(), p.id, true)),
