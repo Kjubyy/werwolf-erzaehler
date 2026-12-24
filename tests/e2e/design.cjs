@@ -274,6 +274,9 @@ const checks = {
       ok(n.disc === 1 && n.hits === 0 && n.x === want.x && n.y === want.y, `${viewport.width}px nach Neuaufbau: Sonne bei ${n.x},${n.y} statt ${want.x},${want.y} (disc ${n.disc})`);
       await p.click('#btn-next');
       await p.waitForTimeout(1500);
+      // Breit und quer stehen die Eingaben neben der Karte (Polish F3): Wächst die Spalte noch (Stumm-Hinweis), zieht die
+      // Sonne ein zweites Mal um. Gemessen wird, wenn der Umzug durch ist.
+      await p.waitForFunction(() => !window.__fx.tweens.some((t) => t.key === 'sunSwap') && window.__fx.state.sunSwap < 0.01, null, { timeout: 5000 }).catch(() => {});
       const r = await sun(p);
       await shot(p, `a06-sonne-${viewport.width}`);
       ok(inImage(r, viewport), `${viewport.width}px: Sonne außerhalb des Bildes (x=${r.x})`);
@@ -820,18 +823,20 @@ const checks = {
     const cases = await box(o.page, '#cases');
     if (cases.width > 530) fails.push(`Desktop: Fallkarten ${Math.round(cases.width)} px breit`);
     await o.context.close();
-    // Desktop, 1 und 3 Fälle: letzter Knopf in voller Breite, Gruppe mittig zur Karte
+    // Desktop, 1 und 3 Fälle: letzter Knopf in voller Breite der Gruppe; die Gruppe steht rechts neben der stehenden Karte
+    // (Polish F3: breit und quer legt sich die Karte nicht hin, früher Gruppe mittig unter der liegenden Karte)
     for (const [chosen, n] of [[['werwolf', 'jaeger'], 1], [['werwolf', 'jaeger', 'suendenbock', 'dorfdepp'], 3]]) {
       for (const viewport of [{ width: 1920, height: 1080 }, { width: 1024, height: 768 }]) {
         o = await play(viewport, { mode: 'neumond', chosen: { neumond: chosen } });
         await toStep(o.page, 'Was ist heute passiert?');
         await o.page.waitForTimeout(900);
         const c = await box(o.page, '#step-card');
+        const g = await box(o.page, '#cases');
         const all = await o.page.$$eval('#cases button', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, width: r.width }; }));
         const last = all[all.length - 1];
-        const off = last.x + last.width / 2 - (c.x + c.width / 2);
         if (all.length !== n) fails.push(`${n} Fälle erwartet, ${all.length} da`);
-        else if (Math.abs(off) > 4 || Math.abs(last.width - c.width) > 4) fails.push(`${viewport.width}, ${n} Fälle: Knopf ${Math.round(last.width)} px, ${Math.round(off)} px neben der Kartenmitte`);
+        else if (Math.abs(last.x - g.x) > 4 || Math.abs(last.width - g.width) > 4) fails.push(`${viewport.width}, ${n} Fälle: letzter Knopf ${Math.round(last.width)} von ${Math.round(g.width)} px`);
+        else if (g.x < c.x + c.width) fails.push(`${viewport.width}, ${n} Fälle: Gruppe nicht rechts der Karte (x ${Math.round(g.x)} < ${Math.round(c.x + c.width)})`);
         await shot(o.page, `a16-faelle-${n}-${viewport.width}`);
         await o.context.close();
       }
@@ -1098,6 +1103,79 @@ const checks = {
     errors.push(...q.errors);
     await q.context.close();
     infos.push('844px quer: Ereignis antippbar');
+    return { errors, info: infos.join('; ') };
+  },
+  // Polish 8.2 F3: Legt sich die Karte hin (Eingabe-Schritt) oder stellt sie sich auf, springt sie nicht:
+  // Im ersten Bild steht sie noch an der alten Oberkante und gleitet dann (nur transform) an ihren Platz.
+  // Breit und quer bleibt die Karte stehen, Tipp und Eingaben stehen rechts daneben (kein Sprung, F12).
+  async P3_karte_ohne_sprung(browser) {
+    const errors = [];
+    const infos = [];
+    const rect = (p) => p.$eval('#step-card', (e) => { const b = e.getBoundingClientRect(); return { x: Math.round(b.x + b.width / 2), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }; });
+    // Weiter tippen und die Karte im ersten Bild nach dem Wechsel messen (mitsamt laufender Transformation)
+    const firstFrame = (p) => p.evaluate(() => new Promise((res) => {
+      document.getElementById('btn-next').click();
+      requestAnimationFrame(() => {
+        const e = document.getElementById('step-card');
+        const b = e.getBoundingClientRect();
+        const props = e.getAnimations().flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k))).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k));
+        res({ x: Math.round(b.x + b.width / 2), y: Math.round(b.y), props: [...new Set(props)] });
+      });
+    }));
+    for (const viewport of [{ width: 390, height: 844 }, { width: 820, height: 1180 }]) {
+      const t = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      await toStep(p, 'Werwölfe');
+      await settled(p);
+      const stand = await rect(p);
+      const first = await firstFrame(p); // → Hexe: liegende Karte
+      await settled(p);
+      const lie = await rect(p);
+      ok(lie.w > lie.h && stand.h > stand.w, `${viewport.width}px: Testlage stimmt nicht (stehend ${stand.w}×${stand.h}, liegend ${lie.w}×${lie.h})`);
+      ok(Math.abs(lie.y - stand.y) > 40, `${viewport.width}px: Oberkante bleibt ohnehin (${stand.y} → ${lie.y}); der Check prüft nichts`);
+      ok(Math.abs(first.y - stand.y) <= 12, `${viewport.width}px: Karte springt von y=${stand.y} sofort auf y=${first.y} (Ziel ${lie.y})`);
+      ok(first.props.every((k) => k === 'transform' || k === 'opacity'), `${viewport.width}px: Übergang animiert ${first.props.join(', ')}`);
+      // zurück zur stehenden Karte (Morgen)
+      const back = await firstFrame(p);
+      await settled(p);
+      const up = await rect(p);
+      ok(Math.abs(back.y - lie.y) <= 12, `${viewport.width}px: stehende Karte springt von y=${lie.y} sofort auf y=${back.y} (Ziel ${up.y})`);
+      errors.push(...t.errors);
+      await t.context.close();
+      infos.push(`${viewport.width}px ${stand.y}→${lie.y} gleitet (erstes Bild ${first.y})`);
+    }
+    // reduzierte Bewegung: sofort am Ziel
+    {
+      const t = await open(browser, { ctx: { reducedMotion: 'reduce' }, setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+      await t.page.click('#btn-quick');
+      await toStep(t.page, 'Werwölfe');
+      const first = await firstFrame(t.page);
+      ok(first.props.length === 0, `reduzierte Bewegung: Karte gleitet (${first.props.join(', ')})`);
+      errors.push(...t.errors);
+      await t.context.close();
+    }
+    // breit und quer: Karte bleibt stehen und an ihrem Platz, Tipp rechts daneben
+    for (const viewport of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]) {
+      const t = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      await toStep(p, 'Werwölfe');
+      await settled(p);
+      const a = await rect(p);
+      await p.click('#btn-next');
+      await settled(p);
+      const b = await rect(p);
+      const cue = await box(p, '#step-cue');
+      const panel = await box(p, '#track-panel');
+      ok(Math.abs(a.x - b.x) <= 2 && Math.abs(a.y - b.y) <= 2 && Math.abs(a.h - b.h) <= 2, `${viewport.width}px: Karte wandert ${a.x},${a.y} ${a.w}×${a.h} → ${b.x},${b.y} ${b.w}×${b.h}`);
+      ok(cue.x > b.x + b.w / 2 && panel.x > b.x + b.w / 2, `${viewport.width}px: Tipp/Eingaben nicht rechts der Karte (Tipp x=${Math.round(cue.x)}, Eingaben x=${Math.round(panel.x)})`);
+      ok(cue.y < panel.y, `${viewport.width}px: Tipp steht unter den Eingaben`);
+      await shot(p, `p3-breit-${viewport.width}`);
+      errors.push(...t.errors);
+      await t.context.close();
+      infos.push(`${viewport.width}px Karte bleibt`);
+    }
     return { errors, info: infos.join('; ') };
   },
   // IMP-AUDIT-06: senkrechtes Wischen auf einem Regler scrollt, verstellt aber nichts; waagerechtes Ziehen regelt

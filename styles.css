@@ -617,19 +617,22 @@ body.playing #step-icon { cursor: pointer; } /* Antippen stoppt den laufenden To
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) { #step-sham { display: none; } }
 .stage-text { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; }
 #play .stage .stage-text { min-height: 0; flex-shrink: 1; overflow-y: auto; scrollbar-width: thin; }
-body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { flex-shrink: 0; overflow: visible; }
-/* Abfrage-Schritt: erst die Frage, dann Tipp und Vorschau */
-body.track #step-cue { order: 1; }
-body.track #up-next { order: 2; }
+/* Sonderfall-, Ereignis- und Abfrage-Schritt in einer Spalte (Handy, Tablet hochkant, Handy quer): liegende Karte,
+   darunter Fall-Karten bzw. Formular. Breit und quer bleibt die Karte stehen, Eingaben stehen rechts (siehe unten). */
+@media not all and (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
+  body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { flex-shrink: 0; overflow: visible; }
+  /* Abfrage-Schritt: erst die Frage, dann Tipp und Vorschau */
+  body.track #step-cue { order: 1; }
+  body.track #up-next { order: 2; }
 
-/* Sonderfall- und Ereignis-Schritt: liegende Karte, darunter Fall-Karten bzw. Formular */
-body.optional #step-card, body.gate #step-card, body.track #step-card { height: auto; aspect-ratio: auto; width: min(100%, 520px); }
-body.optional .card-inner, body.gate .card-inner, body.track .card-inner { height: auto; }
-body.optional .card-front, body.gate .card-front, body.track .card-front { position: relative; flex-direction: row; padding: var(--space-3) var(--space-4); gap: var(--space-3); }
-body.optional .card-front::before, body.gate .card-front::before, body.track .card-front::before, body.optional .card-front::after, body.gate .card-front::after, body.track .card-front::after { display: none; }
-body.optional #step-icon, body.gate #step-icon, body.track #step-icon { width: 64px; }
-body.optional #step-label, body.gate #step-label, body.track #step-label { width: auto; flex: 1; font-size: var(--text-2xl); background: none; border: 0; clip-path: none; padding: 0; text-align: left; }
-body.optional .card-back, body.gate .card-back, body.track .card-back { display: none; }
+  body.optional #step-card, body.gate #step-card, body.track #step-card { height: auto; aspect-ratio: auto; width: min(100%, 520px); }
+  body.optional .card-inner, body.gate .card-inner, body.track .card-inner { height: auto; }
+  body.optional .card-front, body.gate .card-front, body.track .card-front { position: relative; flex-direction: row; padding: var(--space-3) var(--space-4); gap: var(--space-3); }
+  body.optional .card-front::before, body.gate .card-front::before, body.track .card-front::before, body.optional .card-front::after, body.gate .card-front::after, body.track .card-front::after { display: none; }
+  body.optional #step-icon, body.gate #step-icon, body.track #step-icon { width: 64px; }
+  body.optional #step-label, body.gate #step-label, body.track #step-label { width: auto; flex: 1; font-size: var(--text-2xl); background: none; border: 0; clip-path: none; padding: 0; text-align: left; }
+  body.optional .card-back, body.gate .card-back, body.track .card-back { display: none; }
+}
 
 /* Spielende: Siegerkarte größer, Rand in der Siegerfarbe */
 body.ended #step-card { --card-h: min(52vh, 120vw, 520px); }
@@ -639,7 +642,9 @@ body.ended #step-card { --card-h: min(52vh, 120vw, 520px); }
 #play .stage.enter .stage-text { animation: rise 0.4s var(--ease-out) 0.25s both; }
 @keyframes flip { from { transform: rotateY(-180deg) scale(0.92); } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-body.optional #play .stage.enter .card-inner, body.gate #play .stage.enter .card-inner, body.track #play .stage.enter .card-inner { animation: rise 0.35s var(--ease-out) both; }
+@media not all and (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
+  body.optional #play .stage.enter .card-inner, body.gate #play .stage.enter .card-inner, body.track #play .stage.enter .card-inner { animation: rise 0.35s var(--ease-out) both; }
+}
 
 /* Kapitel-Banner beim Wechsel Nacht/Tag */
 #phase-banner {
@@ -742,7 +747,8 @@ body.fx #play::before { display: none; }
   #roles .checklist label:has(input:checked) { translate: none; }
   input[type="range"]:active::-webkit-slider-thumb { scale: none; }
   body.playing #step-card::after { animation: none; opacity: 1; } /* ruhiger Ring statt Glimmen */
-  #play .stage.enter .card-inner, #play .stage.enter .stage-text { animation: fade 0.2s ease both; }
+  #play .stage.enter .card-inner, #play .stage.enter .stage-text,
+  body:is(.optional, .gate, .track) #play .stage.enter .card-inner { animation: fade 0.2s ease both; }
   #phase-banner.show { animation: fade-banner 1.4s ease both; }
   @keyframes fade { from { opacity: 0; } }
   @keyframes fade-banner { 0%, 100% { opacity: 0; } 15%, 75% { opacity: 1; } }
@@ -887,16 +893,13 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   }
   #play .playbar { grid-area: bar; }
   #play .stage { grid-area: stage; flex-direction: row; gap: clamp(24px, 4vw, 64px); justify-content: center; align-items: center; }
-  body.optional #play .stage, body.gate #play .stage, body.track #play .stage { flex-direction: column; gap: var(--space-4); justify-content: safe center; }
   #step-card { --card-h: min(100cqh, 620px); }
   body.ended #step-card { --card-h: min(100cqh, 640px); }
   .stage-text {
     align-items: flex-start; text-align: left; width: auto;
     flex: 0 1 560px; min-width: 0; max-width: 560px; max-height: 100%; overflow-y: auto; scrollbar-width: thin;
   }
-  body.optional .stage-text { align-items: center; max-width: none; width: 100%; }
-  body.gate .stage-text, body.track .stage-text { align-items: center; text-align: center; max-width: 520px; width: 100%; }
-  body.optional .stage-text, body.gate .stage-text, body.track .stage-text { flex: none; max-height: none; overflow: visible; }
+  /* Eingabe-Schritte: Die Karte bleibt stehen und an ihrem Platz, Tipp oben rechts, Eingaben darunter (kein Layoutsprung) */
   #step-cue { max-width: 46ch; }
   #up-next { justify-content: flex-start; }
   #play .stage #cases { max-width: 520px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } /* so breit wie die liegende Karte */

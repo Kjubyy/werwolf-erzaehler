@@ -660,6 +660,18 @@ function showPhaseBanner(step) {
   banner.classList.add('show');
 }
 
+// Stehende ↔ liegende Karte: statt zu springen gleitet sie von der alten Oberkante (und Mitte) an ihren Platz.
+// Nur transform, damit nichts neu umbricht; bei reduzierter Bewegung steht sie sofort am Ziel.
+function slideCard(from) {
+  const card = $('step-card');
+  const to = card.getBoundingClientRect();
+  if ((from.height > from.width) === (to.height > to.width)) return; // gleiche Lage: das Umblättern genügt
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+  const dy = from.top - to.top;
+  if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+  card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+}
+
 let lastKey = null;
 let stepStinger = null; // Stinger-Liste des gezeigten Schritts: „Nochmal“ bleibt dabei, auch wenn die Stufe inzwischen steigt
 function render(autoplay) {
@@ -667,6 +679,8 @@ function render(autoplay) {
   // Laufenden Effekt nur abbrechen, wenn sich der Schritt wirklich geändert hat (nicht z. B. beim Markieren im Menü).
   const key = locked ? `end:${game.ended}` : `${game.round}:${currentStep(game).id}`;
   const changed = key !== lastKey;
+  // Lage der Karte vor dem Wechsel: Legt sie sich hin oder stellt sie sich auf, gleitet sie von hier an ihren Platz
+  const cardFrom = changed && lastKey !== null && playActive() && !reducedMotion.matches ? $('step-card').getBoundingClientRect() : null;
   if (changed) {
     soundGen++;
     audio.stopFx();
@@ -696,6 +710,7 @@ function render(autoplay) {
     // erst nach dem vollständigen Aufbau messen (Fall-Knöpfe, Ereignis-Formular, Abfrage verschieben die Karte);
     // wer bis dahin das Spiel verlassen hat, baut die Effekt-Ebene nicht wieder auf
     requestAnimationFrame(() => { if (playActive()) fx.handle(ev, $('step-card').getBoundingClientRect()); });
+    if (cardFrom) requestAnimationFrame(() => slideCard(cardFrom)); // nach der Effekt-Messung: Funken zielen auf den Endplatz
   }
   const living = livingState(game);
   applyLiving(living, fx); // lebendiger Hintergrund: bei jedem Rendern, kostet nichts ohne Änderung
