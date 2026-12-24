@@ -1141,6 +1141,24 @@ const checks = {
       await settled(p);
       const up = await rect(p);
       ok(Math.abs(back.y - lie.y) <= 12, `${viewport.width}px: stehende Karte springt von y=${lie.y} sofort auf y=${back.y} (Ziel ${up.y})`);
+      // schnelles Weiter/Zurück (→ ← im 60-ms-Takt, Review I1): Die Karte gleitet von ihrer sichtbaren Lage weiter,
+      // kein Bild springt mehr als 40 px (die Gleitbewegung selbst schafft höchstens etwa 30 px je Bild)
+      if (viewport.width === 820) {
+        for (let i = 0; i < 4 && (await label(p)) !== 'Werwölfe'; i++) await p.click('#btn-prev'); // Morgen → Hexe → Werwölfe
+        await settled(p);
+        await p.evaluate(() => {
+          window.__ys = [];
+          // nach dem Bild messen (rAF, dann Task): alle rAF-Rückrufe des Bildes, auch der Gleitstart, sind dann gelaufen
+          const loop = () => setTimeout(() => { if (!window.__on) return; window.__ys.push(document.getElementById('step-card').getBoundingClientRect().y); requestAnimationFrame(loop); }, 0);
+          window.__on = true; requestAnimationFrame(loop);
+        });
+        for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) { await p.keyboard.press(k); await p.waitForTimeout(60); }
+        await p.waitForTimeout(600);
+        const ys = await p.evaluate(() => { window.__on = false; return window.__ys; });
+        const jump = Math.max(...ys.slice(1).map((y, i) => Math.abs(y - ys[i])));
+        ok(jump <= 40, `${viewport.width}px → ← im 60-ms-Takt: Karte springt ${Math.round(jump)} px in einem Bild (${ys.map(Math.round).join(" ")})`);
+        infos.push(`${viewport.width}px schnell → ←: höchstens ${Math.round(jump)} px je Bild`);
+      }
       errors.push(...t.errors);
       await t.context.close();
       infos.push(`${viewport.width}px ${stand.y}→${lie.y} gleitet (erstes Bild ${first.y})`);

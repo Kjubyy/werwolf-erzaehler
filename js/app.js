@@ -662,14 +662,21 @@ function showPhaseBanner(step) {
 
 // Stehende ↔ liegende Karte: statt zu springen gleitet sie von der alten Oberkante (und Mitte) an ihren Platz.
 // Nur transform, damit nichts neu umbricht; bei reduzierter Bewegung steht sie sofort am Ziel.
+// from ist die sichtbare Lage samt einer noch laufenden Gleitbewegung (schnelles Weiter/Zurück): Von dort geht es weiter.
+// Das Ziel wird erst gemessen, wenn die alte Bewegung beendet ist, sonst stimmt die Strecke nicht und die Karte springt.
+// Sanftes ease-out (kubisch): höchstens etwa 30 px je Bild, auch bei 190 px Weg am Tablet.
+let slideAnim = null;
 function slideCard(from) {
   const card = $('step-card');
+  const moving = slideAnim?.playState === 'running';
+  slideAnim?.cancel();
+  slideAnim = null;
   const to = card.getBoundingClientRect();
-  if ((from.height > from.width) === (to.height > to.width)) return; // gleiche Lage: das Umblättern genügt
+  if (!moving && (from.height > from.width) === (to.height > to.width)) return; // gleiche Lage: das Umblättern genügt
   const dx = from.left + from.width / 2 - (to.left + to.width / 2);
   const dy = from.top - to.top;
   if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
-  card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  slideAnim = card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' });
 }
 
 let lastKey = null;
