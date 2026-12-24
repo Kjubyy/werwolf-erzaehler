@@ -147,7 +147,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 - **Chronik:** Nacht-Balken #5a6cb4 (`--chron-night`), Tag-Balken im Morgenrot-Akzent #f0ad6e (`--chron-day`).
 - **Hauptknopf:** folgt dem Akzent des Bildschirms (Tag Morgenrot, Start Kerzengold); nachts dunkler Bernstein mit Rand #b8913f.
 
-**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins. Gewählt heißt deshalb überall: getönte Fläche (18 % Akzent; Spielart-Karte 12 %), 2 px Akzentrand, Text in `--text`, nie eine volle Goldfläche und kein Schein. Verbraucht (Hexentrank) ist gestrichelt, gedimmt und durchgestrichen. Tot sieht überall gleich aus: 1 px Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche (mit Hausregel zeigt die Bühne keine toten Rollen). Tote Spieler-Chips nennen darunter klein ihre aufgedeckte Karte, auch „Dorfbewohner“; gestrichen ist nur der Name. Der Mond ist nachts auf 78 % gedämpft.
+**The Kerzen Rule.** Pro Seite leuchtet nur ein Element hell; nachts keins. Gewählt heißt deshalb überall: getönte Fläche (18 % Akzent; Spielart-Karte 12 %), 2 px Akzentrand, Text in `--text`, nie eine volle Goldfläche und kein Schein. Verbraucht (Hexentrank) ist gestrichelt, gedimmt und durchgestrichen; ab der nächsten Nacht dazu gesperrt mit grauer Fläche und Schloss. Tot sieht überall gleich aus: 1 px Glutrot-Rand, gedimmt, durchgestrichen, keine Fläche (mit Hausregel zeigt die Bühne keine toten Rollen). Tote Spieler-Chips nennen darunter klein ihre aufgedeckte Karte, auch „Dorfbewohner“; gestrichen ist nur der Name. Der Mond ist nachts auf 78 % gedämpft.
 
 ## Typography
 - **Grenze Gotisch** (lokal, OFL): Schrittname (Display), App-Titel mit goldener Initiale (Headline), Kapitel und Dialog-Titel (Title), Hauptknöpfe.

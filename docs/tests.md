@@ -31,7 +31,7 @@
 
 | Datei | Prüft |
 |---|---|
-| `rewind.cjs` | Von Nacht 3 bis zum ersten Schritt zurück (Klick, ←, Bild↑), exakt rückwärts |
+| `rewind.cjs` | Von Nacht 3 bis zum ersten Schritt zurück (Klick, ←, Bild↑), exakt rückwärts; Sperre verbrauchter Hexentränke über Nächte, Zurückblättern, Neuladen und Rückgängig |
 | `storage-matrix.cjs` | Speichern und Laden, Szenarien A–N (Tabelle unten) |
 | `second-game.cjs` | Zweites Spiel in derselben Sitzung: Effekt-Ebene ohne SVG-Dorf darüber |
 | `dead-cases.cjs` | Jäger am Opfer abhaken: „Jäger schießt“ bleibt. Haken im Menü beim Sonderfall-Schritt: kein Sprung in die Nacht. Knöpfe folgen der Fall-Liste ohne Schrittwechsel |

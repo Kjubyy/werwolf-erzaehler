@@ -525,6 +525,9 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 .chip.potion[aria-pressed="true"] span { text-decoration: line-through; }
 .chip.potion[aria-pressed="true"] small { color: var(--muted); }
 .chip:disabled { opacity: 0.45; }
+/* ab der nächsten Nacht gesperrt: graue Fläche mit Schloss; ohne Abblenden, damit „verbraucht in Nacht X“ lesbar bleibt */
+.chip.potion:disabled { opacity: 1; background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.chip.potion small svg.art { color: inherit; width: 1.1em; height: 1.1em; margin-right: 0.3em; vertical-align: -0.15em; }
 .dead-chips, .card-q { width: 100%; display: grid; gap: var(--space-1); }
 .dead-chips .chip { flex-direction: row; gap: var(--space-1); }
 .dead-chips .chip svg.art { width: 22px; height: 22px; }

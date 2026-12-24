@@ -1,7 +1,7 @@
 // Oberfläche der optionalen Spielerverwaltung: Spieler-Dialog, Sonderaktionen im Schritt, Verlauf im Menü.
 // Alle Änderungen laufen über players.js; die App übergibt nur Zugriff auf den Spielstand.
 import {
-  assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, protect, lastProtected,
+  assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, potionLocked, protect, lastProtected,
   setCard, revive, setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
 } from './players.js';
 
@@ -176,8 +176,9 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
       if (step.id === 'hexe') {
         const potion = (kind, label) => {
           const used = t[kind];
-          return el('button', { class: 'chip potion', 'aria-pressed': String(!!used), onclick: () => go(usePotion(getGame(), kind, !used)) },
-            el('span', {}, label), el('small', {}, used ? `verbraucht in Nacht ${used}` : 'noch da'));
+          const locked = potionLocked(g, kind);
+          return el('button', { class: 'chip potion', 'aria-pressed': String(!!used), disabled: locked, onclick: () => go(usePotion(getGame(), kind, !used)) },
+            el('span', {}, label), el('small', {}, locked ? art('i-lock') : null, used ? `verbraucht in Nacht ${used}` : 'noch da'));
         };
         parts.push(el('p', { class: 'track-q' }, 'Tränke'), el('div', { class: 'chips' }, potion('heal', 'Heiltrank'), potion('poison', 'Gifttrank')));
       }

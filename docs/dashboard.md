@@ -14,7 +14,7 @@ Alles hier ist **optional** und per Schalter *Spieler-Dashboard* (Start-Bildschi
 
 - Eine Rolle gilt als tot, wenn **alle** Spieler mit dieser Rolle tot sind (Werwölfe erst, wenn alle tot sind). Rollen ohne zugeordnete Spieler bleiben manuell.
 - Heiler: Die Person der letzten Nacht ist gesperrt (Regel: nicht zweimal hintereinander).
-- Hexe: je Trank einmal pro Spiel.
+- Hexe: je Trank einmal pro Spiel. In der Nacht des Einsatzes lässt er sich noch zurücknehmen, in jeder anderen ist er gesperrt (grau, Schloss, „verbraucht in Nacht X“). *Rückgängig* im Menü geht weiterhin.
 
 ## Was die App **nicht** tut
 

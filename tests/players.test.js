@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, next, currentStep, setDead } from '../js/game.js';
+import { createGame, next, prev, confirmEvent, currentStep, setDead } from '../js/game.js';
 import { parseGame, serializeGame } from '../js/storage.js';
 import {
   setPlayers, addPlayer, setRole, setPlayerDead, usePotion, protect, lastProtected, setMayor,
   toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, assignableRoles, withPlayerFields,
-  cleanName, uniqueNames, setCard, revive, publicLogText,
+  cleanName, uniqueNames, setCard, revive, publicLogText, potionLocked,
 } from '../js/players.js';
 
 const base = () => setPlayers(createGame('neumond', ['werwolf', 'seherin', 'hexe', 'heiler', 'amor', 'hauptmann']), ['Anna', 'Ben', 'Cem', 'Dora', ' anna ', '']);
@@ -57,6 +57,48 @@ test('Hexe: jeder Trank einmal, mit Runde', () => {
   g = usePotion(g, 'poison', true);
   assert.equal(g.track.poison, 1);
   assert.equal(undo(g).track.poison, null);
+});
+
+const toRound = (g, round) => { while (g.round < round) g = next(g.events[g.round] ? g : confirmEvent(g)); return g; };
+
+test('Hexe: benutzter Trank ist in derselben Nacht zurücknehmbar', () => {
+  const g = usePotion(base(), 'heal', true);
+  assert.equal(potionLocked(g, 'heal'), false);
+  assert.equal(usePotion(g, 'heal', false).track.heal, null);
+});
+
+test('Hexe: ab der nächsten Nacht ist der benutzte Trank gesperrt, der andere nicht', () => {
+  const g = toRound(usePotion(base(), 'heal', true), 2);
+  assert.equal(potionLocked(g, 'heal'), true);
+  assert.equal(usePotion(g, 'heal', false), g);
+  assert.equal(potionLocked(g, 'poison'), false);
+  assert.equal(usePotion(g, 'poison', true).track.poison, 2);
+});
+
+test('Hexe: Zurückblättern in die Nacht des Einsatzes gibt den Trank wieder frei, davor bleibt er gesperrt', () => {
+  let g = toRound(usePotion(toRound(base(), 2), 'poison', true), 3);
+  assert.equal(potionLocked(g, 'poison'), true);
+  while (g.round > 2) g = prev(g);
+  assert.equal(potionLocked(g, 'poison'), false);
+  while (g.round > 1) g = prev(g);
+  assert.equal(potionLocked(g, 'poison'), true);
+  assert.equal(usePotion(g, 'poison', false), g);
+});
+
+test('Hexe: Rückgängig im Menü gibt auch einen gesperrten Trank zurück', () => {
+  const g = undo(toRound(usePotion(base(), 'heal', true), 2));
+  assert.equal(g.track.heal, null);
+  assert.equal(potionLocked(g, 'heal'), false);
+  assert.equal(usePotion(g, 'heal', true).track.heal, 2);
+});
+
+test('Hexe: Sperre gilt auch nach dem Laden, alte Spielstände ohne Tränke bleiben lesbar', () => {
+  const used = toRound(usePotion(base(), 'heal', true), 2);
+  assert.equal(potionLocked(parseGame(serializeGame(used)), 'heal'), true);
+  const { track, log, players, ...old } = used;
+  const loaded = parseGame(JSON.stringify(old));
+  assert.equal(potionLocked(loaded, 'heal'), false);
+  assert.equal(potionLocked(old, 'heal'), false);
 });
 
 test('Heiler: nicht zweimal hintereinander dieselbe Person', () => {

@@ -158,10 +158,17 @@ export function setPlayerDead(g, id, dead) {
 }
 
 // --- Sonderaktionen -----------------------------------------------------
+// Verbrauchter Trank: nur in der Nacht des Einsatzes zurücknehmbar (Fehltipp), in jeder anderen gesperrt.
+// Zurückgeblättert gilt dasselbe; „Rückgängig“ im Menü geht immer.
+export function potionLocked(g, kind) {
+  const used = withPlayerFields(g).track[kind];
+  return !!used && used !== g.round;
+}
+
 export function usePotion(g, kind, used) {
   if (kind !== 'heal' && kind !== 'poison') return g;
   const t = withPlayerFields(g).track;
-  if (!!t[kind] === used) return g;
+  if (!!t[kind] === used || potionLocked(g, kind)) return g;
   const name = kind === 'heal' ? 'Heiltrank' : 'Gifttrank';
   return act(g, used ? `Hexe: ${name} benutzt` : `Hexe: ${name} wieder verfügbar`, (x) => ({ ...x, track: { ...x.track, [kind]: used ? g.round : null } }));
 }
