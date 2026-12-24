@@ -25,7 +25,7 @@
 
 ## Weitere Browser-Prüfungen (`tests/e2e/*.cjs`)
 
-`smoke.cjs` läuft zuerst: Einrichtung, erste Nacht, Menü und Klang-Mischung, Spielende, Sonderfälle, Ereigniskarte, beschädigter Spielstand, Layouts von hochkant bis 1920 px. `controls.cjs` prüft die Tippflächen (mindestens 44 px) auf Titelbild, Einrichtung, Spiel und Menü, Schalter und Regler, und dass der Mond in 4 Bildschirmgrößen nichts verdeckt.
+`smoke.cjs` läuft zuerst: Einrichtung, erste Nacht, Menü und Klang-Mischung, Spielende, Sonderfälle, Ereigniskarte, beschädigter Spielstand, Layouts von hochkant bis 1920 px. `controls.cjs` prüft die Tippflächen (mindestens 44 px) auf Titelbild, Einrichtung, Spiel und Menü, Schalter und Regler, dass der Mond in 4 Bildschirmgrößen nichts verdeckt, und die Version im Menü mit „Was ist neu“ (Version wie in `js/version.js`, Escape, X und Knopf schließen).
 
 `journeys.cjs`, `rewind.cjs`, `storage-matrix.cjs`, `second-game.cjs`, `dead-cases.cjs`, `quickstart.cjs`, `endings.cjs`, `keys.cjs`, `audio-pause.cjs` und `audio-mode.cjs` nutzen `tests/e2e/lib.cjs`: leerer Speicher je Test, alle Browser-Kontexte werden nach jedem Test geschlossen. Einzeln: `node tests/e2e/<datei>.cjs http://localhost:8080/ [Namensanfang]`. `smoke.cjs`, `controls.cjs`, `design.cjs` und `audio.cjs` bringen eigene Helfer mit.
 

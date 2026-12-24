@@ -45,3 +45,42 @@ test('Service Worker lässt Werkstatt-Seiten in tools/ in Ruhe (nicht im Offline
   assert.equal(handled('http://x/werwolf-erzaehler/js/tools/x.js', 'no-cors'), true);
   assert.equal(handled('http://x/tools/index.html', 'navigate'), true);
 });
+
+test('Version: index.html, js/version.js und package.json nennen den neuesten Changelog-Eintrag', async () => {
+  const { CHANGELOG, VERSION } = await import('../js/version.js');
+  assert.ok(CHANGELOG.length > 0, 'Changelog ist leer');
+  assert.equal(VERSION, CHANGELOG[0].version, 'VERSION folgt nicht dem neuesten Eintrag');
+  const html = readFileSync(new URL('index.html', root), 'utf8');
+  assert.equal(html.match(/<span id="app-version">([^<]*)<\/span>/)?.[1], VERSION, 'Version im Menü (index.html)');
+  const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
+  assert.equal(pkg.version, VERSION, 'package.json');
+  // Keine zweite, hart verdrahtete Version in js/
+  for (const f of readdirSync(new URL('js/', root))) {
+    if (f === 'version.js') continue;
+    assert.ok(!readFileSync(new URL(`js/${f}`, root), 'utf8').includes(`'${VERSION}'`), `js/${f} nennt die Version selbst`);
+  }
+});
+
+test('Changelog: Versionen eindeutig, neueste zuerst, jeder Eintrag mit Datum, Titel und Punkten', async () => {
+  const { CHANGELOG, formatMonth } = await import('../js/version.js');
+  const num = (v) => v.split('.').map(Number);
+  const seen = new Set();
+  CHANGELOG.forEach((e, i) => {
+    assert.match(e.version, /^\d+\.\d+\.\d+$/, e.version);
+    assert.ok(!seen.has(e.version), `doppelt: ${e.version}`);
+    seen.add(e.version);
+    if (i > 0) {
+      const [a, b] = [num(CHANGELOG[i - 1].version), num(e.version)];
+      const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+      assert.ok(cmp > 0, `${CHANGELOG[i - 1].version} muss neuer sein als ${e.version}`);
+    }
+    assert.match(e.date, /^\d{4}-(0[1-9]|1[0-2])$/, e.date);
+    assert.match(formatMonth(e.date), /^[A-ZÄ][a-zä]+ \d{4}$/);
+    assert.ok(e.title.trim(), 'Titel fehlt');
+    assert.ok(e.groups.length > 0);
+    for (const g of e.groups) {
+      assert.ok(g.title.trim() && g.items.length > 0, g.title);
+      for (const item of g.items) assert.ok(item.trim().length > 10, item);
+    }
+  });
+});

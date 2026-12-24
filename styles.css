@@ -808,6 +808,21 @@ dialog .checklist label { background: var(--bg); }
 .help-list { padding-left: 1.2em; line-height: 1.5; }
 .help-list li { margin-bottom: var(--space-2); }
 .credits { margin-top: var(--space-2); font-size: var(--text-xs); }
+/* Fußzeile im Menü: Version dezent, öffnet „Was ist neu“ */
+.menu-foot { display: flex; justify-content: center; margin-top: var(--space-4); padding-top: var(--space-2);
+  border-top: var(--border-w) solid color-mix(in srgb, var(--line) 50%, transparent); }
+.version-btn { font-size: var(--text-s); font-family: var(--book); font-variant-numeric: tabular-nums; padding-inline: var(--space-2); }
+/* Was ist neu: wie die Hilfe, Versionen als Kapitel, Themen als Menü-Überschriften */
+.changelog { margin-top: var(--space-2); }
+.release + .release { margin-top: var(--space-5); }
+.release-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin: 0;
+  font-family: var(--display); font-size: var(--text-xl); font-weight: 700; color: var(--text); }
+.release-date { font-family: var(--book); font-style: italic; font-weight: 400; font-size: var(--text-s); color: var(--muted); }
+.release-title { margin: var(--space-1) 0 0; font-family: var(--book); color: var(--muted); }
+.release-group { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 0;
+  font-family: var(--book); font-style: italic; font-size: var(--text-l); font-weight: 600; color: var(--text); }
+.release-group::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.release .help-list { margin: var(--space-2) 0 0; max-width: 65ch; }
 
 /* Menü: am Handy Blatt von unten, breit als Seitenleiste rechts. Inhalt in Gruppen mit gleicher Überschrift. */
 dialog#menu {
@@ -815,7 +830,7 @@ dialog#menu {
   border-radius: var(--radius-l) var(--radius-l) 0 0; border-bottom: 0;
   padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
 }
-dialog#menu .dialog-head {
+dialog#menu .dialog-head, dialog#changelog .dialog-head { /* Schließen bleibt beim Scrollen sichtbar */
   position: sticky; top: calc(-1 * var(--pad)); z-index: 1; background: var(--panel);
   margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0; padding: var(--space-3) var(--pad) var(--space-2);
 }

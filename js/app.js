@@ -16,6 +16,7 @@ import { initDashboard } from './dashboard.js';
 import { parseGame, serializeGame, isNewerGame, writeStored } from './storage.js';
 import { TitleScene } from './title-scene.js';
 import { initControls } from './controls.js';
+import { VERSION, renderChangelog } from './version.js';
 import { guardSlider } from './slider-guard.js';
 import { createChronicle, enterStep, leaveApp, returnApp, recordChanges, deathPhase, deathText, finish, summarize, formatDuration } from './chronicle.js';
 
@@ -1201,6 +1202,8 @@ $('btn-new').addEventListener('click', async () => {
   saveGame();
   goStart(true);
 });
+$('app-version').textContent = VERSION;
+$('btn-changelog').addEventListener('click', () => { renderChangelog($('changelog-body')); $('changelog').showModal(); });
 document.querySelectorAll('[data-help]').forEach((b) => b.addEventListener('click', () => $('help').showModal()));
 document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 

@@ -360,6 +360,9 @@
         <button id="btn-close" class="primary">Zurück zum Spiel</button>
       </div>
     </section>
+    <footer class="menu-foot">
+      <button id="btn-changelog" class="quiet version-btn" aria-haspopup="dialog">Version <span id="app-version">1.0.0</span> · Was ist neu</button>
+    </footer>
   </dialog>
 
   <dialog id="players-dialog" aria-labelledby="players-dialog-title">
@@ -429,6 +432,15 @@
     </ul>
     <p class="note credits">Figuren: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> von Lorc, Delapouite, DarkZaitzev und Skoll, Lizenz <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Schrift: Grenze Gotisch (OFL).</p>
     <button class="primary" data-close>Verstanden</button>
+  </dialog>
+
+  <dialog id="changelog" aria-labelledby="changelog-title">
+    <div class="dialog-head">
+      <h2 id="changelog-title">Was ist neu</h2>
+      <button class="icon" data-close aria-label="Was ist neu schließen"><svg class="art" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="changelog-body" class="changelog"></div>
+    <button class="primary" data-close>Schließen</button>
   </dialog>
 
   <script type="module" src="js/app.js"></script>
