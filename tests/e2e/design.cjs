@@ -1178,6 +1178,49 @@ const checks = {
     }
     return { errors, info: infos.join('; ') };
   },
+  // Polish 8.2 F4: Menü aufgeräumt. Zwei Schnellaktionen (Nochmal steht unten), Lautstärke als erste Zeile der
+  // Klang-Mischung, Spieler-Dashboard, Tipps und Effekte unter eingeklapptem „Darstellung“; ein Begriff: „Ton aus“.
+  async P4_menue_aufgeraeumt(browser) {
+    const errors = [];
+    const { context, page: p, errors: e } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES, volume: 0.6 } });
+    errors.push(...e);
+    await p.click('#btn-quick');
+    await p.click('#btn-menu');
+    const m = await p.evaluate(() => {
+      const menu = document.getElementById('menu');
+      const shown = (el) => el.checkVisibility(); // auch nicht im zugeklappten <details>
+      const quick = [...menu.querySelectorAll('#quick-title ~ .quick button')].filter(shown).map((b) => b.id);
+      const mixer = document.getElementById('menu-volume')?.closest('details');
+      const firstRange = mixer?.querySelector('input[type="range"]')?.id;
+      const fold = (id) => { const d = document.getElementById(id)?.closest('details'); return d ? `${d.querySelector('summary').textContent.trim()}:${d.open ? 'offen' : 'zu'}` : 'frei'; };
+      const controls = [...menu.querySelectorAll('button, input, select, summary, label.switch')].filter(shown).length;
+      return { quick, mixer: mixer?.querySelector('summary').textContent.trim() ?? 'frei', firstRange, dash: fold('dash-toggle-menu'), cues: fold('cues-toggle'), fx: fold('fx-quality'), controls };
+    });
+    ok(m.quick.join() === 'btn-skip,btn-mute', `Schnellaktionen: ${m.quick.join(', ')}`);
+    ok(/^Klang-Mischung/.test(m.mixer) && m.firstRange === 'menu-volume', `Lautstärke nicht erste Zeile der Klang-Mischung (${m.mixer}, erste: ${m.firstRange})`);
+    ok([m.dash, m.cues, m.fx].every((f) => f === 'Darstellung:zu'), `Darstellung: Dashboard ${m.dash}, Tipps ${m.cues}, Effekte ${m.fx}`);
+    ok(m.controls <= 18, `noch ${m.controls} Bedienelemente im zugeklappten Menü`);
+    // die Zusammenfassung nennt die Lautstärke auch zugeklappt
+    ok((await p.textContent('#menu .mixer summary')).includes('60 %'), `Lautstärke im zugeklappten Abschnitt nicht zu sehen: ${await p.textContent('#menu .mixer summary')}`);
+    // alles bleibt erreichbar: Darstellung aufklappen, Tipps umschalten, Effekte wählen
+    await p.click('#menu summary:has-text("Darstellung")');
+    await p.click('#cues-toggle + span');
+    ok(!(await p.isChecked('#cues-toggle')), 'Tipps lassen sich nicht abschalten');
+    await p.click('#fx-quality button[data-fx="sparsam"]');
+    ok((await p.getAttribute('#fx-quality button[data-fx="sparsam"]', 'aria-pressed')) === 'true', 'Effekte nicht wählbar');
+    await shot(p, 'p4-menu-offen');
+    await context.close();
+    // ein Begriff für den Ohne-Ton-Modus, in Einrichtung, Menü, Hilfe und Hinweisen (auch eingeschaltet)
+    const t = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, silent: true } });
+    errors.push(...t.errors);
+    await t.page.click('#btn-quick');
+    await t.page.click('#btn-menu');
+    const words = await t.page.evaluate(() => document.body.textContent.match(/[^.\n]{0,20}(Ohne Ton(?! weiter)|ohne Ton|Ohne-Ton|stumm schalten)[^.\n]{0,20}/g) ?? []);
+    ok(words.length === 0, `weitere Begriffe für „Ton aus“: ${words.join(' | ')}`);
+    ok((await t.page.textContent('label:has(#silent-setup)')).trim().startsWith('Ton aus'), 'Einrichtung heißt nicht „Ton aus“');
+    await t.context.close();
+    return { errors, info: `${m.controls} Elemente zugeklappt, Schnellaktionen ${m.quick.length}` };
+  },
   // IMP-AUDIT-06: senkrechtes Wischen auf einem Regler scrollt, verstellt aber nichts; waagerechtes Ziehen regelt
   async A26_regler_wischen(browser) {
     const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, volume: 0.8, started: false }, ctx: { hasTouch: true } });
@@ -1217,7 +1260,9 @@ const checks = {
     const sliders = await p.$$eval('#menu input[type="range"]', (els) => els.map((e) => `#${e.id}`));
     ok(sliders.length === 5, `Regler im Menü: ${sliders.join(' ')}`);
     for (const sel of sliders) await check(sel);
-    // das Blatt scrollt trotz Start auf dem Regler
+    // das Blatt scrollt trotz Start auf dem Regler (aufgeklappte Darstellung gibt dem kürzeren Menü genug Weg, Polish F4)
+    await p.click('#menu summary:has-text("Darstellung")');
+    await p.$eval('#menu', (m) => { m.scrollTop = 0; });
     await p.locator('#menu-volume').scrollIntoViewIfNeeded();
     const pos = () => p.$eval('#menu-volume', (e) => e.getBoundingClientRect().top);
     const top = await pos();

@@ -14,12 +14,13 @@ die App liefert Ablauf und Atmosphäre.
   im Menü, mit Fortschrittsbalken je Nacht/Tag und Anzeige, ob gerade ein Ton läuft
 - **Spieler-Dashboard und Chronik:** Namen und Rollen der Spieler, Frage nach der aufgedeckten Karte, Verlauf (ohne Geheimnisse
   Lebender) mit *Letzten Eintrag rückgängig*, Chronik der Runde
-- **Erzähler-Tipps** unter jedem Schritt (im Menü abschaltbar)
+- **Erzähler-Tipps** unter jedem Schritt (im Menü unter *Darstellung* abschaltbar)
 - **„Was ist heute passiert?“** am Ende des Tages: ein Knopf je Sonderfall (Jäger, Sündenbock, Dorfdepp, Alter),
   nur antippen, was passiert ist
-- **Menü:** Schnellaktionen · Spieler · Verlauf · tote Rollen markieren (ohne Dashboard auch direkt beim Opfer-Schritt antippbar) ·
-  Sonder-Klänge · Lautstärke je Ebene (Rollen, Atmosphäre, Musik, Umgebung) · Tipps an/aus · Hilfe · Spiel beenden
-- **Ohne Ton spielen** (Schalter, Menü oder Taste T) und **Eigene Musik weiterlaufen lassen** (wenn das Gerät es anbietet)
+- **Menü:** Schnellaktionen (*Ohne Ton weiter*, *Ton aus/an*) · Spieler · Verlauf · tote Rollen markieren (ohne Dashboard auch
+  direkt beim Opfer-Schritt antippbar) · Sonder-Klänge · Klang-Mischung (Lautstärke, dann je Ebene: Rollen, Atmosphäre, Musik,
+  Umgebung) · Darstellung (Spieler-Dashboard, Erzähler-Tipps, Effekte) · Hilfe · Spiel beenden
+- **Ton aus** (Schalter in der Einrichtung, Menü oder Taste T) und **Eigene Musik weiterlaufen lassen** (wenn das Gerät es anbietet)
 - **Hausregel „Tote Rollen trotzdem aufrufen“:** Karten bleiben verdeckt; Opfer-Schritt und Verlauf nennen keine Rollen
 - **Sicher gegen Fehltipps:** Abbrechen ohne Sieger mit Rückfrage, Spielende mit *Zurück ins Spiel* umkehrbar,
   auch nach dem Neuladen (*Letztes Spiel ansehen*)

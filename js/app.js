@@ -936,17 +936,17 @@ function openMenu() {
 function syncSilentControls() {
   const on = audio.silent;
   document.querySelectorAll('[data-preview], #menu-sounds button').forEach((b) => { b.disabled = on; });
-  $('test-tone-note').textContent = on ? '„Ohne Ton spielen“ ist an, deshalb kein Testton.' : 'Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.';
-  $('mix-note').textContent = `Jede Ebene einzeln einstellen.${on ? ' Ohne Ton ist keine Probe möglich.' : ''}`;
+  $('test-tone-note').textContent = on ? '„Ton aus“ ist eingeschaltet, deshalb kein Testton.' : 'Kein Ton? Am iPhone den Stummschalter an der Seite prüfen.';
+  $('mix-note').textContent = `Jede Ebene einzeln einstellen.${on ? ' Bei „Ton aus“ ist keine Probe möglich.' : ''}`;
 }
 
-// „Nochmal“ (unten und im Menü): ohne Ton wirkungslos, auf dem Sonderfall-Schritt spielen die Fall-Knöpfe
+// „Nochmal“ (unten): bei „Ton aus“ wirkungslos, auf dem Sonderfall-Schritt spielen die Fall-Knöpfe.
+// Dort ist auch „Ohne Ton weiter“ im Menü gesperrt; der Hinweis sagt, warum.
 function syncRepeat() {
   if (!game) return;
   const cases = !game.ended && !!currentStep(game).optional;
-  $('btn-repeat').disabled = $('btn-replay').disabled = audio.silent || cases;
-  $('quick-note').hidden = !(audio.silent || cases);
-  $('quick-note').textContent = audio.silent ? 'Ohne Ton gibt es nichts abzuspielen.' : 'Hier spielen die Fall-Knöpfe den Ton.';
+  $('btn-replay').disabled = audio.silent || cases;
+  $('quick-note').hidden = !cases;
 }
 
 function setSilent(on) {
@@ -972,6 +972,7 @@ function setVolume(v) {
     $(id).value = v;
     $(id).setAttribute('aria-valuetext', `${Math.round(v * 100)} Prozent`);
   }
+  $('mix-sum').textContent = `Lautstärke ${Math.round(v * 100)} %`; // auch zugeklappt zu sehen
   saveSetup();
 }
 // Wischen zum Scrollen darf keinen Regler verstellen. Muss vor allen input-Zuhörern der Regler stehen: Ältere Safari-Versionen
@@ -1145,7 +1146,6 @@ $('btn-replay').addEventListener('click', doRepeat);
 $('step-icon').addEventListener('click', () => { if (document.body.classList.contains('playing')) audio.stopFx(); });
 $('calldead-toggle').addEventListener('change', (e) => { callDead = e.target.checked; saveSetup(); go(setCallDead(game, callDead), false); });
 // Schnellaktionen im Menü: erst schließen, dann ausführen
-$('btn-repeat').addEventListener('click', () => { $('menu').close(); doRepeat(); });
 $('btn-skip').addEventListener('click', () => { $('menu').close(); if (game.ended || !canNext(game)) return; audio.resume(); go(next(game), false); });
 
 $('btn-menu').addEventListener('click', openMenu);

@@ -54,7 +54,7 @@ const journeys = {
     await advance(p);
     const g1 = await state(p);
     for (let i = 0; i < 5; i++) await p.click('#btn-prev');
-    for (let i = 0; i < 5; i++) { await p.click('#btn-menu'); await p.click('#btn-repeat'); await advance(p); }
+    for (let i = 0; i < 5; i++) { await p.click('#btn-replay'); await advance(p); } // „Nochmal“ steht unten (im Menü nicht mehr doppelt)
     const g2 = await state(p);
     ok(canon(g1) === canon(g2), 'Zurück/Nochmal/Weiter ändert den Spielstand');
     ok(Object.keys(g2.events).length === 1, 'Ereignis doppelt');

@@ -86,7 +86,7 @@ run({
     const { page: p, errors } = await open(browser, { setup: { silent: true } });
     const disabled = () => p.$$eval('[data-preview]', (bs) => bs.map((b) => b.disabled));
     ok((await disabled()).every(Boolean), 'Probe-Knöpfe im Ohne-Ton-Modus nicht gesperrt');
-    ok((await p.textContent('#test-tone-note')).includes('Ohne Ton spielen'), 'kein Hinweis am Testton');
+    ok((await p.textContent('#test-tone-note')).includes('„Ton aus“'), 'kein Hinweis am Testton');
     await toggle(p, '#silent-setup');
     ok((await disabled()).every((d) => !d), 'Probe-Knöpfe bleiben gesperrt');
     ok((await p.textContent('#test-tone-note')).includes('Stummschalter'), 'alter Hinweis fehlt');
@@ -100,10 +100,10 @@ run({
     const sounds = () => p.$$eval('#menu-sounds button', (bs) => bs.map((b) => b.disabled));
     ok((await sounds()).length > 0, 'keine Einzel-Sounds im Menü');
     ok((await sounds()).every(Boolean), 'Einzel-Sounds im Ohne-Ton-Modus nicht gesperrt');
-    ok((await p.textContent('#mix-note')).includes('Ohne Ton ist keine Probe möglich.'), 'kein Hinweis an der Klang-Mischung');
+    ok((await p.textContent('#mix-note')).includes('Bei „Ton aus“ ist keine Probe möglich.'), 'kein Hinweis an der Klang-Mischung');
     await toggle(p, '#btn-mute'); // bei offenem Menü
     ok((await sounds()).every((d) => !d), 'Einzel-Sounds bleiben gesperrt');
-    ok(!(await p.textContent('#mix-note')).includes('Ohne Ton'), 'Hinweis bleibt stehen');
+    ok(!(await p.textContent('#mix-note')).includes('Ton aus'), 'Hinweis bleibt stehen');
     return { errors, info: 'gesperrt mit Hinweis, auch nach Neuaufbau' };
   },
 
@@ -128,14 +128,16 @@ run({
     return { errors, info: 'T steht in der Hilfe' };
   },
 
-  // „Nochmal“ kann ohne Ton nichts tun: unten und im Menü gesperrt, sofort beim Umschalten
+  // „Nochmal“ kann ohne Ton nichts tun: unten gesperrt, sofort beim Umschalten (im Menü steht es nicht mehr, Polish F4)
   async G_ohne_ton_nochmal_gesperrt(browser) {
     const { page: p, errors } = await open(browser, { setup: { silent: true } });
-    const off = async () => [await p.isDisabled('#btn-replay'), await p.$eval('#btn-repeat', (b) => b.disabled)];
+    const off = async () => [await p.isDisabled('#btn-replay')];
     await p.click('#btn-quick');
     ok((await off()).every(Boolean), `ohne Ton nicht gesperrt: ${await off()}`);
+    // die Schnellaktionen bleiben bei „Ton aus“ nutzbar, deshalb kein Sperr-Hinweis
     const note = () => p.$eval('#quick-note', (el) => (el.hidden ? '' : el.textContent));
-    ok((await note()) === 'Ohne Ton gibt es nichts abzuspielen.', `Hinweis ohne Ton: „${await note()}“`);
+    ok((await note()) === '', `Hinweis ohne Ton: „${await note()}“`);
+    ok(!(await p.isDisabled('#btn-skip')), '„Ohne Ton weiter“ bei „Ton aus“ gesperrt');
     await p.keyboard.press('t');
     ok((await off()).every((v) => !v), `mit Ton noch gesperrt: ${await off()}`);
     ok((await note()) === '', `Hinweis mit Ton: „${await note()}“`);

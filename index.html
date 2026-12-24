@@ -145,7 +145,7 @@
           <button data-fx="voll" aria-pressed="false">Voll</button>
         </div>
         <label class="switch"><input id="calldead-setup" type="checkbox" /> <span>Tote Rollen trotzdem aufrufen<br><small class="note">Hausregel, wenn Karten verdeckt bleiben</small></span></label>
-        <label class="switch"><input id="silent-setup" type="checkbox" /> <span>Ohne Ton spielen<br><small class="note">Keine Klänge laden, nur Ablauf und Hinweise</small></span></label>
+        <label class="switch"><input id="silent-setup" type="checkbox" /> <span>Ton aus<br><small class="note">Keine Klänge laden, nur Ablauf und Hinweise</small></span></label>
         <label class="switch"><input id="ownmusic-setup" type="checkbox" /> <span>Eigene Musik weiterlaufen lassen<br><small class="note">Am iPhone bleibt die App dann bei Stummschalter stumm</small></span></label>
       </div>
 
@@ -290,7 +290,6 @@
     <section class="menu-group" aria-labelledby="quick-title">
       <h3 class="menu-h" id="quick-title"><svg class="art" aria-hidden="true" focusable="false"><use href="#i-bolt"/></svg> Schnellaktionen</h3>
       <div class="quick grid2">
-        <button id="btn-repeat"><svg class="art" aria-hidden="true" focusable="false"><use href="#i-repeat"/></svg> Nochmal abspielen</button>
         <button id="btn-skip"><svg class="art" aria-hidden="true" focusable="false"><use href="#i-skip"/></svg> Ohne Ton weiter</button>
         <button id="btn-mute" aria-pressed="false"><svg class="art" aria-hidden="true" focusable="false"><use href="#i-muted"/></svg> <span>Ton aus</span></button>
       </div>
@@ -319,12 +318,11 @@
     </section>
     <section class="menu-group" aria-labelledby="settings-title">
       <h3 class="menu-h" id="settings-title"><svg class="art" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg> Einstellungen</h3>
-      <div class="vols">
-        <label class="vol"><svg class="art" aria-hidden="true" focusable="false"><use href="#i-volume"/></svg> <span class="vol-text">Lautstärke</span>
-          <input id="menu-volume" type="range" min="0" max="1" step="0.05" value="0.9" /></label>
-      </div>
-      <details class="mixer">
-        <summary>Klang-Mischung</summary>
+      <details class="mixer" id="mixer">
+        <summary>Klang-Mischung <small class="note" id="mix-sum"></small></summary>
+        <div class="vol mix-row"><label class="vol-label" for="menu-volume"><svg class="art" aria-hidden="true" focusable="false"><use href="#i-volume"/></svg> <span class="vol-text">Lautstärke</span></label>
+          <input id="menu-volume" type="range" min="0" max="1" step="0.05" value="0.9" />
+          <span class="preview-gap" aria-hidden="true"></span></div>
         <p class="note" id="mix-note" role="status">Jede Ebene einzeln einstellen.</p>
         <div class="vol mix-row"><label class="vol-label" for="menu-level-fx"><svg class="art" aria-hidden="true" focusable="false"><use href="#seherin"/></svg> <span class="vol-text">Rollen</span></label>
           <input id="menu-level-fx" data-level="fx" type="range" min="0" max="1" step="0.05" value="1" />
@@ -339,15 +337,18 @@
           <input id="menu-level-ev" data-level="ev" type="range" min="0" max="1" step="0.05" value="0.7" />
           <button class="icon preview" data-preview="ev" aria-label="Probehören: Umgebung"><svg class="art" aria-hidden="true" focusable="false"><use href="#i-play"/></svg></button></div>
       </details>
-      <label class="switch"><input id="dash-toggle-menu" class="dash-toggle" type="checkbox" /> <span>Spieler-Dashboard<br><small class="note">Namen, Tracker, Verlauf</small></span></label>
-      <label class="switch"><input id="cues-toggle" type="checkbox" checked /> <span>Erzähler-Tipps unter jedem Schritt</span></label>
-      <p class="event-q menu-sub" id="fx-title">Effekte <small>(Mond, Nebel, Morgenrot, Funken)</small></p>
-      <div id="fx-quality" class="seg seg3" role="group" aria-labelledby="fx-title">
-        <button data-fx="aus" aria-pressed="false">Aus</button>
-        <button data-fx="sparsam" aria-pressed="false">Sparsam</button>
-        <button data-fx="voll" aria-pressed="false">Voll</button>
-      </div>
-      <p class="note" id="fx-note">„Sparsam“ schont den Akku. Meldet das System „Bewegung reduzieren“, laufen die Effekte sanfter mit weniger Funken.</p>
+      <details class="mixer fold" id="display-set">
+        <summary>Darstellung</summary>
+        <label class="switch"><input id="dash-toggle-menu" class="dash-toggle" type="checkbox" /> <span>Spieler-Dashboard<br><small class="note">Namen, Tracker, Verlauf</small></span></label>
+        <label class="switch"><input id="cues-toggle" type="checkbox" checked /> <span>Erzähler-Tipps unter jedem Schritt</span></label>
+        <p class="event-q menu-sub" id="fx-title">Effekte <small>(Mond, Nebel, Morgenrot, Funken)</small></p>
+        <div id="fx-quality" class="seg seg3" role="group" aria-labelledby="fx-title">
+          <button data-fx="aus" aria-pressed="false">Aus</button>
+          <button data-fx="sparsam" aria-pressed="false">Sparsam</button>
+          <button data-fx="voll" aria-pressed="false">Voll</button>
+        </div>
+        <p class="note" id="fx-note">„Sparsam“ schont den Akku. Meldet das System „Bewegung reduzieren“, laufen die Effekte sanfter mit weniger Funken.</p>
+      </details>
       <p class="note fx-status" id="fx-status" role="status" hidden></p>
     </section>
     <section class="menu-group" aria-labelledby="game-title">
@@ -409,15 +410,15 @@
     </div>
     <ul class="help-list">
       <li><b>Weiter</b> geht zum nächsten Schritt und spielt seinen Ton. Du sprichst den Text selbst, unter jedem Schritt steht ein kurzer Tipp.</li>
-      <li><b>Zurück</b> (links unten) geht einen Schritt zurück, ohne Ton. <b>Nochmal</b> (rechts unten) wiederholt den Ton. <b>Ohne Ton weiter</b> steht im Menü.</li>
-      <li><b>Ohne Ton spielen:</b> beim Einrichten einschalten, im Spiel mit <b>Ton aus</b> im Menü oder der Taste T. Ablauf und Hinweise bleiben, <b>Nochmal</b> ist dann gesperrt.</li>
+      <li><b>Zurück</b> (links unten) geht einen Schritt zurück und spielt nichts. <b>Nochmal</b> (rechts unten) wiederholt den Ton. <b>Ohne Ton weiter</b> steht im Menü unter Schnellaktionen.</li>
+      <li><b>Ton aus:</b> beim Einrichten (Klang &amp; Los) oder im Spiel im Menü unter Schnellaktionen, auch mit der Taste T. Ablauf und Hinweise bleiben, Klänge werden nicht geladen, <b>Nochmal</b> ist dann gesperrt.</li>
       <li><b>Kein Ton am iPhone?</b> Lautstärke-Tasten drücken. Mit neuerem iOS spielt die App auch, wenn der Stummschalter an ist. Bei älterem iOS oder mit <b>Eigene Musik weiterlaufen lassen</b> den Stummschalter an der Seite ausschalten.</li>
       <li><b>Eigene Musik weiterlaufen lassen</b> (beim Einrichten, wenn das Gerät es anbietet): Musik aus anderen Apps läuft weiter. Ohne den Schalter pausiert sie meist beim ersten Tipp.</li>
-      <li><b>Klang-Mischung</b> (im Menü): Rollen, Atmosphäre, <b>Musik</b> (die Musik der App selbst) und Umgebung haben je einen Regler und einen Knopf zum Probehören. Mit <b>Eigene Musik weiterlaufen lassen</b> hat das nichts zu tun, das betrifft Musik aus anderen Apps.</li>
+      <li><b>Klang-Mischung</b> (im Menü unter Einstellungen): oben die <b>Lautstärke</b>, darunter Rollen, Atmosphäre, <b>Musik</b> (die Musik der App selbst) und Umgebung haben je einen Regler und einen Knopf zum Probehören. Mit <b>Eigene Musik weiterlaufen lassen</b> hat das nichts zu tun, das betrifft Musik aus anderen Apps.</li>
       <li><b>Opfer verkünden:</b> Ist der Jäger ein Opfer, tippe auf <b>Jäger schießt</b>. Er schießt sofort.</li>
       <li><b>Ereignis ziehen</b> (Neumond, ab Tag 2): Der zuletzt Ausgeschiedene liest die oberste Karte vor. <b>Weiter</b> geht erst, wenn du <b>Karte vorgelesen &amp; erledigt</b> antippst. Zeitlich begrenzte und dauerhafte Ereignisse stehen im Menü.</li>
       <li><b>Was ist heute passiert?</b> Am Ende des Tages: Tippe nur die Fälle an, die passiert sind (Jäger, Sündenbock, Dorfdepp, Alter). Dann <b>Weiter</b> zur Nacht.</li>
-      <li><b>Spieler-Dashboard (optional):</b> Beim Start oder im Menü einschalten. Ausschalten blendet es nur aus, nichts geht verloren. Vor dem Start Namen eintragen, im Menü unter <b>Spieler verwalten</b> jedem seine Rolle zuordnen. Dann merkt sich die App Tränke, Schutz, Bürgermeister, Verliebte und Verzauberte, streicht tote Rollen selbst und schlägt Folgen vor (z. B. Kummertod).</li>
+      <li><b>Spieler-Dashboard (optional):</b> Beim Start oder im Menü unter <b>Darstellung</b> einschalten (dort auch Erzähler-Tipps und Effekte). Ausschalten blendet es nur aus, nichts geht verloren. Vor dem Start Namen eintragen, im Menü unter <b>Spieler verwalten</b> jedem seine Rolle zuordnen. Dann merkt sich die App Tränke, Schutz, Bürgermeister, Verliebte und Verzauberte, streicht tote Rollen selbst und schlägt Folgen vor (z. B. Kummertod).</li>
       <li><b>Welche Karte hatte …?</b> Stirbt jemand ohne zugeordnete Rolle, fragt das Dashboard beim Opfer-Schritt und bei der Abstimmung nach der aufgedeckten Karte. So weiß die App, welche Rolle tot ist. Die Antwort steht danach klein unter dem Namen, auch „Dorfbewohner“.</li>
       <li><b>Verlauf</b> (im Menü, mit Dashboard): Schritt für Schritt rückgängig machen. Rollen stehen dort nur bei Toten; wer lebt und verliebt, verzaubert oder geschützt ist, wird nicht genannt.</li>
       <li><b>Tote Rollen</b> beim Schritt <b>Opfer verkünden</b> antippen (mit Dashboard: den Spieler) oder im Menü abhaken: Sie werden nachts übersprungen.</li>

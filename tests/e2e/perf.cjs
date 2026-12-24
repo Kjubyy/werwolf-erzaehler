@@ -379,6 +379,7 @@ const checks = {
     // Skala der Szene und ihrer Messung senken (sonst setzt die nächste Messung die Skala ohnehin zurück)
     await p.evaluate(() => { const fx = window.__fx; fx.scale = 0.5; if (fx.ad) fx.ad.scale = 0.5; fx.size(); });
     await p.click('#btn-menu');
+    await p.click('#menu summary:has-text("Darstellung")'); // Effekte liegen eingeklappt (Polish F4)
     await p.click('#fx-quality button[data-fx="sparsam"]');
     await p.click('#fx-quality button[data-fx="voll"]');
     await p.waitForFunction(() => window.__fx?.renderer);

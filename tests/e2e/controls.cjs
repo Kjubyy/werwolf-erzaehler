@@ -96,6 +96,7 @@ async function open(browser, viewport) {
     report('Spiel', await page.evaluate(tapTargets, '#play'));
     await page.click('#btn-menu');
     await page.click('.mixer summary');
+    await page.click('#menu summary:has-text("Darstellung")'); // Schalter und Effekte liegen eingeklappt (Polish F4)
     report('Menü', await page.evaluate(tapTargets, '#menu'));
     // Schalter: ganze Zeile antippbar, Tastatur schaltet um
     const before = await page.isChecked('#cues-toggle');
