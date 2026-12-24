@@ -1591,6 +1591,37 @@ const checks = {
     }
     return { errors, info: infos.join('; ') };
   },
+  // Kartenfrage beantwortet, nachgerückt: Die Maske (.more-below) darf nicht stehen bleiben, wenn nichts mehr
+  // übersteht. Sie wurde während der FLIP-Verschiebung gemessen (transform zählt zum Scroll-Bereich) und blieb dann.
+  async M4b_maske_nach_kartenfrage(browser) {
+    const errors = [];
+    const infos = [];
+    const names = ['Anna', 'Ben', 'Cem', 'Dana', 'Emil', 'Fina', 'Gerd', 'Hanna', 'Ida', 'Jan', 'Kim', 'Lea', 'Mia', 'Nils', 'Olaf'];
+    const fails = [];
+    const all = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dieb', 'maedchen', 'hauptmann', 'heiler', 'floetenspieler', 'alter', 'suendenbock', 'dorfdepp'];
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080 }]) {
+      const t = await open(browser, { viewport, setup: { mode: 'neumond', chosen: { neumond: all }, dashboard: true, names, volume: 0.9 } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      await toStep(p, 'Opfer verkünden');
+      await p.click('#track-panel > .chips .chip:has-text("Hanna")');
+      await p.waitForSelector('.card-q .chip:enabled');
+      await settled(p);
+      await p.click('.card-q .chip:has-text("Dieb")');
+      await p.waitForSelector('.card-q', { state: 'detached' });
+      await settled(p);
+      await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const boxes = await p.$$eval('#play .stage, #play .stage-text', (els) => els.map((e) => ({ cls: e.className, sh: e.scrollHeight, ch: e.clientHeight, mask: e.classList.contains('more-below') })));
+      await shot(p, `m4b-nach-kartenfrage-${viewport.width}`);
+      const stale = boxes.filter((b) => b.mask && b.sh <= b.ch);
+      if (stale.length) fails.push(`${viewport.width}px: Maske bleibt ohne Überstand (${stale.map((b) => `${b.cls}: ${b.sh}/${b.ch}`).join(', ')})`);
+      errors.push(...t.errors);
+      await t.context.close();
+      infos.push(`${viewport.width}px frei`);
+    }
+    ok(fails.length === 0, fails.join(' · '));
+    return { errors, info: infos.join(', ') };
+  },
   async A26_regler_wischen(browser) {
     const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, volume: 0.8, started: false }, ctx: { hasTouch: true } });
     const cdp = await context.newCDPSession(p);

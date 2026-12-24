@@ -103,10 +103,12 @@ function closeGap(gone) {
     .filter((e) => e && !e.hidden && !e.getAnimations().some((a) => a.playState === 'running'));
   const before = movers.map((e) => e.getBoundingClientRect().top);
   gone.remove();
-  movers.forEach((e, i) => {
+  const moves = movers.map((e, i) => {
     const dy = before[i] - e.getBoundingClientRect().top;
-    if (Math.abs(dy) >= 1) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' });
+    return Math.abs(dy) >= 1 ? e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' }).finished : null;
   });
+  // Die Verschiebung zählt zum Scroll-Bereich: Nach dem Nachrücken misst app.js die Maske (.more-below) neu
+  Promise.allSettled(moves).then(() => stage.dispatchEvent(new Event('settled')));
 }
 
 export function initDashboard({ getGame, go, art, onToggle = () => {} }) {

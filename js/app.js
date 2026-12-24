@@ -1072,7 +1072,7 @@ document.querySelectorAll('button[data-fx]').forEach((b) => b.addEventListener('
 
 // Reicht die Bühne unter die Steuerleiste, blendet ihr unterer Rand aus (.more-below): So sieht man, dass der
 // Erzähltipp weitergeht. Ganz unten angekommen, steht der Text wieder voll da. Gemessen wird nur bei Größenänderung
-// (Inhalt kommt, geht oder klappt ein), beim Scrollen und nach der Auftritts-Animation, nie pro Bild.
+// (Inhalt kommt, geht oder klappt ein), beim Scrollen, nach der Auftritts-Animation und nach dem Nachrücken, nie pro Bild.
 {
   const stage = document.querySelector('#play .stage');
   const text = stage.querySelector('.stage-text');
@@ -1090,6 +1090,7 @@ document.querySelectorAll('button[data-fx]').forEach((b) => b.addEventListener('
   for (const el of [stage, text, ...text.children]) ro.observe(el);
   for (const el of [stage, text]) el.addEventListener('scroll', later, { passive: true });
   stage.addEventListener('animationend', later);
+  stage.addEventListener('settled', later); // Ende des Nachrückens nach der Kartenfrage (dashboard.js)
 }
 // Zeigt im Menü, warum keine Effekte zu sehen sind (z. B. Hardwarebeschleunigung im Browser aus)
 async function updateFxStatus() {
