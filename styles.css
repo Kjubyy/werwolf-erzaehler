@@ -623,9 +623,10 @@ body.playing #step-icon { cursor: pointer; } /* Antippen stoppt den laufenden To
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) { #step-sham { display: none; } }
 .stage-text { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; }
 #play .stage .stage-text { min-height: 0; flex-shrink: 1; overflow-y: auto; scrollbar-width: thin; }
-/* Sonderfall-, Ereignis- und Abfrage-Schritt in einer Spalte (Handy, Tablet hochkant, Handy quer): liegende Karte,
-   darunter Fall-Karten bzw. Formular. Breit und quer bleibt die Karte stehen, Eingaben stehen rechts (siehe unten). */
-@media not all and (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
+/* Sonderfall-, Ereignis- und Abfrage-Schritt in einer Spalte (Handy, Tablet, Handy quer, schmaler Desktop unter 1200 px):
+   liegende Karte, darunter Fall-Karten bzw. Formular. Ab 1200 px breit und quer bleibt die Karte stehen, Eingaben
+   stehen rechts (siehe unten); schmaler wäre die rechte Spalte zu eng für die Fall-Knöpfe. */
+@media not all and (min-width: 1200px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
   body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { flex-shrink: 0; overflow: visible; }
   /* Abfrage-Schritt: erst die Frage, dann Tipp und Vorschau */
   body.track #step-cue { order: 1; }
@@ -648,7 +649,7 @@ body.ended #step-card { --card-h: min(52vh, 120vw, 520px); }
 #play .stage.enter .stage-text { animation: rise 0.4s var(--ease-out) 0.25s both; }
 @keyframes flip { from { transform: rotateY(-180deg) scale(0.92); } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-@media not all and (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
+@media not all and (min-width: 1200px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
   body.optional #play .stage.enter .card-inner, body.gate #play .stage.enter .card-inner, body.track #play .stage.enter .card-inner { animation: rise 0.35s var(--ease-out) both; }
 }
 
@@ -916,6 +917,14 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
     padding: var(--space-3); border: var(--border-w) solid var(--line); border-radius: var(--radius-l); background: var(--panel);
   }
   #round-list:empty { display: none; }
+}
+
+/* Schmaler Desktop (900–1199 px): Eingabe-Schritte mit liegender Karte, Fall-Knöpfe und Formular darunter */
+@media (min-width: 900px) and (max-width: 1199px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
+  body.optional #play .stage, body.gate #play .stage, body.track #play .stage { flex-direction: column; gap: var(--space-4); justify-content: safe center; }
+  body.optional .stage-text { align-items: center; max-width: none; width: 100%; }
+  body.gate .stage-text, body.track .stage-text { align-items: center; text-align: center; max-width: 520px; width: 100%; }
+  body.optional .stage-text, body.gate .stage-text, body.track .stage-text { flex: none; max-height: none; overflow: visible; }
 }
 
 /* Großer TV aus der Ferne: alles größer, Fokus deutlich sichtbar für die Fernbedienung */

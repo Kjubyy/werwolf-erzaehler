@@ -156,7 +156,7 @@ Nachtblau und Kerzengold, am Tag Morgenrot.
 
 ## Spielkarten (Phase 4)
 - **Schrittkarte:** Jeder Schritt ist eine Spielkarte (5:7) mit Doppelrahmen, Eck-Rauten, Medaillon mit Figur und Namensband. Beim Schrittwechsel dreht sie sich von der Rückseite auf (0,6s), bei `prefers-reduced-motion` nur Einblenden.
-- **Liegende Karte:** Sonderfall-, Ereignis- und Abfrage-Schritt zeigen in einer Spalte (Handy, Tablet hochkant, Handy quer) eine flache, quer liegende Karte, damit Fall-Knöpfe bzw. Formular Platz haben. Beim Wechsel stehend ↔ liegend gleitet die Karte von der alten Oberkante an ihren Platz (0,35s, nur `transform`; reduzierte Bewegung: sofort). Breit und quer bleibt die Karte stehen und an ihrem Platz; Tipp und Eingaben stehen rechts daneben.
+- **Liegende Karte:** Sonderfall-, Ereignis- und Abfrage-Schritt zeigen in einer Spalte (Handy, Tablet, Handy quer, Desktop unter 1200px) eine flache, quer liegende Karte, damit Fall-Knöpfe bzw. Formular Platz haben. Beim Wechsel stehend ↔ liegend gleitet die Karte von der alten Oberkante an ihren Platz (0,35s, nur `transform`; reduzierte Bewegung: sofort). Breit und quer ab 1200px bleibt die Karte stehen und an ihrem Platz; Tipp und Eingaben stehen rechts daneben (schmaler wäre die Spalte für die Fall-Knöpfe zu eng, dort liegt die Karte wie auf dem Tablet).
 - **Mehr unter dem Rand:** Reicht die Bühne unter die Steuerleiste, blendet ihr unterer Rand über 56px aus (Maske); ganz unten angekommen steht der Text wieder voll da.
 - **Rückseite:** schlicht, Doppellinie und Mond, kein Muster.
 - **Läuft ein Sound:** der innere Kartenrand glimmt (kein farbiger Außenschein).

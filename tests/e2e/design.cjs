@@ -836,10 +836,29 @@ const checks = {
         const last = all[all.length - 1];
         if (all.length !== n) fails.push(`${n} Fälle erwartet, ${all.length} da`);
         else if (Math.abs(last.x - g.x) > 4 || Math.abs(last.width - g.width) > 4) fails.push(`${viewport.width}, ${n} Fälle: letzter Knopf ${Math.round(last.width)} von ${Math.round(g.width)} px`);
-        else if (g.x < c.x + c.width) fails.push(`${viewport.width}, ${n} Fälle: Gruppe nicht rechts der Karte (x ${Math.round(g.x)} < ${Math.round(c.x + c.width)})`);
+        else if (viewport.width >= 1200 && g.x < c.x + c.width) fails.push(`${viewport.width}, ${n} Fälle: Gruppe nicht rechts der Karte (x ${Math.round(g.x)} < ${Math.round(c.x + c.width)})`);
+        else if (viewport.width < 1200 && (Math.abs(g.x + g.width / 2 - (c.x + c.width / 2)) > 4 || Math.abs(g.width - c.width) > 4)) fails.push(`${viewport.width}, ${n} Fälle: Gruppe nicht mittig unter der liegenden Karte`);
         await shot(o.page, `a16-faelle-${n}-${viewport.width}`);
         await o.context.close();
       }
+    }
+    // Review I2: Schmaler Desktop (1024×768), alle vier Fälle: Die rechte Spalte wäre nur ~300 px breit. Dort bleibt die
+    // liegende Karte, alle Fälle und „Als Nächstes“ stehen ohne Scrollen im Bild (nichts unter der Maske)
+    for (const viewport of [{ width: 1024, height: 768 }, { width: 1180, height: 820 }, { width: 1280, height: 720 }]) {
+      o = await play(viewport, { mode: 'neumond', chosen: { neumond: ['werwolf', 'jaeger', 'suendenbock', 'dorfdepp', 'alter'] } });
+      await toStep(o.page, 'Was ist heute passiert?');
+      await settled(o.page);
+      const r = await o.page.evaluate(() => {
+        const st = document.querySelector('#play .stage').getBoundingClientRect();
+        const last = [...document.querySelectorAll('#cases button')].pop().getBoundingClientRect();
+        const next = document.getElementById('up-next').getBoundingClientRect();
+        const masked = [...document.querySelectorAll('#play .more-below')].length;
+        return { n: document.querySelectorAll('#cases button').length, cut: Math.round(Math.max(last.bottom, next.bottom) - st.bottom), masked };
+      });
+      if (r.n !== 4) fails.push(`${viewport.width}: ${r.n} Fälle statt 4`);
+      else if (r.cut > 0 || r.masked) fails.push(`${viewport.width}×${viewport.height}, 4 Fälle: ${r.cut} px unter dem Bühnenrand${r.masked ? ', Maske' : ''}`);
+      await shot(o.page, `a16-vier-faelle-${viewport.width}`);
+      await o.context.close();
     }
     // Spielende am Handy: Medaillon rund
     o = await play({ width: 390, height: 844 });
