@@ -351,14 +351,27 @@ export class FxLayer {
     this.setSun(sunSpot(rects, w, h, gameScale(w, h), this.state.dawn > 0.05 ? this.sun : null));
   }
 
-  // Sonne an die neue Stelle setzen; ist sie gerade zu sehen, wie den Mond kurz aus- und wieder einblenden
+  // Sonne an die neue Stelle setzen; ist sie gerade zu sehen, wie den Mond kurz aus- und wieder einblenden.
+  // Ein kleiner Umzug (unter einem halben Sonnenradius, etwa wenn sich der Text beim Aufbau um ein paar Pixel setzt)
+  // blinkt nicht, sondern gleitet: Die neue Stelle ist frei, der Weg ist kürzer als der helle Hof.
   setSun(next) {
     const cur = this.sun;
     const near = (k) => Math.abs(cur[k] - next[k]) < 0.003;
     if (cur && cur.disc === next.disc && near('x') && near('y') && near('r') && near('rise')) return;
     this.sun = next; // Ziel gilt sofort, gezeichnet wird nach dem Ausblenden
+    const u = this.skyMat?.uniforms;
+    const swapping = this.tweens.some((t) => t.key === 'sunSwap') || this.state.sunSwap > 0;
+    if (u && cur?.disc && next.disc && !swapping && this.state.dawn > 0.05 && near('r') && Math.hypot(cur.x - next.x, cur.y - next.y) < 0.5 * cur.r) {
+      this.state.sunX = u.uSunX.value;
+      this.state.sunY = u.uSunY.value;
+      u.uSunRise.value = next.rise;
+      this.tween('sunX', next.x, 0.4);
+      this.tween('sunY', next.y, 0.4, 0, () => { u.uSunX.value = next.x; u.uSunY.value = next.y; });
+      this.kick();
+      return;
+    }
+    this.tweens = this.tweens.filter((t) => t.key !== 'sunX' && t.key !== 'sunY'); // ein laufendes Gleiten endet hier
     const commit = () => {
-      const u = this.skyMat?.uniforms;
       if (!u) return;
       u.uSunX.value = next.x;
       u.uSunY.value = next.y;
@@ -680,6 +693,7 @@ export class FxLayer {
     u.uMoonA.value = s.moon * s.moon * (1 - Math.max(s.hide, s.swap)); // quadratisch: beim Auf- und Untergehen schon blass, bevor er Inhalte kreuzt; aus bei offenem Dialog oder Umzug
     u.uDisc.value = s.disc;
     u.uDawn.value = s.dawn;
+    if (this.tweens.some((t) => t.key === 'sunY')) { u.uSunX.value = s.sunX; u.uSunY.value = s.sunY; } // kleiner Umzug: gleiten
     u.uSunA.value = 1 - s.sunSwap; // Umzug: die ganze Sonne kurz weg
     u.uSunDisc.value = s.sunDisc * (1 - s.sunSwap);
     u.uFog.value = 0.45 + s.fog + 0.7 * s.gloom; // Grundnebel, nachts dichter, mit jedem Toten dichter

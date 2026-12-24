@@ -1259,6 +1259,61 @@ const checks = {
     return { errors, info: `${m.controls} Elemente zugeklappt, Schnellaktionen ${m.quick.length}` };
   },
   // IMP-AUDIT-06: senkrechtes Wischen auf einem Regler scrollt, verstellt aber nichts; waagerechtes Ziehen regelt
+  // Review M1: Am Desktop bleibt die Sonne vom Morgen bis zur Abstimmung knapp über den Hügeln stehen (Eingabe-Spalte
+  // oben bündig mit der Karte, der Horizont rechts bleibt frei) und blinkt nicht; ein kleiner Umzug gleitet.
+  async P5_sonne_desktop(browser) {
+    const infos = [];
+    const errors = [];
+    for (const viewport of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]) {
+      const { context, page: p, errors: e } = await open(browser, { viewport, setup: { fx: 'voll', mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+      await p.click('#btn-quick');
+      await toStep(p, 'Morgen');
+      await p.waitForTimeout(3500);
+      await p.evaluate(() => {
+        const fx = window.__fx;
+        window.__swaps = 0;
+        const orig = fx.tween.bind(fx);
+        fx.tween = (key, to, ...rest) => { if (key === 'sunSwap' && to === 1) window.__swaps++; return orig(key, to, ...rest); };
+      });
+      const pos = () => p.evaluate(() => {
+        const fx = window.__fx, h = innerHeight, w = innerWidth;
+        const x = w / 2 + fx.sun.x * h, y = h * (1 - fx.sun.y), rad = fx.sun.r * h * 1.6;
+        const hits = fx.obstacles().filter((b) => { const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom); return dx * dx + dy * dy <= rad * rad; }).length;
+        return { x: Math.round(x), y: Math.round(y), disc: fx.sun.disc, hits };
+      });
+      const morgen = await pos();
+      const seen = [];
+      for (const step of ['Opfer verkünden', 'Bürgermeister-Wahl', 'Diskussion & Abstimmung']) {
+        await p.click('#btn-next');
+        await p.waitForTimeout(2500);
+        ok((await label(p)) === step, `${viewport.width}: Schritt ${await label(p)} statt ${step}`);
+        const s = await pos();
+        ok(s.disc && s.hits === 0, `${viewport.width} ${step}: Sonne bei ${s.x},${s.y} ${s.disc ? `berührt ${s.hits} Inhalte` : 'ohne Scheibe'}`);
+        seen.push(`${step.split(' ')[0]} ${s.x},${s.y}`);
+        ok(Math.abs(s.y - morgen.y) <= 8, `${viewport.width} ${step}: Sonne steigt von ${morgen.y} auf ${s.y} (nicht mehr knapp über den Hügeln)`);
+      }
+      const swaps = await p.evaluate(() => window.__swaps);
+      ok(swaps === 0, `${viewport.width}: Sonne blinkt ${swaps}-mal (Umzug mit Ausblenden) zwischen Morgen und Abstimmung`);
+      // kleiner Umzug (8 px, unter einem halben Radius): gleitet ohne Ausblenden, kommt genau an
+      const glide = await p.evaluate(async () => {
+        const fx = window.__fx, h = innerHeight;
+        window.__swaps = 0;
+        const next = { ...fx.sun, y: fx.sun.y + 8 / h };
+        fx.setSun(next);
+        const mid = [];
+        for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 60)); mid.push(fx.skyMat.uniforms.uSunDisc.value); }
+        await new Promise((r) => setTimeout(r, 600));
+        return { swaps: window.__swaps, minDisc: Math.min(...mid), y: fx.skyMat.uniforms.uSunY.value, want: next.y };
+      });
+      ok(glide.swaps === 0 && glide.minDisc > 0.99, `${viewport.width}: 8-px-Umzug blendet aus (${glide.swaps} Ausblendungen, Scheibe bis ${glide.minDisc.toFixed(2)})`);
+      ok(Math.abs(glide.y - glide.want) < 1e-6, `${viewport.width}: 8-px-Umzug kommt nicht an (${glide.y} statt ${glide.want})`);
+      await shot(p, `p5-sonne-${viewport.width}`);
+      infos.push(`${viewport.width} Morgen ${morgen.x},${morgen.y}, ${seen.join(', ')}, 0 Umzüge`);
+      errors.push(...e);
+      await context.close();
+    }
+    return { errors, info: infos.join('; ') };
+  },
   async A26_regler_wischen(browser) {
     const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, volume: 0.8, started: false }, ctx: { hasTouch: true } });
     const cdp = await context.newCDPSession(p);

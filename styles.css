@@ -909,6 +909,9 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   /* Eingabe-Schritte: Die Karte bleibt stehen und an ihrem Platz, Tipp oben rechts, Eingaben darunter (kein Layoutsprung) */
   #step-cue { max-width: 46ch; }
   #up-next { justify-content: flex-start; }
+  /* Eingabe-Schritte: Spalte bündig mit der Kartenoberkante statt mittig, damit rechts unten der Horizont für die
+     Sonne frei bleibt (DESIGN.md: möglichst knapp über den Hügeln) */
+  body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { align-self: flex-start; margin-top: calc((100cqh - min(100cqh, 620px)) / 2); }
   #play .stage #cases { max-width: 520px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } /* so breit wie die liegende Karte */
   #play .stage #cases > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   #controls, #end-controls { grid-area: ctrl; width: 100%; max-width: 900px; justify-self: center; }
@@ -934,6 +937,7 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   #dots li { height: 6px; }
   #dots li.now { height: 12px; }
   #step-card, body.ended #step-card { --card-h: min(100cqh, 760px); }
+  @media (min-aspect-ratio: 1/1) { body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { margin-top: calc((100cqh - min(100cqh, 760px)) / 2); } }
 }
 @media (min-width: 2400px) {
   html { font-size: 160%; }
