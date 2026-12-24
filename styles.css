@@ -649,6 +649,23 @@ body.ended #step-card { --card-h: min(52vh, 120vw, 520px); }
 #play .stage.enter .stage-text { animation: rise 0.4s var(--ease-out) 0.25s both; }
 @keyframes flip { from { transform: rotateY(-180deg) scale(0.92); } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Zurückgeblättert: Die Karte dreht sich andersherum auf, wie eine Seite, die man zurückschlägt */
+  #play .stage.enter.back .card-inner { animation-name: flip-back; }
+  @keyframes flip-back { from { transform: rotateY(180deg) scale(0.92); } }
+  /* Spielende: die letzte Seite. Die Siegerkarte hebt sich langsamer aus der Tiefe und dreht sich auf (0,8 s, schwer wie
+     eine Buchseite: sanft anlaufen, lang ausrollen, ohne Nachfedern); Bilanz und Chronik folgen erst, wenn sie liegt.
+     Größe und Inhalt der Karte bleiben, gleich für jede Partei. */
+  body.ended #play .stage.enter .card-inner { animation: flip-win 0.8s cubic-bezier(0.37, 0, 0.18, 1) both; }
+  body.ended #play .stage.enter .stage-text { animation-delay: 0.55s; }
+  @keyframes flip-win { from { transform: translateY(24px) rotateY(-180deg) scale(0.84); } }
+}
+/* Tod auf der Bühne: Glut im eben tot markierten Chip (app.js blendet sie einmal aus und entfernt sie) */
+.chip { position: relative; }
+.chip .ember {
+  position: absolute; inset: calc(-1 * var(--border-w)); border-radius: inherit; pointer-events: none; opacity: 0;
+  background: color-mix(in srgb, var(--danger) 32%, transparent); box-shadow: inset 0 0 0 var(--border-w-strong) var(--danger);
+}
 @media not all and (min-width: 1200px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
   body.optional #play .stage.enter .card-inner, body.gate #play .stage.enter .card-inner, body.track #play .stage.enter .card-inner { animation: rise 0.35s var(--ease-out) both; }
 }

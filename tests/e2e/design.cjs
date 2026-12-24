@@ -1349,6 +1349,192 @@ const checks = {
     }
     return { errors, info: infos.join('; ') };
   },
+  // Task 8.3 (animate): Jede Bewegung läuft normal und fehlt bei reduzierter Bewegung. Nur transform/opacity.
+  // Gemessen werden die laufenden Animationen selbst (Name, Dauer, Eigenschaften der Keyframes), nicht Bilder.
+  async M1_umblaettern_richtung(browser) {
+    const errors = [];
+    const infos = [];
+    // Animationen von el (Selektor) samt Keyframe-Eigenschaften, direkt nach dem Tastendruck bzw. Klick im selben Task
+    const anims = (p, act, sel) => p.evaluate(([act, sel]) => {
+      if (act === 'next') document.getElementById('btn-next').click();
+      else if (act === 'prev') document.getElementById('btn-prev').click();
+      const e = document.querySelector(sel);
+      return e.getAnimations().map((a) => ({
+        name: a.animationName ?? null,
+        ms: a.effect.getTiming().duration,
+        props: [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k)).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)))],
+        from: a.effect.getKeyframes()[0]?.transform ?? null,
+      }));
+    }, [act, sel]);
+    for (const reduced of [false, true]) {
+      const t = await open(browser, { viewport: { width: 1920, height: 1080 }, ctx: reduced ? { reducedMotion: 'reduce' } : {}, setup: { mode: 'standard', chosen: { standard: STD } } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      await toStep(p, 'Werwölfe');
+      await settled(p);
+      const fwd = await anims(p, 'next', '#play .card-inner');
+      await settled(p);
+      const bwd = await anims(p, 'prev', '#play .card-inner');
+      await settled(p);
+      const all = [...fwd, ...bwd];
+      ok(all.every((a) => a.props.every((k) => k === 'transform' || k === 'opacity')), `${reduced ? 'reduziert' : 'normal'}: Umblättern animiert ${all.flatMap((a) => a.props).join(', ')}`);
+      if (!reduced) {
+        ok(fwd.length === 1 && fwd[0].name === 'flip', `Weiter: Karte dreht nicht auf (${JSON.stringify(fwd)})`);
+        ok(bwd.length === 1 && bwd[0].name === 'flip-back', `Zurück: Karte dreht nicht andersherum auf (${JSON.stringify(bwd)})`);
+        infos.push(`normal: → ${fwd[0].name}, ← ${bwd[0].name}`);
+      } else {
+        ok(all.every((a) => !a.props.includes('transform')), `reduziert: Karte dreht sich (${JSON.stringify(all)})`);
+        ok(!all.some((a) => a.name === 'flip-back' || a.name === 'flip'), `reduziert: Drehung läuft (${all.map((a) => a.name).join(', ')})`);
+        infos.push(`reduziert: ${[...new Set(all.map((a) => a.name))].join(', ')} ohne Drehung`);
+      }
+      errors.push(...t.errors);
+      await t.context.close();
+    }
+    return { errors, info: infos.join('; ') };
+  },
+  // Tod: Ein eben tot markierter Chip glüht einmal aus (Glutrot verlischt, 0,55 s). Gleich für jede Rolle und jeden Spieler
+  // (verrät nichts), nicht beim Zurücknehmen, nicht bei reduzierter Bewegung.
+  async M2_tod_glut(browser) {
+    const errors = [];
+    const infos = [];
+    // Klick und Messung im selben Task: render() läuft synchron, die Glut steht sofort am Chip
+    const tap = (p, sel) => p.evaluate((sel) => {
+      document.querySelector(sel).click();
+      return [...document.querySelectorAll('#play .chip .ember')].map((r) => {
+        const a = r.getAnimations()[0];
+        return {
+          chip: r.parentElement.dataset.role ?? r.parentElement.dataset.id,
+          running: a?.playState === 'running',
+          ms: a?.effect.getTiming().duration,
+          props: a ? [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k)).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)))] : [],
+          kf: a ? a.effect.getKeyframes().map((k) => k.opacity).join('/') : '',
+        };
+      });
+    }, sel);
+    for (const reduced of [false, true]) {
+      // Rollen-Chips (ohne Dashboard)
+      const t = await open(browser, { ctx: reduced ? { reducedMotion: 'reduce' } : {}, setup: { mode: 'standard', chosen: { standard: STD } } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      await toStep(p, 'Opfer verkünden');
+      await settled(p);
+      const seherin = await tap(p, '#dead-chips button[data-role="seherin"]');
+      await p.waitForTimeout(700);
+      const gone = await p.$$eval('#play .chip .ember', (els) => els.length);
+      const jaeger = await tap(p, '#dead-chips button[data-role="jaeger"]');
+      await p.waitForTimeout(700);
+      const revive = await tap(p, '#dead-chips button[data-role="seherin"]'); // zurücknehmen: keine Glut
+      if (!reduced) {
+        ok(seherin.length === 1 && seherin[0].chip === 'seherin' && seherin[0].running, `Seherin tot: keine Glut (${JSON.stringify(seherin)})`);
+        ok(seherin[0].props.every((k) => k === 'transform' || k === 'opacity'), `Glut animiert ${seherin[0].props.join(', ')}`);
+        ok(gone === 0, `Glut bleibt nach der Animation stehen (${gone})`);
+        ok(jaeger.length === 1 && jaeger[0].ms === seherin[0].ms && jaeger[0].kf === seherin[0].kf, `Glut je Rolle verschieden: ${JSON.stringify([seherin, jaeger])}`);
+        ok(revive.length === 0, `Zurücknehmen glüht (${JSON.stringify(revive)})`);
+        infos.push(`Rollen-Chip: ${seherin[0].ms} ms, ${seherin[0].props.join('+')}, Jäger gleich, Zurücknehmen still`);
+      } else {
+        ok(seherin.length + jaeger.length + revive.length === 0, `reduziert: Glut läuft (${JSON.stringify([seherin, jaeger])})`);
+        ok(await p.$eval('#dead-chips button[data-role="jaeger"]', (b) => b.getAttribute('aria-pressed') === 'true'), 'reduziert: Tot-Stil fehlt');
+        infos.push('reduziert: keine Glut, Tot-Stil sofort');
+      }
+      errors.push(...t.errors);
+      await t.context.close();
+    }
+    // Spieler-Chips (Dashboard): dieselbe Glut am Spieler-Chip
+    const t = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+    const p = t.page;
+    await p.click('#btn-quick');
+    await giveRoles(p, ['werwolf', 'seherin']);
+    await toStep(p, 'Opfer verkünden');
+    await settled(p);
+    const anna = await tap(p, '#track-panel > .chips .chip.death[data-id]');
+    errors.push(...t.errors);
+    await t.context.close();
+    ok(anna.length === 1 && anna[0].running, `Spieler-Chip tot: keine Glut (${JSON.stringify(anna)})`);
+    infos.push('Spieler-Chip: Glut');
+    return { errors, info: infos.join('; ') };
+  },
+  // Spielende: Die Siegerkarte dreht sich langsamer aus der Tiefe auf (0,8 s), Bilanz und Chronik folgen danach.
+  async M3_sieg_auftritt(browser) {
+    const errors = [];
+    const infos = [];
+    for (const reduced of [false, true]) {
+      for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080 }]) {
+        const t = await open(browser, { viewport, ctx: reduced ? { reducedMotion: 'reduce' } : {}, setup: { mode: 'standard', chosen: { standard: STD } } });
+        const p = t.page;
+        await p.click('#btn-quick');
+        await settled(p);
+        await p.click('#btn-menu');
+        await p.click('#btn-end-open');
+        const r = await p.evaluate(() => new Promise((res) => {
+          document.querySelector('#winners button').click();
+          const pick = (sel) => document.querySelector(sel).getAnimations().map((a) => ({ name: a.animationName, ms: a.effect.getTiming().duration, delay: a.effect.getTiming().delay,
+            props: [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k)).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)))] }));
+          res({ ended: document.body.classList.contains('ended'), card: pick('#play .card-inner'), text: pick('#play .stage-text') });
+        }));
+        ok(r.ended, 'Spielende nicht erreicht');
+        const all = [...r.card, ...r.text];
+        ok(all.every((a) => a.props.every((k) => k === 'transform' || k === 'opacity')), `Sieg animiert ${all.flatMap((a) => a.props).join(', ')}`);
+        if (!reduced) {
+          ok(r.card.length === 1 && r.card[0].name === 'flip-win' && r.card[0].ms === 800, `${viewport.width}px: Siegerkarte ohne eigenen Auftritt (${JSON.stringify(r.card)})`);
+          ok(r.text.length === 1 && r.text[0].delay === 550, `${viewport.width}px: Bilanz wartet nicht auf die Karte (${JSON.stringify(r.text)})`);
+          if (viewport.width === 390) infos.push(`normal: ${r.card[0].name} ${r.card[0].ms} ms, Bilanz ab ${r.text[0].delay} ms`);
+        } else {
+          ok(all.every((a) => !a.props.includes('transform') && a.name !== 'flip-win'), `reduziert ${viewport.width}px: Siegerkarte bewegt sich (${JSON.stringify(all)})`);
+          if (viewport.width === 390) infos.push(`reduziert: ${[...new Set(all.map((a) => a.name))].join(', ')} ohne Bewegung`);
+        }
+        await settled(p);
+        errors.push(...t.errors);
+        await t.context.close();
+      }
+    }
+    return { errors, info: infos.join('; ') };
+  },
+  // Kartenfrage beantwortet: Sie blendet aus, dann rückt der Rest per FLIP nach (nur transform; früher height/margin)
+  async M4_kartenfrage_platz(browser) {
+    const errors = [];
+    const infos = [];
+    for (const reduced of [false, true]) {
+      const t = await open(browser, { ctx: reduced ? { reducedMotion: 'reduce' } : {}, setup: { mode: 'standard', chosen: { standard: STD }, dashboard: true, names: NAMES } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      await toStep(p, 'Opfer verkünden');
+      await p.click('#track-panel > .chips .chip:has-text("Anna")');
+      await p.waitForSelector('.card-q .chip:enabled');
+      await settled(p);
+      // alle Animationen auf der Bühne mitschreiben, bis die Frage weg ist
+      const seen = await p.evaluate(() => new Promise((res) => {
+        const log = new Map();
+        const stage = document.querySelector('#play .stage');
+        document.querySelector('.card-q .chip').click();
+        const t0 = performance.now();
+        const look = () => {
+          for (const a of stage.getAnimations({ subtree: true }).filter((x) => x.playState === 'running')) {
+            const props = a.effect.getKeyframes().flatMap((k) => Object.keys(k)).filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k));
+            log.set(a, { target: a.effect.target.id || a.effect.target.className, props: [...new Set(props)] });
+          }
+          if (performance.now() - t0 < 900) requestAnimationFrame(look);
+          else res({ anims: [...log.values()], q: !!document.querySelector('.card-q') });
+        };
+        look();
+      }));
+      ok(!seen.q, `${reduced ? 'reduziert' : 'normal'}: Kartenfrage bleibt stehen`);
+      const bad = seen.anims.filter((a) => a.props.some((k) => k !== 'transform' && k !== 'opacity'));
+      ok(bad.length === 0, `Kartenfrage animiert ${bad.map((a) => `${a.target}: ${a.props.join('+')}`).join(', ')}`);
+      if (!reduced) {
+        const fade = seen.anims.filter((a) => /card-q/.test(a.target) && a.props.includes('opacity'));
+        const moved = seen.anims.filter((a) => a.props.includes('transform') && !/card-q/.test(a.target));
+        ok(fade.length === 1, `Kartenfrage blendet nicht aus (${JSON.stringify(seen.anims)})`);
+        ok(moved.length > 0, `nichts rückt nach (${JSON.stringify(seen.anims)})`);
+        infos.push(`normal: Ausblenden, ${moved.length} Teile rücken per transform nach`);
+      } else {
+        ok(seen.anims.length === 0, `reduziert: ${JSON.stringify(seen.anims)}`);
+        infos.push('reduziert: sofort weg');
+      }
+      errors.push(...t.errors);
+      await t.context.close();
+    }
+    return { errors, info: infos.join('; ') };
+  },
   async A26_regler_wischen(browser) {
     const { context, page: p, errors } = await open(browser, { setup: { mode: 'standard', chosen: { standard: STD }, volume: 0.8, started: false }, ctx: { hasTouch: true } });
     const cdp = await context.newCDPSession(p);

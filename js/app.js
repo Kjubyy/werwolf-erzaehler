@@ -679,6 +679,34 @@ function slideCard(from) {
   slideAnim = card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' });
 }
 
+// Tod auf der Bühne: Ein eben tot markierter Chip glüht einmal aus (Glutrot füllt ihn und verlischt, 0,55 s, nur opacity;
+// innerhalb des Chips, damit der Rand der Bühne nichts abschneidet). Gleich für jede Rolle und jeden Spieler; nur auf
+// Antippen im selben Schritt, nicht beim Blättern, nicht hinter einem offenen Dialog; bei reduzierter Bewegung gar nicht.
+let lastDead = null; // Schlüssel der Toten beim letzten Rendern (r:Rolle, p:Spieler)
+function deadKeys() {
+  const keys = game.dead.map((id) => `r:${id}`);
+  for (const p of withPlayerFields(game).players) if (p.dead) keys.push(`p:${p.id}`);
+  return new Set(keys);
+}
+function emberDeaths(changed) {
+  const now = deadKeys();
+  const was = lastDead;
+  lastDead = now;
+  if (changed || !was || reducedMotion.matches || document.querySelector('dialog[open]')) return;
+  for (const k of now) {
+    if (was.has(k)) continue;
+    const id = CSS.escape(k.slice(2));
+    const chip = document.querySelector(k[0] === 'r' ? `#dead-chips:not([hidden]) button[data-role="${id}"]` : `#track-panel .chip.death[data-id="${id}"]`);
+    if (!chip) continue;
+    const glow = document.createElement('span');
+    glow.className = 'ember';
+    glow.setAttribute('aria-hidden', 'true');
+    chip.append(glow);
+    glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 550, easing: 'cubic-bezier(0.33, 0, 0.2, 1)' }).finished.then(() => glow.remove(), () => glow.remove());
+  }
+}
+
+let turnBack = false; // Zurück geblättert: Die Karte dreht sich andersherum auf (wie eine Seite, die man zurückschlägt)
 let lastKey = null;
 let stepStinger = null; // Stinger-Liste des gezeigten Schritts: „Nochmal“ bleibt dabei, auch wenn die Stufe inzwischen steigt
 function render(autoplay) {
@@ -686,6 +714,8 @@ function render(autoplay) {
   // Laufenden Effekt nur abbrechen, wenn sich der Schritt wirklich geändert hat (nicht z. B. beim Markieren im Menü).
   const key = locked ? `end:${game.ended}` : `${game.round}:${currentStep(game).id}`;
   const changed = key !== lastKey;
+  const back = turnBack;
+  turnBack = false;
   // Lage der Karte vor dem Wechsel: Legt sie sich hin oder stellt sie sich auf, gleitet sie von hier an ihren Platz
   const cardFrom = changed && lastKey !== null && playActive() && !reducedMotion.matches ? $('step-card').getBoundingClientRect() : null;
   if (changed) {
@@ -708,6 +738,7 @@ function render(autoplay) {
     const stage = document.querySelector('#play .stage');
     stage.scrollTop = 0;
     stage.classList.remove('enter');
+    stage.classList.toggle('back', back);
     void stage.offsetWidth;
     stage.classList.add('enter');
     showPhaseBanner(locked ? null : step);
@@ -767,6 +798,7 @@ function render(autoplay) {
   renderEventPanel(step, changed);
   dash.renderTrack(step);
   renderDeadChips(step); // nach dem Dashboard: setzt bei sichtbarer Abfrage ebenfalls die liegende Karte
+  emberDeaths(changed);
   if (changed) $('announce').textContent = `${phaseName(step)} ${game.round}: ${step.label}`;
 
   const n = peekNext(game);
@@ -1140,7 +1172,7 @@ const doNext = () => {
   audio.resume();
   go(next(game), true);
 };
-const doPrev = () => { if (!canPrev(game)) return; audio.resume(); go(prev(game), false); };
+const doPrev = () => { if (!canPrev(game)) return; audio.resume(); turnBack = true; go(prev(game), false); };
 const doRepeat = () => {
   audio.resume();
   if (game.ended) return playSound(winnerOf(game).sound);
@@ -1172,7 +1204,7 @@ document.querySelectorAll('[data-help]').forEach((b) => b.addEventListener('clic
 document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 
 // Spielende zurücknehmen; „Neu einrichten“ behält das beendete Spiel, bis wirklich neu gestartet wird
-$('btn-unend').addEventListener('click', () => { audio.resume(); go(resumeGame(game), false); focusMain(); });
+$('btn-unend').addEventListener('click', () => { audio.resume(); turnBack = true; go(resumeGame(game), false); focusMain(); });
 $('btn-again').addEventListener('click', () => {
   // Gleiche Spielart und Rollen für die nächste Partie vorauswählen
   chosenByMode[game.mode] = withFixed(game.mode, game.roles);

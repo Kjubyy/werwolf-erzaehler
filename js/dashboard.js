@@ -24,7 +24,7 @@ function chips(list, { pressed = () => false, disabled = () => false, note = () 
   return el('div', { class: 'chips' }, ...list.map((p) => {
     const n = note(p);
     return el('button', {
-      class: `chip ${cls}`.trim(), 'aria-pressed': String(pressed(p)), disabled: disabled(p),
+      class: `chip ${cls}`.trim(), 'aria-pressed': String(pressed(p)), disabled: disabled(p), 'data-id': p.id,
       onclick: () => onPick(p),
     }, el('span', {}, p.name), n ? el('small', {}, n) : null);
   }));
@@ -90,6 +90,23 @@ export function cardChoices(g, all = false) {
   return assignableRoles(g)
     .filter((r) => all || r.id === VILLAGER || r.id === 'werwolf' || !taken.has(r.id))
     .map((r) => (r.id === 'werwolf' ? { ...r, name: 'Werwolf' } : r)); // eine Karte, nicht die Gruppe
+}
+
+// Entfernt el und lässt die Nachbarn auf der Bühne aus ihrer alten Lage nachrücken (FLIP, nur transform, 0,16 s).
+// Karte und Bühnentexte bewegen sich nur, wenn sie nicht schon gleiten (die laufende Bewegung behält ihre Bahn).
+function closeGap(gone) {
+  const stage = gone.closest('.stage');
+  if (!stage) { gone.remove(); return; }
+  const text = stage.querySelector('.stage-text');
+  const panel = gone.parentElement;
+  const movers = [stage.querySelector('#step-card'), ...[...text.children].filter((e) => e !== panel), ...[...panel.children].filter((e) => e !== gone)]
+    .filter((e) => e && !e.hidden && !e.getAnimations().some((a) => a.playState === 'running'));
+  const before = movers.map((e) => e.getBoundingClientRect().top);
+  gone.remove();
+  movers.forEach((e, i) => {
+    const dy = before[i] - e.getBoundingClientRect().top;
+    if (Math.abs(dy) >= 1) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' });
+  });
 }
 
 export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
@@ -218,18 +235,14 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
           parts.push(q);
         } else if (answered && !reduced.matches) {
           // letzte Frage beantwortet: Sie blendet aus (0,2 s) und gibt dann ihren Platz frei, statt schlagartig zu verschwinden.
-          // Die Antwort steht ab sofort als Unterzeile am toten Chip.
+          // Die Antwort steht ab sofort als Unterzeile am toten Chip. Der Platz klappt per FLIP zu (nur transform):
+          // Was unter oder über der Frage steht, rückt aus seiner alten Lage nach (die Bühne zentriert neu).
           const q = answered;
           q.inert = true;
           q.classList.add('leaving');
           parts.push(q);
           q.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished
-            .then(() => {
-              q.style.overflow = 'hidden'; // Platz einklappen samt Lücke zum Nachbarn
-              const gap = getComputedStyle(q.parentElement ?? q).rowGap;
-              return q.animate([{ height: `${q.offsetHeight}px`, marginTop: '0px' }, { height: '0px', marginTop: `-${gap}` }], { duration: 160, easing: 'ease-in-out' }).finished;
-            })
-            .then(() => q.remove(), () => q.remove());
+            .then(() => closeGap(q), () => q.remove());
         }
       }
       // Folgen nur vorschlagen, nie selbst ausführen
