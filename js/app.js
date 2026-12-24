@@ -9,6 +9,7 @@ import {
 } from './game.js';
 import { SoundBoard, LEVELS, DEFAULT_LEVELS, TEST_TONE, DEFAULT_VOLUME, VOLUME_CURVE, storedVolume } from './audio.js';
 import { FxLayer, QUALITIES } from './fx.js';
+import { FireflyPath } from './path.js';
 import { snapshot, fxEvents } from './fxevents.js';
 import { livingState, applyLiving } from './living.js';
 import { setPlayers, withPlayerFields } from './players.js';
@@ -526,28 +527,11 @@ function roleState() {
   return rolesForMode(game.mode).filter((r) => r.canDie && game.roles.includes(r.id));
 }
 
-// Ablauf der Runde als Liste (nur auf breiten Bildschirmen sichtbar)
+// Ablauf der Runde als Glühwürmchen-Pfad (nur auf breiten Bildschirmen sichtbar)
+const path = new FireflyPath($('round-list'), { quality: () => fx.quality, art, text: breakable });
 function renderRoundList() {
-  const box = $('round-list');
-  if (game.ended) return box.replaceChildren();
-  const list = roundSteps(game);
-  const nodes = [];
-  for (const phase of ['night', 'day']) {
-    const h = document.createElement('h3');
-    h.textContent = chapter(phase, game.round);
-    const ol = document.createElement('ol');
-    for (const [i, st] of list.entries()) {
-      if (st.phase !== phase) continue;
-      const li = document.createElement('li');
-      li.append(artText(st.art, st.label));
-      if (i < game.index) li.className = 'past';
-      if (i === game.index) { li.className = 'now'; li.setAttribute('aria-current', 'step'); }
-      if (st.optional) li.classList.add('opt');
-      ol.append(li);
-    }
-    nodes.push(h, ol);
-  }
-  box.replaceChildren(...nodes);
+  if (game.ended) path.render(null);
+  else path.render(roundSteps(game), game.index, game.round);
 }
 
 // Sonderfälle als eigene Knöpfe: nur antippen, was passiert ist.
@@ -1086,6 +1070,7 @@ function setFx(q) {
   syncFxButtons();
   saveSetup();
   updateFxStatus();
+  if (game && playActive()) renderRoundList(); // die Schrittleiste folgt der Wahl sofort
   if ($('start').classList.contains('active')) { stopTitleScene(); startTitleScene(); } // Wahl in der Einrichtung sofort sehen
   if (q !== 'aus' && game && playActive()) { // sofort sichtbar, im aktuellen Zustand
     fxPrev = null;

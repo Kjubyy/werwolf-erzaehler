@@ -3,6 +3,21 @@
 // Bei einer neuen Veröffentlichung oben einen Eintrag ergänzen; index.html und package.json ziehen mit (tests/pwa.test.js).
 export const CHANGELOG = [
   {
+    version: '1.5.0',
+    date: '2026-12',
+    title: 'Der Glühwürmchen-Pfad',
+    groups: [
+      {
+        title: 'Aussehen',
+        items: [
+          'Auf breiten Bildschirmen führt ein Glühwürmchen durch die Runde: Es fliegt von Schritt zu Schritt und zieht eine leuchtende Linie hinter sich her.',
+          'Die Leiste ist schlanker und ohne Kasten. Sie zeigt, was war, was gerade dran ist und was als Nächstes kommt.',
+          'Es fliegt nur mit Effekten auf „Voll“, bei „Sparsam“ und „Aus“ sitzt es sofort am neuen Schritt.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12',
     title: 'Der Jäger nimmt jemanden mit',

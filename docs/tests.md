@@ -32,6 +32,7 @@
 | Datei | Prüft |
 |---|---|
 | `playtest.cjs` | Befunde aus dem Spieltest: Dashboard-Schalter ohne Tagwechsel, eine Verurteilung, zwei Verzauberte je Nacht, Rettung ohne Namen, Mond bleibt stehen, „Voll“ trotz „Bewegung reduzieren“ |
+| `path.cjs` | Glühwürmchen-Pfad (breite Bildschirme): nur aktueller und nächster Schritt voraus, Flug ohne Sprung, Sparsam/Aus, neue Nacht und Zurück, mit allen Rollen kein Überlauf und kein Name auf Karte oder Knöpfen |
 | `rewind.cjs` | Von Nacht 3 bis zum ersten Schritt zurück (Klick, ←, Bild↑), exakt rückwärts; Sperre verbrauchter Hexentränke über Nächte, Zurückblättern, Neuladen und Rückgängig |
 | `storage-matrix.cjs` | Speichern und Laden, Szenarien A–N (Tabelle unten) |
 | `second-game.cjs` | Zweites Spiel in derselben Sitzung: Effekt-Ebene ohne SVG-Dorf darüber |
