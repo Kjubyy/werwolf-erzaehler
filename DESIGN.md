@@ -194,8 +194,15 @@ Eine Spalte (max. 640px, ab 700px 760px), Abstände aus dem 8er-Raster (siehe To
 - **Handy hochkant:** Kopf · Bühne · unten Zurück, Weiter und Nochmal.
 - **Handy quer** (Höhe ≤ 540px): Bühne links, Steuerung rechts.
 - **Tablet** (ab 700px): Rollen und Menü in 3 Spalten.
-- **Breit** (ab 900px, quer): Start zweispaltig; Spiel mit Ablauf-Seitenleiste wie ein Inhaltsverzeichnis.
+- **Breit** (ab 900px, quer): Start zweispaltig; Spiel mit Kopf oben, links dem Glühwürmchen-Pfad, Karte und Hinweisen daneben, Knöpfen über die ganze Breite.
 - **TV** (ab 1600px): Grundschrift 125 %, ab 2400px 160 %, Fokusring 5px.
+
+## Glühwürmchen-Pfad (Schrittleiste, breite Bildschirme)
+Von Lukas freigegebener Entwurf. Kein Kasten, kein „Erste Nacht/Erster Tag“ in der Leiste.
+- **Sichtbar:** vergangene Schritte blass, der aktuelle groß mit Namen in Gotik, der nächste mit Namen in Buch-Serif. Alles danach ist ausgeblendet. Vergangene Namen erscheinen beim Überfahren.
+- **Linie:** durchgehend und weich, zwei zufällige Wellen (höchstens 8px), beim Glühwürmchen hell, nach oben blasser. Sie entsteht erst beim Vorbeifliegen; in einer neuen Nacht beginnt sie leer. Eine kleine Sonne trennt Nacht und Tag.
+- **Flug:** folgt dem Pfad mit höchstens 3px Abweichung, keine Schleifen, 1,5s je Schritt, bis 2,8s bei neuer Nacht; dahinter ein Lichtschweif, der in 1,15s ausläuft. In Ruhe schwebt es rein per CSS. Nur bei Effekten „Voll“ (auch wenn das Gerät „Bewegung reduzieren“ meldet); „Sparsam“ blendet am neuen Schritt ein, „Aus“ steht sofort.
+- Der Pfad ersetzt auf breiten Bildschirmen die Fortschrittsstriche.
 
 ## Motion
 - **Umblättern** beim Schrittwechsel: 0,6s, die Karte dreht sich von der Rückseite auf; beim Zurückblättern andersherum, wie eine Seite, die man zurückschlägt. Auf Eingabe-Schritten mit liegender Karte (Handy, Tablet, schmaler Desktop) hebt sie sich stattdessen nur ein (`rise`), auch rückwärts. Bei `prefers-reduced-motion` nur Einblenden.

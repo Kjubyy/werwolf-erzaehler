@@ -469,16 +469,58 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 #btn-next.locked .lock-label { display: inline-flex; align-items: center; gap: var(--space-2); }
 #btn-next .lock-label svg.art { width: 20px; height: 20px; }
 
-/* Ablauf-Übersicht: nur auf breiten Bildschirmen, wie ein Inhaltsverzeichnis */
-#round-list { display: none; }
-#round-list h3 { margin: 0 0 var(--space-1); font-family: var(--display); font-size: var(--text-xl); color: var(--accent); font-weight: 700; }
-#round-list ol { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: 2px; }
-#round-list li { padding: var(--space-1) var(--space-2); border-radius: var(--radius-s); border: var(--border-w) solid transparent; display: flex; align-items: center; gap: var(--space-2); font-family: var(--book); }
-#round-list li svg.art { width: 22px; height: 22px; }
-#round-list li.past { color: var(--muted); }
-#round-list li.past svg.art { color: var(--muted); opacity: 0.5; }
-#round-list li.opt { color: var(--muted); }
-#round-list li.now { border-color: var(--accent); color: var(--text); font-weight: 700; font-style: normal; }
+/* Schrittleiste „Glühwürmchen-Pfad“ (js/path.js): nur auf breiten Bildschirmen, ohne Kasten. Maße innen in px,
+   die Leiste skaliert sich mit der Grundschrift. Sichtbar: vergangene Schritte, der aktuelle und der nächste. */
+#round-list { display: none; --fly: #f3d27c; }
+body.day #round-list { --fly: #ffe0a0; }
+#round-list .trail-box { position: relative; transform-origin: 0 0; }
+#round-list ol { list-style: none; margin: 0; padding: 0; transition: opacity 0.35s; }
+#round-list li { position: absolute; left: 32px; right: 0; height: var(--row); display: flex; align-items: center; gap: 10px; pointer-events: none; }
+#round-list li i { width: 34px; height: 100%; display: grid; place-items: center; flex: none; pointer-events: auto; }
+#round-list li svg.art { width: var(--ico); height: var(--ico); opacity: 0.62; transition: scale 0.5s var(--ease-out), opacity 0.5s, color 0.5s; }
+#round-list li span { font-family: var(--book); font-size: 16px; line-height: 1; white-space: nowrap; color: var(--muted); opacity: 0; translate: -6px 0;
+  text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg); transition: opacity 0.3s, translate 0.4s var(--ease-out); }
+#round-list li.past svg.art { color: var(--muted); opacity: 0.32; }
+#round-list li.next svg.art { opacity: 0.8; transition-delay: 0.35s; }
+#round-list li.next span { transition-delay: 0.35s; }
+#round-list li.next span, #round-list li:not(.far):hover span { opacity: 1; translate: 0; }
+#round-list li:not(.far):hover svg.art { opacity: 1; }
+#round-list li.now svg.art { opacity: 1; scale: 1.35; color: color-mix(in srgb, var(--accent) 60%, var(--fly)); }
+#round-list li.now span { opacity: 1; translate: 2px 0; font-family: var(--display); font-size: 22px; font-weight: 700; color: var(--text); white-space: normal; text-wrap: balance; }
+#round-list li.far i { pointer-events: none; }
+#round-list li.far svg.art { opacity: 0; scale: 0.7; }
+#round-list .tight li.now svg.art { scale: 1.15; }
+#round-list .tight li.now span { font-size: 18px; white-space: nowrap; }
+#round-list .long { font-size: 15px; }
+#round-list .tight .long { font-size: 14px; }
+#round-list .snug li.now .long { font-size: 16px; white-space: nowrap; }
+#round-list .tight li.now .long { font-size: 15px; }
+#round-list .trail { position: absolute; left: 0; top: 0; width: 64px; overflow: visible; pointer-events: none; transition: opacity 0.35s; }
+#round-list .trail path { fill: none; stroke-width: 2.2; stroke-linecap: round; }
+#round-list .trail .halo { stroke-width: 8; opacity: 0.3; filter: blur(3px); }
+#round-list .trail stop { stop-color: var(--accent); transition: stop-color 2s; }
+#round-list .trail .hole { stop-color: #000; }
+#round-list .dawn { color: var(--accent); opacity: 0; transition: opacity 0.6s, color 2s; }
+#round-list .dawn path { stroke: currentColor; stroke-width: 1.8; }
+#round-list.sun .dawn { opacity: 1; }
+#round-list.swap ol, #round-list.swap .trail, #round-list.fresh .trail { opacity: 0; }
+#round-list canvas { position: absolute; left: -40px; top: -40px; width: 150px; pointer-events: none; }
+#round-list .fly { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+#round-list .glow { position: absolute; left: -34px; top: -44px; width: 88px; height: 88px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--fly) 46%, transparent), color-mix(in srgb, var(--fly) 14%, transparent) 38%, transparent 70%); }
+#round-list .fly svg { position: absolute; left: -11px; top: -13px; width: 22px; height: 26px; overflow: visible; transform-origin: 11px 13px; }
+#round-list .wings { fill: var(--text); opacity: 0.5; transform-origin: 11px 9px; }
+#round-list .body { fill: var(--silhouette); }
+#round-list .feelers { stroke: var(--silhouette); stroke-width: 1; stroke-linecap: round; }
+#round-list .lamp { fill: var(--fly); }
+/* Nur „Voll“ bewegt sich, auch wenn das Gerät „Bewegung reduzieren“ meldet: Die Wahl ist ausdrücklich (wie im Hintergrund) */
+#round-list[data-fx="voll"] .hover { animation: fly-hover 9s ease-in-out infinite; }
+#round-list[data-fx="voll"] .glow { animation: fly-glow 4.6s ease-in-out infinite; }
+#round-list[data-fx="voll"] .flying .wings { animation: fly-flap 0.13s linear infinite alternate; }
+#round-list:not([data-fx="voll"]) :is(ol, li *, .trail, .dawn) { transition: none; }
+@keyframes fly-hover { 0%, 100% { translate: 0 3px; } 18% { translate: 3px 0; } 37% { translate: 1px -3px; } 55% { translate: -3px 1px; } 72% { translate: -1px -2px; } 87% { translate: 3px 1px; } }
+@keyframes fly-glow { 50% { opacity: 0.62; scale: 0.9; } }
+@keyframes fly-flap { to { transform: scaleX(0.55); } }
 
 /* --- Ereigniskarte (Neumond) --------------------------------------------- */
 #event-every-box .note { margin-top: 6px; }
@@ -945,14 +987,16 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   .mode-cards button { min-height: 220px; }
   #roles .checklist { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 
-  /* Spiel: Ablauf links wie ein Inhaltsverzeichnis, Karte in voller Bühnenhöhe, Hinweise rechts.
+  /* Spiel: Kopf oben, darunter links der Glühwürmchen-Pfad (die Spalte hält Platz für die Namen), Karte in voller Bühnenhöhe, Hinweise rechts.
      Die Karte richtet sich nach der Höhe der Bühne (Container-Einheiten): kein Abschneiden. */
   #play.active {
     display: grid; max-width: 1760px; gap: var(--space-3) clamp(24px, 3vw, 56px); height: 100vh; height: 100dvh;
     grid-template-columns: clamp(220px, 17vw, 320px) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "list bar" "list stage" "list ctrl";
+    grid-template-areas: "bar bar" "list stage" "ctrl ctrl";
   }
+  body.ended #play.active { grid-template-areas: "list bar" "list stage" "list ctrl"; } /* ohne Pfad: Karte und Knöpfe in einer Achse */
+  #dots { display: none; } /* der Pfad zeigt den Fortschritt */
   #play .playbar { grid-area: bar; }
   #play .stage { grid-area: stage; flex-direction: row; gap: clamp(24px, 4vw, 64px); justify-content: center; align-items: center; }
   #step-card { --card-h: calc(var(--card-scale) * min(100cqh, 620px)); }
@@ -970,8 +1014,7 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   #play .stage #cases > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   #controls, #end-controls { grid-area: ctrl; width: 100%; max-width: 900px; justify-self: center; }
   #round-list {
-    grid-area: list; display: block; overflow-y: auto; align-self: stretch; min-height: 0;
-    padding: var(--space-3); border: var(--border-w) solid var(--line); border-radius: var(--radius-l); background: var(--panel);
+    grid-area: list; display: block; align-self: stretch; min-height: 0; z-index: 1;
   }
   #round-list:empty { display: none; }
 }
