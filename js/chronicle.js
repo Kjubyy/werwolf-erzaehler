@@ -73,6 +73,62 @@ export function noteEvent(chron, { round, kind, title }, now) {
   return { ...chron, events };
 }
 
+// Tode bei „Morgen“ und „Opfer verkünden“ geschahen in der Nacht davor
+export function deathPhase(step) {
+  return step.id === 'morgen' || step.id === 'opfer' ? 'night' : step.phase;
+}
+
+// Zeile der Chronik zu einem Tod: id ist eine Rolle oder „p:<Spieler-ID>“
+// verdeckt (Hausregel im laufenden Spiel): keine Rolle nennen
+export function deathText(id, players, roles, verdeckt = false) {
+  if (verdeckt && !id.startsWith('p:')) return 'Jemand stirbt';
+  // „Werwölfe stirbt“ wäre falsch: die Gruppe bekommt einen eigenen Satz
+  if (id === 'werwolf') return 'Die Werwölfe sind alle tot';
+  const roleName = (r) => roles.find((x) => x.id === r)?.name;
+  if (!id.startsWith('p:')) return `${roleName(id) ?? id} stirbt`;
+  const p = (players ?? []).find((q) => `p:${q.id}` === id);
+  if (!p) return 'Spieler stirbt';
+  const role = !verdeckt && p.role && p.role !== 'dorf' ? roleName(p.role) : null;
+  return `${p.name}${role ? ` (${role})` : ''} stirbt`;
+}
+
+// Tode und Ereigniskarten aus einem Zustandswechsel prev → next festhalten (prev darf null sein).
+// Stirbt ein Spieler und dadurch seine Rolle, gibt es nur den Eintrag des Spielers („Cem (Seherin) stirbt“),
+// auch wenn die Rolle erst später zugewiesen wird oder vorher schon von Hand als tot markiert war.
+// Eine Ereigniskarte zählt ab der ersten Bestätigung, auch ohne Art und Titel.
+export function recordChanges(chron, prev, next, { round, phase }, now) {
+  let c = chron;
+  const before = new Map((prev?.players ?? []).map((p) => [p.id, p]));
+  const viaPlayer = new Set();
+  for (const p of next.players ?? []) {
+    const old = before.get(p.id);
+    if (p.dead) {
+      if (!old?.dead) c = noteDeath(c, { round, phase, roleId: `p:${p.id}` }, now);
+      if (p.role && (!old?.dead || old.role !== p.role)) {
+        viaPlayer.add(p.role);
+        // die Werwölfe sind eine Gruppe: ihr Eintrag gehört keinem einzelnen Spieler
+        if (p.role !== 'werwolf') c = unnoteDeath(c, p.role);
+      }
+    } else if (old?.dead) {
+      const gone = c.deaths.find((d) => d.roleId === `p:${p.id}`);
+      c = unnoteDeath(c, `p:${p.id}`);
+      // wiederbelebt, die Rolle bleibt aber tot (von Hand abgehakt) und kein anderer Toter trägt sie: ihr Eintrag kommt zurück
+      if (gone && next.dead?.includes(p.role) && !next.players.some((q) => q.dead && q.role === p.role)) {
+        c = noteDeath(c, { round: gone.round, phase: gone.phase, roleId: p.role }, gone.at);
+      }
+    }
+  }
+  const was = new Set(prev?.dead ?? []);
+  const is = new Set(next.dead ?? []);
+  for (const id of is) if (!was.has(id) && !viaPlayer.has(id)) c = noteDeath(c, { round, phase, roleId: id }, now);
+  for (const id of was) if (!is.has(id)) c = unnoteDeath(c, id);
+  for (const [r, e] of Object.entries(next.events ?? {})) {
+    const old = prev?.events?.[r];
+    if (!old || old.kind !== e.kind || old.title !== e.title) c = noteEvent(c, { round: Number(r), kind: e.kind, title: e.title }, now);
+  }
+  return c;
+}
+
 // Spielende: laufenden Eintrag schließen (eine offene Hintergrund-Lücke wird vorher abgeschlossen)
 export function finish(chron, now) {
   const c = returnApp(chron, now);

@@ -8,8 +8,11 @@ export { FOCUS };
 export const PUSH_SECS = 1.2; // Kamerafahrt ins Dorf
 const SETTINGS = {
   sparsam: { fireflies: 18, dpr: 1, fps: 30 },
-  voll: { fireflies: 60, dpr: 1.5, fps: 60 },
+  voll: { fireflies: 60, dpr: 1.25, fps: 30 }, // die Szene bewegt sich langsam: 30 Bilder/s genügen, die Parallaxe glättet
 };
+// Leerlauf: keine Übergänge, kein Zeiger, keine Ereignisse seit 15 s → nur noch 12 Bilder/s (Nebel und Funkeln laufen weiter)
+export const IDLE_MS = 15000;
+export const IDLE_FPS = 12;
 // Zoom je Ebene am Ende der Kamerafahrt (Hügel, Wald, Dorf, Vordergrund): nahe Ebenen fliegen vorbei
 export const PUSH_ZOOM = [0.12, 0.45, 1.7, 4.2];
 const PARALLAX = [0.004, 0.01, 0.02, 0.038]; // Verschiebung je Ebene bei Zeiger am Rand (Bildhöhen)
@@ -19,7 +22,52 @@ const FOCUS = [0.02, 0.17]; // Fluchtpunkt der Kamerafahrt: Kirchentür (x ab Mi
 export function sceneSettings(quality = 'voll', reduced = false) {
   const base = SETTINGS[quality];
   if (!base) return null;
-  return { ...base, parallax: !reduced, push: !reduced, timeScale: reduced ? 0.25 : 1 };
+  return { ...base, parallax: !reduced, push: !reduced, timeScale: reduced ? 0 : 1 }; // reduziert: Standbild
+}
+
+// Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt (Kamerafahrt), null = ruht bis kick()
+export function titleGap(st, { push = false, idle = 0, paused = false } = {}) {
+  if (push) return 0;
+  if (paused || !st.timeScale) return null; // Dialog offen oder Standbild („Bewegung reduzieren“)
+  return idle >= IDLE_MS ? 1000 / IDLE_FPS : 1000 / st.fps;
+}
+
+// Maßstab für die Auflösungs-Anpassung: nur Bilder im Takt der Stufe zählen. Leerlauf-Bilder (83 ms Plan) gelten sonst
+// auch auf einem Gerät als pünktlich, das 30 Bilder/s nicht schafft – es würde hochschalten und bei jedem Schritt pendeln.
+export function planFor(gap, fps) {
+  return gap > 1000 / fps + 1 ? 0 : gap;
+}
+
+// Auflösung an das Gerät anpassen (nur die Optik). Gemessen wird das Verhältnis echter zu geplanter Bildabstand:
+// Median über 24 Bilder > 1,5 → Auflösung × 0,8 (min. 0,5); `wait` lang (anfangs 10 s) ≤ 1,25 → × 1,25 (max. 1).
+// 1,25 statt 1,2: Auf 50-Hz-Fernsehern liegt ein 30er-Plan bei 40/33,3 = 1,2, das gilt noch als pünktlich.
+// Hysterese: Muss kurz (< 30 s) nach dem Hochschalten wieder gedrosselt werden, verdoppelt sich die Wartezeit
+// bis zum nächsten Hochschalten (höchstens 5 min). So pendelt ein Gerät an der Grenze nicht alle paar Sekunden.
+// Bilder ohne Plan (erstes nach Pause/kick) und während der Sperrzeit nach Schrittwechsel oder Dialog zählen nicht.
+export function adaptState() {
+  return { scale: 1, samples: [], okSince: 0, ignoreUntil: 0, wait: 10_000, raisedAt: -Infinity };
+}
+export function adaptScale(st, ms, target, now) {
+  if (!(target > 0) || now < st.ignoreUntil) return st.scale;
+  st.samples.push(Math.min(10, ms / target));
+  if (st.samples.length > 24) st.samples.shift();
+  if (st.samples.length < 24) return st.scale;
+  const median = [...st.samples].sort((a, b) => a - b)[12];
+  if (median > 1.5) {
+    st.okSince = now;
+    if (st.scale > 0.5) {
+      if (now - st.raisedAt < 30_000) st.wait = Math.min(st.wait * 2, 300_000);
+      st.scale = Math.max(0.5, st.scale * 0.8);
+      st.samples = [];
+    }
+  } else if (median > 1.25) {
+    st.okSince = now;
+  } else if (st.scale < 1 && now - st.okSince >= st.wait) {
+    st.scale = Math.min(1, st.scale * 1.25);
+    st.okSince = st.raisedAt = now;
+    st.samples = [];
+  }
+  return st.scale;
 }
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -87,7 +135,7 @@ uniform vec4 uZoom, uPar;
 uniform float uTime, uFog, uFade, uHalf;
 #ifdef GAME
 uniform vec3 uTint;
-uniform float uScale, uNight, uDawn, uSunX, uMoonA, uMoonSet, uDisc, uPhase, uMist, uRain, uRainLines, uGloom, uShift, uDark, uTintAmt;
+uniform float uScale, uNight, uDawn, uSunX, uSunY, uSunR, uSunRise, uSunA, uSunDisc, uMoonA, uMoonSet, uDisc, uPhase, uMist, uRain, uRainLines, uGloom, uShift, uDark, uTintAmt;
 // Farbe je Tageszeit: nachts n, am Morgen d (Scherenschnitt im Morgenrot)
 vec3 dn(vec3 n, vec3 d) { return mix(d, n, uNight); }
 // Fenster erlöschen mit der Düsternis, jedes bei seinem eigenen Schwellwert: eins nach dem anderen, weich
@@ -311,16 +359,19 @@ void main() {
   }
 
 #ifdef GAME
-  // Morgen: Sonne steigt hinter den Hügeln an einer freien Stelle auf
+  // Morgen: Sonne geht an einer freien Stelle auf (fx.js sunSpot)
   if (uDawn > 0.001) {
-    vec2 sunC = vec2(uSunX, -0.1 + (0.3 * uScale + 0.16) * uDawn);
+    vec2 sunC = vec2(uSunX, uSunY - uSunRise * (1.0 - uDawn));
     float sl = length(s - sunC);
     float sang = atan(s.y - sunC.y, s.x - sunC.x);
-    float sunRays = smoothstep(0.5, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-sl * 3.2); // Strahlen bleiben unter dem Text
-    float sunHalo = exp(-sl * 9.0) * 0.55 + exp(-sl * 2.6) * 0.22;
+    float sunDim = mix(0.45, 1.0, uSunDisc) * uSunA; // ohne Scheibe nur gedämpft, damit Text davor lesbar bleibt
+    float hl = sl * 0.055 / uSunR; // kleinere Scheibe, engerer Hof
+    float sunRays = smoothstep(0.5, 1.0, noise(vec2(sang * 9.0, uTime * 0.05))) * exp(-sl * 3.2) * sunDim;
+    float sunHalo = (exp(-hl * 9.0) * 0.55 + exp(-hl * 2.6) * 0.22) * sunDim;
     float glow = exp(-max(s.y, 0.0) / 0.3) * (0.55 + 0.45 * exp(-abs(s.x - sunC.x) * 1.4));
     col += vec3(0.62, 0.3, 0.16) * (glow * 0.45 + sunRays * 0.22 + sunHalo) * uDawn;
-    col = mix(col, vec3(0.98, 0.78, 0.52), fill(sl - 0.055, px * 1.5) * uDawn * 0.9);
+    float sunFill = uDawn * smoothstep(0.3, 0.7, uDawn) * 0.9 * uSunDisc; // verblasst mit dem Morgenrot
+    col = mix(col, vec3(0.98, 0.78, 0.52), fill(sl - uSunR, px * 1.5) * sunFill);
   }
 #endif
 
@@ -350,6 +401,7 @@ void main() {
   float xt = (2.0 * uPhase - 1.0) * sqrt(max(0.0, 1.0 - lq.y * lq.y));
   float litM = mix(1.0 - smoothstep(xt - 0.07, xt + 0.07, lq.x), 1.0, smoothstep(0.96, 1.0, uPhase));
   moonCol = mix(moonCol, moonCol * uTint * 1.6, uTintAmt * 0.6); // Blutmond: eingefärbt, Krater bleiben
+  moonCol *= mix(1.0, 0.78, uNight); // Kerzen-Regel: nachts ist der Mond nicht heller als der gedimmte Text
   haloCol = mix(haloCol, uTint, uTintAmt);
   halo *= (0.25 + 0.75 * uPhase) * moonA;
   disc *= uDisc * moonA;
@@ -537,9 +589,14 @@ export class TitleScene {
     this.push = null; // laufende Kamerafahrt { t, resolve, timer }
     this.entered = false;
     this.scale = 1; // sinkt, wenn das Gerät die Bilder nicht schafft
-    this.slow = 0;
-    this.frames = 0;
+    this.ad = adaptState(); // Messwerte der Auflösungs-Anpassung
+    this.planned = 0; // geplanter Abstand des laufenden Bildes (0 = nicht messen)
     this.raf = 0;
+    this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
+    this.activeAt = 0; // letzte Zeigerbewegung oder Kamerafahrt
+    this.anchor = [0, 0]; // Zeigerstelle bei der letzten Aktivität
+    this.paused = false; // offener Dialog: Standbild
+    this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
     this.token = 0; // erhöht bei dispose(): ein noch ladendes start() bricht dann ab
     this.renderer = null;
   }
@@ -556,6 +613,7 @@ export class TitleScene {
       const T = await import('../vendor/three-fx.min.js');
       if (token !== this.token) return false; // inzwischen freigegeben
       this.build(T, canvas);
+      this.activeAt = performance.now();
       this.kick();
       return true;
     } catch {
@@ -643,8 +701,17 @@ export class TitleScene {
     this.draw(); // sofort neu zeichnen, kein schwarzes Bild nach dem Drehen
   }
 
+  // Zeiger oder Neigung. Als Aktivität zählt nur eine merkliche Änderung (> 0,02) gegenüber der Stelle bei der letzten
+  // Aktivität: Ein in der Hand gehaltenes Handy zittert ständig ein wenig und erreicht sonst nie den Leerlauf.
+  // Gegen den Anker statt gegen das letzte Ereignis gemessen, damit langsame Bewegungen in kleinen Schritten zählen.
   setPointer(x, y) {
     this.target = clampPointer(x, y);
+    const a = this.anchor;
+    if (Math.abs(this.target[0] - a[0]) <= 0.02 && Math.abs(this.target[1] - a[1]) <= 0.02) return;
+    this.anchor = [...this.target];
+    const idle = performance.now() - this.activeAt >= IDLE_MS;
+    this.activeAt = performance.now();
+    if (idle && this.timer) this.kick(); // aus dem Leerlauf-Takt sofort zurück
   }
 
   enterVillage() {
@@ -673,37 +740,48 @@ export class TitleScene {
     p.resolve();
   }
 
+  // Schleife anstoßen: zeichnet sofort; ein wartender Zeitgeber wird abgebrochen
   kick() {
     if (!this.renderer || this.raf || this.entered || document.hidden) return;
-    this.last = performance.now();
-    this.lastDraw = 0;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; } else this.last = performance.now();
+    this.planned = 0; // außer der Reihe: kein Messwert
     this.raf = requestAnimationFrame((t) => this.frame(t));
+  }
+
+  // nächstes Bild planen: kurz vor Ablauf per Zeitgeber, dann im Bildschirmtakt zeichnen
+  schedule(gap) {
+    // schon geplant (z. B. kick() aus size(), wenn adaptScale die Auflösung ändert): keine zweite Schleife anlegen
+    if (this.raf || this.timer || gap === null || !this.renderer || this.entered || document.hidden) return;
+    this.planned = planFor(gap, this.settings.fps); // Maßstab für die Auflösungs-Anpassung (Leerlauf zählt nicht)
+    const wait = gap - (performance.now() - this.woke) - 4; // Wanduhr gegen Wanduhr, siehe frame()
+    // kein Zeitgeber, wenn das nächste Bild ohnehin beim nächsten Takt fällig ist (z. B. „voll“ im Titel: 60 Bilder/s)
+    if (wait <= 0) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
+    this.timer = setTimeout(() => { this.timer = 0; this.raf = requestAnimationFrame((t) => this.frame(t)); }, wait);
   }
 
   stop() {
     if (this.raf) cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    clearTimeout(this.timer);
+    this.raf = this.timer = 0;
   }
 
-  // Langsames Gerät: Auflösung schrittweise senken (nur die Optik)
-  adapt(ms) {
-    if (ms > 250) return; // Pause, kein Messwert
-    this.slow = this.frames ? this.slow * 0.92 + ms * 0.08 : ms;
-    if (++this.frames < 40 || this.slow < (1000 / this.settings.fps) * 1.5 || this.scale <= 0.5) return;
-    this.scale = Math.max(0.5, this.scale * 0.8);
-    this.frames = 0;
-    this.size();
+  // Unter offenem Dialog: Standbild; beim Schließen weiter. Nur auf Wechsel reagieren: der Beobachter meldet jede
+  // open-Änderung, auch von Dialogen, die den Zustand nicht ändern (z. B. Hilfe zu, Rückfrage schon offen)
+  pause(on) {
+    if (this.paused === !!on) return;
+    this.paused = !!on;
+    if (!on) { this.activeAt = performance.now(); this.kick(); }
   }
 
   frame(now) {
-    this.raf = requestAnimationFrame((t) => this.frame(t));
-    const minGap = 1000 / this.settings.fps - 3;
-    if (this.lastDraw && now - this.lastDraw < minGap) return; // Bildrate deckeln („sparsam“: 30)
+    this.raf = 0;
+    // Aufwachzeit nach Wanduhr: der rAF-Zeitstempel kann deutlich vor dem Aufruf liegen (gemessen bis 13 ms)
+    this.woke = performance.now();
     const real = now - this.last;
     this.last = now;
-    this.lastDraw = now;
     const dt = Math.min(0.1, real / 1000);
-    this.adapt(real);
+    const s = adaptScale(this.ad, real, this.planned, now);
+    if (s !== this.scale) { this.scale = s; this.size(); }
     this.clock += dt * this.settings.timeScale;
     // Zeiger weich nachführen; bei reduzierter Bewegung bleibt alles stehen
     const k = this.settings.parallax ? 1 - Math.exp(-dt * 2.5) : 0;
@@ -717,6 +795,8 @@ export class TitleScene {
     }
     this.apply(ps);
     this.draw();
+    if (this.push) this.activeAt = now;
+    this.schedule(titleGap(this.settings, { push: !!this.push, idle: now - this.activeAt, paused: this.paused })); // 30 Bilder/s, im Leerlauf 12
   }
 
   apply(ps) {

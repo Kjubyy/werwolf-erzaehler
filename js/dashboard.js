@@ -2,7 +2,7 @@
 // Alle Änderungen laufen über players.js; die App übergibt nur Zugriff auf den Spielstand.
 import {
   assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, protect, lastProtected,
-  setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, cleanName,
+  setCard, revive, setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
 } from './players.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,24 +20,109 @@ function el(tag, props = {}, ...kids) {
 }
 
 // Auswahl-Chips für Spieler (aria-pressed zeigt die Auswahl)
-function chips(list, { pressed = () => false, disabled = () => false, note = () => null, onPick }) {
+function chips(list, { pressed = () => false, disabled = () => false, note = () => null, onPick, cls = '' }) {
   return el('div', { class: 'chips' }, ...list.map((p) => {
     const n = note(p);
     return el('button', {
-      class: 'chip', 'aria-pressed': String(pressed(p)), disabled: disabled(p),
+      class: `chip ${cls}`.trim(), 'aria-pressed': String(pressed(p)), disabled: disabled(p), 'data-id': p.id,
       onclick: () => onPick(p),
-    }, p.name, n ? el('small', {}, n) : null);
+    }, el('span', {}, p.name), n ? el('small', {}, n) : null);
   }));
 }
 
+// Unterzeile eines Spieler-Chips auf der Bühne: Die Bühne sehen alle mit offenen Augen,
+// deshalb steht die Rolle nur bei Toten (deren Karte ist aufgedeckt). Mit der Hausregel bleiben die Karten verdeckt.
+// Auch „Dorfbewohner“: So sieht der Erzähler, dass seine Antwort auf die Kartenfrage angekommen ist.
+// Ein Spieler hatte eine Karte: „Werwolf“ wie in der Kartenfrage, nicht die Gruppe.
+export function stageNote(g, p) {
+  if (g.callDead || !p.dead || !p.role) return null;
+  return cardChoices(g, true).find((r) => r.id === p.role)?.name ?? null;
+}
+
+// Wer steht unter „Wer ist heute Nacht gestorben?“ bzw. „Wer wurde verurteilt?“:
+// alle Lebenden und alle, die in dieser Runde gestorben sind (ihr Haken lässt sich so zurücknehmen).
+// Wer früher starb, war in einem Verlaufs-Eintrag dieser Runde schon tot und fällt heraus.
+// Bei der Abstimmung (stepId) fehlen auch die, die schon vor ihr gestorben sind (Nacht und Morgen).
+export function victimChoices(g, stepId) {
+  const w = withPlayerFields(g);
+  const fresh = new Set();
+  for (const e of w.log) {
+    if (e.round !== g.round || !e.before?.players) continue;
+    for (const p of e.before.players) if (!p.dead) fresh.add(p.id);
+  }
+  const early = stepId === 'abstimmung' ? diedBeforeVote(w) : new Set();
+  return w.players.filter((p) => !p.dead || (fresh.has(p.id) && !early.has(p.id)));
+}
+
+// Jeder Tod laut Verlauf in zeitlicher Folge: Vorher lebend, danach (nächster Eintrag bzw. jetzt) tot.
+function eachDeath(w, visit) {
+  w.log.forEach((e, i) => {
+    const after = w.log[i + 1]?.before.players ?? w.players;
+    for (const p of e.before?.players ?? []) {
+      if (!p.dead && after.find((q) => q.id === p.id)?.dead) visit(p.id, e, i);
+    }
+  });
+}
+
+// Für jeden Spieler zählt sein letzter Tod in dieser Runde; Einträge ohne Schritt (ältere Spielstände) zählen nicht.
+function diedBeforeVote(w) {
+  const early = new Set();
+  eachDeath(w, (id, e) => {
+    if (e.round !== w.round) return;
+    if (e.step && e.step !== 'abstimmung' && e.step !== 'sonderfaelle') early.add(id);
+    else early.delete(id);
+  });
+  return early;
+}
+
+// Tote ohne bekannte Karte, der zuletzt Gestorbene zuerst (ohne Verlaufs-Eintrag hinten, in Spielerreihenfolge).
+export function openCards(g) {
+  const w = withPlayerFields(g);
+  const at = new Map();
+  eachDeath(w, (id, e, i) => at.set(id, i));
+  return w.players.filter((p) => p.dead && !p.role).sort((a, b) => (at.get(b.id) ?? -1) - (at.get(a.id) ?? -1));
+}
+
+// Karten, die ein eben Gestorbener gehabt haben kann: noch nicht vergebene Rollen, dazu Dorfbewohner
+// und Werwölfe (davon gibt es mehrere).
+export function cardChoices(g, all = false) {
+  const taken = new Set(withPlayerFields(g).players.map((p) => p.role));
+  return assignableRoles(g)
+    .filter((r) => all || r.id === VILLAGER || r.id === 'werwolf' || !taken.has(r.id))
+    .map((r) => (r.id === 'werwolf' ? { ...r, name: 'Werwolf' } : r)); // eine Karte, nicht die Gruppe
+}
+
+// Entfernt el und lässt die Nachbarn auf der Bühne aus ihrer alten Lage nachrücken (FLIP, nur transform, 0,16 s).
+// Karte und Bühnentexte bewegen sich nur, wenn sie nicht schon gleiten (die laufende Bewegung behält ihre Bahn).
+function closeGap(gone) {
+  const stage = gone.closest('.stage');
+  if (!stage) { gone.remove(); return; }
+  const text = stage.querySelector('.stage-text');
+  const panel = gone.parentElement;
+  const movers = [stage.querySelector('#step-card'), ...[...text.children].filter((e) => e !== panel), ...[...panel.children].filter((e) => e !== gone)]
+    .filter((e) => e && !e.hidden && !e.getAnimations().some((a) => a.playState === 'running'));
+  const before = movers.map((e) => e.getBoundingClientRect().top);
+  gone.remove();
+  const moves = movers.map((e, i) => {
+    const dy = before[i] - e.getBoundingClientRect().top;
+    return Math.abs(dy) >= 1 ? e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' }).finished : null;
+  });
+  // Die Verschiebung zählt zum Scroll-Bereich: Nach dem Nachrücken misst app.js die Maske (.more-below) neu
+  Promise.allSettled(moves).then(() => stage.dispatchEvent(new Event('settled')));
+}
+
 export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
+  let cardLock = 0; // bis hier sind die Kartenfrage-Chips gesperrt (Doppeltipp)
+  let answered = null; // eben beantwortete Kartenfrage: blendet weich aus, wenn keine weitere nachrückt
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let enabled = false; // Schalter „Spieler-Dashboard“: aus = alles ausgeblendet, Daten bleiben im Spielstand
   const has = () => (getGame()?.players?.length ?? 0) > 0;
 
   // --- Start-Bildschirm: Namen eintragen ---------------------------------
-  const names = () => $('player-names').value.split('\n').map(cleanName).filter(Boolean);
+  // dieselbe Regel wie setPlayers: Zähler, Schnellstart-Info und neues Spiel nennen dieselbe Zahl
+  const names = () => uniqueNames($('player-names').value.split('\n'));
   const countText = () => {
-    const n = new Set(names().map((x) => x.toLowerCase())).size;
+    const n = names().length;
     $('player-count').textContent = n ? `${n} Spieler` : 'Leer lassen für den Schnellstart ohne Namen.';
   };
   $('player-names').addEventListener('input', countText);
@@ -92,7 +177,7 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         const potion = (kind, label) => {
           const used = t[kind];
           return el('button', { class: 'chip potion', 'aria-pressed': String(!!used), onclick: () => go(usePotion(getGame(), kind, !used)) },
-            label, el('small', {}, used ? `verbraucht in Nacht ${used}` : 'noch da'));
+            el('span', {}, label), el('small', {}, used ? `verbraucht in Nacht ${used}` : 'noch da'));
         };
         parts.push(el('p', { class: 'track-q' }, 'Tränke'), el('div', { class: 'chips' }, potion('heal', 'Heiltrank'), potion('poison', 'Gifttrank')));
       }
@@ -114,6 +199,8 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
       if (has() && step.id === 'floetenspieler') {
         parts.push(el('p', { class: 'track-q' }, 'Verzaubert'), chips(alive, {
           pressed: (p) => t.charmed.includes(p.id),
+          disabled: (p) => p.role === 'floetenspieler' && !t.charmed.includes(p.id), // verzaubert sich nicht selbst
+          note: (p) => (p.role === 'floetenspieler' ? 'Flötenspieler' : null),
           onPick: (p) => go(toggleCharmed(getGame(), p.id)),
         }));
       }
@@ -124,11 +211,41 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         }));
       }
       if (has() && (step.id === 'opfer' || step.id === 'abstimmung')) {
-        parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(withPlayerFields(g).players, {
+        const victims = victimChoices(g, step.id);
+        parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(victims, {
+          cls: 'death',
           pressed: (p) => p.dead,
-          note: (p) => (p.role && p.role !== 'dorf' ? assignableRoles(g).find((r) => r.id === p.role)?.name : null),
-          onPick: (p) => go(setPlayerDead(getGame(), p.id, !p.dead)),
+          note: (p) => stageNote(g, p),
+          onPick: (p) => go(p.dead ? revive(getGame(), p.id) : setPlayerDead(getGame(), p.id, true)),
         }));
+        // Die Karte wird beim Tod aufgedeckt: Ohne diese Angabe riefe die App die tote Rolle weiter auf.
+        // Über alle Toten, nicht nur die Liste: Eine übergangene Frage kommt so wieder.
+        // Immer nur eine Frage; die nächste rückt nach der Antwort nach.
+        const [p, ...rest] = g.callDead ? [] : openCards(g); // Hausregel: keine Karte aufgedeckt, keine Kartenfrage
+        if (p) {
+          const wait = cardLock - performance.now();
+          let q;
+          const cards = chips(cardChoices(g), {
+            disabled: () => wait > 0,
+            onPick: (r) => { cardLock = performance.now() + 400; answered = q; go(setCard(getGame(), p.id, r.id)); },
+          });
+          // nachgerückte Frage erst nach kurzer Pause antippbar: ein Doppeltipp beantwortet nicht zwei
+          if (wait > 0) setTimeout(() => cards.querySelectorAll('button').forEach((b) => { b.disabled = false; }), wait);
+          q = el('div', { class: 'card-q' },
+            el('p', { class: 'track-q' }, `Welche Karte hatte ${p.name}?`, rest.length ? el('small', {}, ` noch ${rest.length} offen`) : null),
+            cards);
+          parts.push(q);
+        } else if (answered && !reduced.matches) {
+          // letzte Frage beantwortet: Sie blendet aus (0,2 s) und gibt dann ihren Platz frei, statt schlagartig zu verschwinden.
+          // Die Antwort steht ab sofort als Unterzeile am toten Chip. Der Platz klappt per FLIP zu (nur transform):
+          // Was unter oder über der Frage steht, rückt aus seiner alten Lage nach (die Bühne zentriert neu).
+          const q = answered;
+          q.inert = true;
+          q.classList.add('leaving');
+          parts.push(q);
+          q.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished
+            .then(() => closeGap(q), () => q.remove());
+        }
       }
       // Folgen nur vorschlagen, nie selbst ausführen
       const lover = has() ? grievingLover(g) : null;
@@ -142,6 +259,7 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
           chips(alive, { onPick: (p) => go(setMayor(getGame(), p.id)) })));
       }
     }
+    answered = null;
     panel.hidden = parts.length === 0;
     panel.replaceChildren(...parts);
     document.body.classList.toggle('track', parts.length > 0); // Eingabe-Schritt: liegende Karte, mehr Platz
@@ -160,8 +278,8 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
     );
     const log = history(w);
     $('log-title').hidden = $('log-list').hidden = $('btn-undo').hidden = log.length === 0;
-    $('log-list').replaceChildren(...log.slice(0, 30).map((e) => el('li', {}, el('span', { class: 'log-when' }, e.phase), ' ', e.text)));
-    if (log[0]) $('btn-undo').textContent = `Rückgängig: ${log[0].text}`;
+    $('log-list').replaceChildren(...log.slice(0, 30).map((e) => el('li', {}, el('span', { class: 'log-when' }, e.phase), ' ', publicLogText(g, e.text))));
+    if (log[0]) $('btn-undo').textContent = `Rückgängig: ${publicLogText(g, log[0].text)}`;
   }
   $('btn-undo').addEventListener('click', () => go(undo(getGame())));
 

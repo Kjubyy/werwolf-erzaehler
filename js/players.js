@@ -4,7 +4,9 @@
 // game.players: [{ id, name, role, dead }]          role: Rollen-ID, 'dorf' (Dorfbewohner) oder null
 // game.track:   { heal, poison, protect, mayor, lovers, charmed }
 //               heal/poison: Runde des Einsatzes oder null; protect: { [runde]: spielerId }
-// game.log:     [{ n, round, phase, text, before }] – before erlaubt das Rückgängigmachen
+// game.log:     [{ n, round, phase, step, text, before }] – before erlaubt das Rückgängigmachen;
+//               step: Schritt-ID beim Eintrag; roleOf: Spieler, dessen Rolle gesetzt wurde; card: über die
+//               Kartenfrage (alle drei fehlen in älteren Spielständen)
 import { currentStep, setDead } from './game.js';
 import { rolesForMode } from './roles.js';
 
@@ -24,7 +26,29 @@ export function withPlayerFields(g) {
   };
 }
 
-export const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+// nach Zeichen kürzen (nicht nach UTF-16-Einheiten, sonst zerfallen Emoji), danach erneut trimmen
+const cut = (s, n) => [...s].slice(0, n).join('').trim();
+export const cleanName = (s) => cut(squash(s), MAX_NAME);
+
+// Namensliste bereinigen: leere und doppelte Eingaben (ohne Rücksicht auf Groß- und Kleinschreibung) fallen weg.
+// Werden zwei verschiedene lange Namen durch das Kürzen gleich, bekommt der zweite eine Nummer („… 2“).
+export function uniqueNames(names) {
+  const typed = new Set();
+  const taken = new Set();
+  const out = [];
+  for (const raw of names) {
+    const full = squash(raw);
+    if (!full || typed.has(full.toLowerCase())) continue;
+    typed.add(full.toLowerCase());
+    let name = cut(full, MAX_NAME);
+    for (let k = 2; taken.has(name.toLowerCase()); k++) name = `${cut(full, MAX_NAME - String(k).length - 1)} ${k}`;
+    taken.add(name.toLowerCase());
+    out.push(name);
+    if (out.length === MAX_PLAYERS) break;
+  }
+  return out;
+}
 
 // Rollen, die man einem Spieler zuordnen kann: gewählte Rollenkarten plus Dorfbewohner.
 export function assignableRoles(g) {
@@ -51,27 +75,36 @@ function nameOf(g, id) {
 }
 
 // Jede Änderung über act(): schreibt einen Verlaufs-Eintrag mit dem Zustand davor.
-function act(g, text, change) {
+function act(g, text, change, extra = {}) {
   const base = withPlayerFields(g);
-  const before = { players: base.players, track: base.track, dead: base.dead };
+  const before = { players: base.players, track: base.track, dead: base.dead, deadAt: base.deadAt };
   const changed = change(base);
   if (changed === base) return g;
   const n = (base.log.at(-1)?.n ?? 0) + 1;
   // after.dead: damit „Rückgängig“ nur die Rollen zurücksetzt, die DIESER Eintrag geändert hat
-  return { ...changed, log: [...base.log, { n, round: g.round, phase: label(g), text, before, after: { dead: changed.dead } }] };
+  const entry = { n, round: g.round, phase: label(g), step: currentStep(g)?.id, ...extra, text, before, after: { dead: changed.dead } };
+  return { ...changed, log: [...base.log, entry] };
 }
 
 // Rollen-Tod aus den Spielern ableiten: Eine Rolle ist tot, wenn alle Spieler mit ihr tot sind.
 // Nur Rollen, deren Spieler sich gerade geändert haben (alte und neue Rolle des Spielers): von Hand im Menü
 // gesetzte Tode anderer Rollen bleiben unangetastet (z. B. alle Fähigkeiten weg, weil der Alte starb).
+// Werwölfe sind eine Gruppe unbekannter Größe: Tot sind sie erst, wenn auch kein lebender Spieler ohne Karte
+// mehr einer sein kann. Jede Zuordnung kann das entscheiden, deshalb werden sie immer mitgeprüft.
 function syncRoles(g, changedId, oldRole) {
   let out = g;
-  const affected = new Set([oldRole, g.players.find((p) => p.id === changedId)?.role]);
+  const changed = g.players.find((p) => p.id === changedId);
+  const affected = new Set([oldRole, changed?.role, 'werwolf']);
   for (const id of g.roles) {
     if (!affected.has(id)) continue;
     const holders = g.players.filter((p) => p.role === id);
-    if (!holders.length) continue;
-    const allDead = holders.every((p) => p.dead);
+    if (!holders.length) {
+      // Rolle eines toten Spielers korrigiert: Der Tod der alten Rolle kam nur von ihm, also zurücknehmen
+      if (id === oldRole && changed?.dead && out.dead.includes(id)) out = setDead(out, id, false);
+      continue;
+    }
+    const unknown = id === 'werwolf' && g.players.some((p) => !p.dead && !p.role);
+    const allDead = !unknown && holders.every((p) => p.dead);
     if (allDead !== out.dead.includes(id)) out = setDead(out, id, allDead);
   }
   return out;
@@ -79,8 +112,7 @@ function syncRoles(g, changedId, oldRole) {
 
 // --- Spielerliste -------------------------------------------------------
 export function setPlayers(g, names) {
-  const seen = new Set();
-  const list = names.map(cleanName).filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())).slice(0, MAX_PLAYERS);
+  const list = uniqueNames(names);
   return { ...withPlayerFields(g), players: list.map((name, i) => ({ id: `p${i + 1}`, name, role: null, dead: false })) };
 }
 
@@ -92,12 +124,30 @@ export function addPlayer(g, name) {
   return act(base, `${n} kommt dazu`, (x) => ({ ...x, players: [...x.players, { id, name: n, role: null, dead: false }] }));
 }
 
-export function setRole(g, id, role) {
+export function setRole(g, id, role, extra = {}) {
   const p = player(g, id);
   const ok = role === null || assignableRoles(g).some((r) => r.id === role);
   if (!p || !ok || p.role === role) return g;
-  const roleName = role ? assignableRoles(g).find((r) => r.id === role).name : 'keine Rolle';
-  return act(g, `${p.name} ist ${roleName}`, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, role } : q)) }, id, p.role));
+  const text = role ? `${p.name} ist ${assignableRoles(g).find((r) => r.id === role).name}` : `${p.name} hat keine Rolle`;
+  return act(g, text, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, role } : q)) }, id, p.role),
+  { roleOf: id, ...extra });
+}
+
+// Antwort auf „Welche Karte hatte …?“ (beim Tod aufgedeckt)
+export const setCard = (g, id, role) => setRole(g, id, role, { card: true });
+
+// Haken eines eben Gestorbenen zurücknehmen (Fehltipp): Eine in dieser Runde über die Kartenfrage gesetzte
+// Rolle geht mit, sonst bliebe die Karte beim Falschen. Vorab oder im Dialog vergebene Rollen bleiben.
+export function revive(g, id) {
+  const p = player(g, id);
+  if (!p?.dead) return g;
+  const last = withPlayerFields(g).log.findLast((e) => e.roleOf === id);
+  const drop = !!p.role && last?.card === true && last.round === g.round;
+  const patch = (x, fields) => ({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, ...fields } : q)) });
+  return act(g, `${nameOf(g, id)} lebt wieder`, (x) => {
+    const alive = syncRoles(patch(x, { dead: false }), id, p.role); // erst lebt die Rolle wieder
+    return drop ? syncRoles(patch(alive, { role: null }), id, p.role) : alive;
+  });
 }
 
 export function setPlayerDead(g, id, dead) {
@@ -147,6 +197,8 @@ export function toggleCharmed(g, id) {
   const charmed = withPlayerFields(g).track.charmed;
   if (!p) return g;
   const on = charmed.includes(id);
+  // Neumond S. 28: Der Flötenspieler verzaubert sich nicht selbst; Tote werden nicht mehr verzaubert
+  if (!on && (p.dead || p.role === 'floetenspieler')) return g;
   const next = on ? charmed.filter((x) => x !== id) : [...charmed, id];
   return act(g, on ? `${p.name} nicht mehr verzaubert` : `${p.name} ist verzaubert`, (x) => ({ ...x, track: { ...x.track, charmed: next } }));
 }
@@ -180,9 +232,40 @@ export function undo(g) {
   for (const id of new Set([...after, ...last.before.dead])) {
     const was = last.before.dead.includes(id);
     if (was === after.includes(id)) continue;
-    if (was !== out.dead.includes(id)) out = setDead(out, id, was);
+    if (was === out.dead.includes(id)) continue;
+    // alte Todesrunde vorab eintragen: setDead behält sie und bestimmt den aktuellen Schritt gleich richtig
+    if (was) out = { ...out, deadAt: { ...out.deadAt, [id]: last.before.deadAt?.[id] } };
+    out = setDead(out, id, was);
   }
   return out;
 }
 
 export const history = (g) => [...withPlayerFields(g).log].reverse();
+
+// Verlaufs-Text fürs Menü: Rollen und Geheimnisse (verliebt, verzaubert, geschützt) stehen dort nur bei
+// Spielern, die gerade tot sind. Erst beim Anzeigen, damit auch gespeicherte Einträge nichts verraten.
+// Der Bürgermeister ist öffentlich gewählt und bleibt. Mit der Hausregel (Karten verdeckt) steht auch bei Toten keine Rolle da.
+const SECRETS = [
+  [/^(.*) ist verliebt$/, 'Amor hat jemanden verbunden'],
+  [/^(.*) nicht mehr verliebt$/, 'Amor: Verbindung zurückgenommen'],
+  [/^(.*) ist verzaubert$/, 'Flötenspieler hat jemanden verzaubert'],
+  [/^(.*) nicht mehr verzaubert$/, 'Flötenspieler: Verzauberung zurückgenommen'],
+  [/^Heiler schützt (.*)$/, 'Heiler hat jemanden geschützt'],
+];
+export function publicLogText(g, text) {
+  const dead = new Set(withPlayerFields(g).players.filter((p) => p.dead).map((p) => p.name));
+  for (const [pattern, hidden] of SECRETS) {
+    const who = pattern.exec(text)?.[1];
+    if (who !== undefined) return dead.has(who) ? text : hidden;
+  }
+  const revealed = g.callDead ? new Set() : dead;
+  for (const { name: role } of assignableRoles(g)) {
+    if (text.endsWith(` ist ${role}`)) {
+      const who = text.slice(0, -` ist ${role}`.length);
+      return revealed.has(who) ? text : `${who}: Karte vergeben`;
+    }
+    const at = text.indexOf(` (${role}) `);
+    if (at > 0 && !revealed.has(text.slice(0, at))) return text.slice(0, at) + text.slice(at + role.length + 3);
+  }
+  return text;
+}

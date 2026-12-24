@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PAUSE_LIMIT, MAX_ENTRIES, createChronicle, enterStep, leaveApp, returnApp, noteDeath, unnoteDeath,
-  noteEvent, finish, summarize, formatDuration, parseChronicle,
+  noteEvent, finish, summarize, formatDuration, parseChronicle, recordChanges, deathPhase, deathText,
 } from '../js/chronicle.js';
+import { createGame, setDead } from '../js/game.js';
+import { setPlayers, setRole, setPlayerDead, undo } from '../js/players.js';
 
 const S = 1000;
 const MIN = 60 * S;
@@ -246,4 +248,102 @@ test('Keine Funktion verändert ihre Eingaben', () => {
   summarize(c, 60).deaths.reverse();
   parseChronicle(c);
   assert.deepEqual(JSON.parse(JSON.stringify(c)), frozen);
+});
+
+// --- Tode und Ereignisse aus Zustandswechseln (früher chronicled() in app.js) ---
+const players = (cemDead, annaDead = false) => [
+  { id: 'p1', name: 'Anna', role: 'werwolf', dead: annaDead },
+  { id: 'p3', name: 'Cem', role: 'seherin', dead: cemDead },
+];
+
+test('Tod beim Opfer-Schritt wird als Nacht verbucht (T14)', () => {
+  assert.equal(deathPhase({ id: 'opfer', phase: 'day' }), 'night');
+  assert.equal(deathPhase({ id: 'morgen', phase: 'day' }), 'night');
+  assert.equal(deathPhase({ id: 'abstimmung', phase: 'day' }), 'day');
+  assert.equal(deathPhase({ id: 'hexe', phase: 'night' }), 'night');
+  const c = recordChanges(createChronicle(), { dead: [] }, { dead: ['seherin'] }, { round: 1, phase: deathPhase({ id: 'opfer', phase: 'day' }) }, 5);
+  assert.equal(c.deaths[0].phase, 'night');
+});
+
+test('Spieler- und Rollentod ergeben einen Eintrag (T15)', () => {
+  const prev = { dead: [], players: players(false) };
+  const next = { dead: ['seherin', 'werwolf'], players: players(true, true) };
+  const c = recordChanges(createChronicle(), prev, next, { round: 1, phase: 'night' }, 5);
+  assert.deepEqual(c.deaths.map((d) => d.roleId).sort(), ['p:p1', 'p:p3']);
+  const back = recordChanges(c, next, prev, { round: 1, phase: 'night' }, 6);
+  assert.deepEqual(back.deaths, [], 'Wiederbeleben nimmt den Eintrag zurück');
+});
+
+test('Rolle erst nach dem Tod zugewiesen: kein zweiter Eintrag', () => {
+  const unknown = [{ id: 'p3', name: 'Cem', role: null, dead: false }];
+  const died = [{ id: 'p3', name: 'Cem', role: null, dead: true }];
+  const known = [{ id: 'p3', name: 'Cem', role: 'seherin', dead: true }];
+  let c = recordChanges(createChronicle(), { dead: [], players: unknown }, { dead: [], players: died }, { round: 1, phase: 'night' }, 5);
+  c = recordChanges(c, { dead: [], players: died }, { dead: ['seherin'], players: known }, { round: 1, phase: 'day' }, 6);
+  assert.deepEqual(c.deaths.map((d) => d.roleId), ['p:p3']);
+});
+
+test('Rolle von Hand tot, dann der Spieler: der Spieler-Eintrag ersetzt den Rollen-Eintrag', () => {
+  const alive = { dead: ['seherin'], players: players(false) };
+  let c = recordChanges(createChronicle(), { dead: [], players: players(false) }, alive, { round: 1, phase: 'night' }, 5);
+  c = recordChanges(c, alive, { dead: ['seherin'], players: players(true) }, { round: 1, phase: 'night' }, 6);
+  assert.deepEqual(c.deaths.map((d) => d.roleId), ['p:p3']);
+});
+
+test('Der Gruppen-Eintrag der Werwölfe bleibt, wenn danach ein Werwolf-Spieler markiert wird', () => {
+  const groupDead = { dead: ['werwolf'], players: players(false) };
+  let c = recordChanges(createChronicle(), { dead: [], players: players(false) }, groupDead, { round: 1, phase: 'day' }, 5);
+  c = recordChanges(c, groupDead, { dead: ['werwolf'], players: players(false, true) }, { round: 1, phase: 'day' }, 6);
+  assert.deepEqual(c.deaths.map((d) => d.roleId), ['werwolf', 'p:p1']);
+});
+
+test('Rollentod ohne Spieler bleibt ein eigener Eintrag', () => {
+  const c = recordChanges(createChronicle(), { dead: [] }, { dead: ['jaeger'], players: [] }, { round: 2, phase: 'day' }, 5);
+  assert.deepEqual(c.deaths.map((d) => d.roleId), ['jaeger']);
+});
+
+test('Ereignis ohne Art und Titel erscheint in der Chronik (T16)', () => {
+  const next = { dead: [], events: { 2: { kind: null, title: '', active: false } } };
+  const c = recordChanges(createChronicle(), { dead: [], events: {} }, next, { round: 2, phase: 'day' }, 5);
+  assert.equal(c.events.length, 1);
+  assert.equal(recordChanges(c, next, next, { round: 2, phase: 'day' }, 6), c, 'unverändert: kein zweiter Eintrag');
+});
+
+test('Rolle von Hand tot, Spieler tot, „Rückgängig“: der Rollen-Eintrag ist wieder da', () => {
+  let g = setRole(setPlayers(createGame('standard', ['seherin']), ['Anna', 'Ben']), 'p1', 'seherin');
+  let c = createChronicle();
+  const step = (next, at, phase) => { c = recordChanges(c, g, next, { round: 1, phase }, at); g = next; };
+  step(setDead(g, 'seherin', true), 5, 'night');
+  assert.deepEqual(c.deaths.map((d) => d.roleId), ['seherin']);
+  step(setPlayerDead(g, 'p1', true), 6, 'night');
+  assert.deepEqual(c.deaths.map((d) => d.roleId), ['p:p1']);
+  step(undo(g), 7, 'day');
+  assert.deepEqual(g.dead, ['seherin']);
+  assert.deepEqual(c.deaths, [{ round: 1, phase: 'night', roleId: 'seherin', at: 6 }], 'Runde, Phase, Zeit aus dem Spieler-Eintrag');
+});
+
+test('Anzeigetexte der Tode', () => {
+  const roles = [{ id: 'werwolf', name: 'Werwölfe' }, { id: 'seherin', name: 'Seherin' }];
+  const list = [{ id: 'p1', name: 'Cem', role: 'seherin' }, { id: 'p2', name: 'Anna', role: 'dorf' }, { id: 'p3', name: 'Ben', role: null }];
+  assert.equal(deathText('p:p1', list, roles), 'Cem (Seherin) stirbt');
+  assert.equal(deathText('p:p2', list, roles), 'Anna stirbt');
+  assert.equal(deathText('p:p3', list, roles), 'Ben stirbt');
+  assert.equal(deathText('p:p9', list, roles), 'Spieler stirbt');
+  assert.equal(deathText('seherin', undefined, roles), 'Seherin stirbt');
+  assert.equal(deathText('werwolf', list, roles), 'Die Werwölfe sind alle tot');
+  // Hausregel, laufendes Spiel (verdeckt = true): keine Rolle eines Toten
+  assert.equal(deathText('p:p1', list, roles, true), 'Cem stirbt');
+  assert.equal(deathText('seherin', undefined, roles, true), 'Jemand stirbt');
+  assert.equal(deathText('werwolf', list, roles, true), 'Jemand stirbt');
+  // Spielende (verdeckt = false): wieder mit Rolle
+  assert.equal(deathText('p:p1', list, roles, false), 'Cem (Seherin) stirbt');
+});
+
+test('Neuladen: returnApp beim Laden lässt die Spielzeit danach zählen (T6)', () => {
+  let c = enterStep(createChronicle(), step(1, 'night', 'nacht'), 0);
+  c = leaveApp(c, 6 * MIN); // Neuladen feuert visibilitychange → hidden
+  c = returnApp(c, 6 * MIN + 2 * S); // Fix: beim Laden zurückkehren
+  c = finish(c, 36 * MIN);
+  assert.deepEqual(c.pauses, []);
+  assert.ok(summarize(c).total > 35 * MIN, `erfasst ${summarize(c).total / MIN} min`);
 });

@@ -17,7 +17,7 @@ Die App ruft nur `fx.handle(fxEvents(vorher, jetzt), Kartenrechteck)` auf. Die E
 | Effekt | Dauer | Inhalt |
 |---|---|---|
 | Nacht | 2,6 s | Schleier dunkelt ab, Mond geht an einer **freien Stelle** auf (per `elementFromPoint` gesucht, nie hinter Karte oder Ablauf), Halo, langsam drehende Strahlen, Nebel zieht auf |
-| Tag | 3,2 s | Mond verblasst (40 %), Nacht weicht, Morgenrot schwillt an und klingt auf einen Rest ab, Sonnenstrahlen vom unteren Rand, Nebel löst sich |
+| Tag | 4,4 s | Mond verblasst (40 %), Nacht weicht, Morgenrot schwillt an und klingt auf einen Rest ab, Sonne an freier Stelle (sonst nur Morgenrot), Nebel löst sich |
 | Aufdecken | ab 0,25 s, 1,2–2,4 s | 26 Funken vom Kartenrand (Gold nachts, Bernstein am Tag) |
 | Ereigniskarte | 2,2–3,2 s | Ring aus 40 violetten Funken um die Karte, violetter Schleier |
 | Sieg | 2,4 s | Dorf: Morgenrot in Gold · Werwölfe: Blutmond · Verliebte: Rosa · Flötenspieler: Blau; zwei Funkenwellen |
@@ -29,11 +29,11 @@ Ton und Bild starten im selben Moment: Der Schrittwechsel löst den Rollen-Sound
 | Stufe | Partikel | Auflösung | Ruhezustand |
 |---|---|---|---|
 | Aus | – | – | three.js wird nicht geladen, Canvas entfernt, WebGL freigegeben |
-| Sparsam | 90, 40 % der Funken | DPR 1 | keine Bilder, solange nichts passiert |
-| Voll (Standard) | 260 | DPR ≤ 1,5 | Wolken und Nebel driften mit 24 Bildern/s |
-| Bewegung reduzieren (System) | keine | wie Stufe | 0,6 s Überblendung, keine Drift |
+| Sparsam | 90, 40 % der Funken | DPR 1 | keine Bilder, solange nichts passiert; Übergänge mit 20 Bildern/s; Regen ohne Fäden, nur abgedunkelt |
+| Voll (Standard) | 260 | DPR ≤ 1,5 (Titel ≤ 1,25) | Wolken und Nebel driften mit 30 Bildern/s, nach 15 s Ruhe mit 12 |
+| Bewegung reduzieren (System) | halb so großer Partikelvorrat (große Effekte fallen kleiner aus) | wie Stufe | Standbild ohne Drift; Übergänge laufen in voller Länge zu Ende und bleiben dann stehen; Regen ohne Fäden, nur abgedunkelt |
 
-Weitere Punkte: Die Schleife läuft nur bei Bedarf und pausiert im Hintergrund-Tab. Unterbrochene Übergänge laufen vom aktuellen Wert weiter. Ohne WebGL läuft das Spiel still ohne Effekte weiter. Der Partikel-Pool ist ein fester Ringpuffer ohne Speicherzuwachs.
+Weitere Punkte: Die Schleife wacht per Zeitgeber zum nächsten Bild auf, ruht bei „sparsam“, offenem Dialog und „Bewegung reduzieren“ ganz und pausiert im Hintergrund-Tab. Nach dem Spiel (Abbrechen, Neu einrichten) wird die Ebene samt WebGL-Kontext freigegeben; außerhalb des Spiels zeichnet und prüft sie nichts, das nächste Spiel baut sie neu auf. Auf dem Titel lebt so nur der Kontext der Titelszene. Unterbrochene Übergänge laufen vom aktuellen Wert weiter. Ohne WebGL läuft das Spiel still ohne Effekte weiter. Der Partikel-Pool ist ein fester Ringpuffer ohne Speicherzuwachs. Gezeichnet wird nur, was sichtbar ist: Partikel nur, solange Funken leben, Glühwürmchen nur in trockenen Nächten (am Tag ohne Funken 1 Draw je Bild).
 
 ## Prüfung
 

@@ -349,18 +349,6 @@ def jaeger():
     m.render('jaeger', fout=1.0, tp=-1.0)
 
 
-def jaeger2():
-    """Jäger, Variante 2: Bogen wird gespannt, Pfeil fliegt und schlägt ein."""
-    m = Mix(4)
-    # Spannen: knarrendes Holz + Lederknarzen gedehnt
-    m.add(load('creak1.ogg', rate=0.6), 0.1, -6, -0.2)
-    m.add(load('creak3.ogg', rate=0.5), 0.6, -8, -0.2)
-    m.add(load('scythian-recurve-heavy-arrow-pass-1.flac'), 1.35, -3, -0.4)
-    m.add(load('scythian-recurve-arrow-passby-1.flac'), 1.4, -4, 0.2)
-    m.add(reverb(load('arrow-wood-521242-0.ogg'), 1.2, 0.25), 2.05, -2, 0.5)
-    m.render('jaeger-2', fout=0.8)
-
-
 def suendenbock():
     m = Mix(3.2)
     m.add(reverb(load('goat-581240-0.ogg'), 1.2, 0.2), 0.1, 0)
@@ -395,12 +383,6 @@ def bett_wolf():
         i = int(s0 * SR); j = min(n, i + len(hb))
         out[i:j] += hb[: j - i]
     write('bett-wolf', loopify(out), lufs=-24, mono=True, br='64k')
-
-
-def bett_dorf():
-    """Spannungs-Bett der Diskussion: Dorfgemurmel als Schleife."""
-    a = load('tavern-394290-0.ogg', 0, 22, -6) + load('tavern-455732-0.ogg', 0, 22, -12)
-    write('bett-dorf', loopify(a, 3.0), lufs=-26, mono=True, br='64k')
 
 
 def events():
@@ -870,7 +852,7 @@ def vielfalt_schicht():
 
 VIELFALT = [vielfalt_nacht, vielfalt_morgen, vielfalt_werwolf, vielfalt_seherin, vielfalt_hexe, vielfalt_heiler, vielfalt_opfer, vielfalt_abstimmung, vielfalt_floete, vielfalt_events, vielfalt_schicht]
 
-ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, jaeger2, suendenbock, bett_wolf, bett_dorf, events, alter, heiler, floetenspieler, verzauberte, dorfdepp, ereignis, natur, natur_events, sieg, *VIELFALT]
+ALL = [nacht, dieb, amor, seherin, werwolf, hexe, morgen, opfer, hauptmann, abstimmung, jaeger, suendenbock, bett_wolf, events, alter, heiler, floetenspieler, verzauberte, dorfdepp, ereignis, natur, natur_events, sieg, *VIELFALT]
 
 if __name__ == '__main__':
     pick = set(sys.argv[2:])

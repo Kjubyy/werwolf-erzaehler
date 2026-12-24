@@ -1,7 +1,7 @@
 {
   "name": "Werwolf-Erzähler",
   "short_name": "Werwolf",
-  "description": "Geführter Ablauf mit Sounds für den Erzähler bei Die Werwölfe von Düsterwald.",
+  "description": "Geführter Ablauf mit Klängen für den Erzähler bei Die Werwölfe von Düsterwald.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

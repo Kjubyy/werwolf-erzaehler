@@ -3,9 +3,42 @@
 //    Kästchen und Schalter zählen mit ihrer ganzen Zeile (das umschließende <label>).
 // 2) Der Mond der Effekt-Ebene verdeckt nie Text oder Knöpfe (mehrere Schritte, vier Bildschirmgrößen),
 //    und ist ein Dialog offen, ist er ausgeblendet.
+// 3) Version im Menü und „Was ist neu“: Version passt zu js/version.js, Dialog öffnet, Escape, X und Knopf schließen.
 const { chromium } = require('playwright');
 
 const MIN = 44;
+const fs = require('fs');
+const path = require('path');
+// Neueste Version aus der einzigen Quelle (js/version.js), ohne das ES-Modul zu laden
+const VERSION = fs.readFileSync(path.join(__dirname, '../../js/version.js'), 'utf8').match(/version: '([^']+)'/)[1];
+
+// Läuft im Browser: Zustand von Menü-Fußzeile und „Was ist neu“
+function changelogState() {
+  const v = document.getElementById('app-version');
+  const btn = document.getElementById('btn-changelog');
+  const b = btn?.getBoundingClientRect();
+  const d = document.getElementById('changelog');
+  return {
+    version: v?.textContent.trim(),
+    visible: !!b && b.width > 0 && b.height > 0 && getComputedStyle(btn).visibility !== 'hidden',
+    open: !!d?.open,
+    menuOpen: document.getElementById('menu').open,
+    heads: [...(d?.querySelectorAll('.release-head .release-version') ?? [])].map((h) => h.textContent.trim()),
+    items: d?.querySelectorAll('.release li').length ?? 0,
+  };
+}
+
+// Prüft den Zustand gegen die Erwartung; liefert die Abweichungen (leer = passt)
+function changelogProblems(st, want) {
+  const out = [];
+  if (st.version !== VERSION) out.push(`Version im Menü "${st.version}" statt "${VERSION}"`);
+  if (!st.visible) out.push('Versionsknopf im Menü nicht sichtbar');
+  if (st.open !== want.open) out.push(want.open ? 'Was ist neu ist nicht offen' : 'Was ist neu ist noch offen');
+  if (want.open && st.heads[0] !== `Version ${VERSION}`) out.push(`erster Eintrag "${st.heads[0]}" statt "Version ${VERSION}"`);
+  if (want.open && st.items < 8) out.push(`nur ${st.items} Punkte`);
+  if (!st.menuOpen) out.push('Menü wurde mit geschlossen');
+  return out;
+}
 
 // Läuft im Browser: alle sichtbaren Bedienelemente unterhalb von root mit ihrer Tippfläche
 function tapTargets(rootSel) {
@@ -96,6 +129,7 @@ async function open(browser, viewport) {
     report('Spiel', await page.evaluate(tapTargets, '#play'));
     await page.click('#btn-menu');
     await page.click('.mixer summary');
+    await page.click('#menu summary:has-text("Darstellung")'); // Schalter und Effekte liegen eingeklappt (Polish F4)
     report('Menü', await page.evaluate(tapTargets, '#menu'));
     // Schalter: ganze Zeile antippbar, Tastatur schaltet um
     const before = await page.isChecked('#cues-toggle');
@@ -110,6 +144,50 @@ async function open(browser, viewport) {
     const fill = await page.$eval('#menu-level-bed', (el) => el.style.getPropertyValue('--fill'));
     if (fill !== '30%') fails.push(`Regler: --fill ist "${fill}" statt 30%`);
     if (errors.length) fails.push(`Konsole: ${errors.join(' | ')}`);
+    await context.close();
+  }
+
+  // --- 3) Version im Menü und „Was ist neu“ (390 × 844 und 1920 × 1080) ----
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080 }]) {
+    const tag = `${viewport.width}×${viewport.height}`;
+    const { page, context, errors } = await open(browser, viewport);
+    const failsBefore = fails.length;
+    const expect = async (what, want) => {
+      const p = changelogProblems(await page.evaluate(changelogState), want);
+      if (p.length) fails.push(`Was ist neu ${tag} ${what}: ${p.join(', ')}`);
+    };
+    await page.click('#btn-quick');
+    await page.click('#btn-menu');
+    await page.locator('#btn-changelog').scrollIntoViewIfNeeded();
+    await expect('Menü offen', { open: false });
+    // Negativkontrolle: eine falsche Version und ein geschlossener Dialog müssen auffallen
+    const st = await page.evaluate(changelogState);
+    if (!changelogProblems({ ...st, version: '0.0.0' }, { open: false }).length) fails.push(`Was ist neu ${tag}: Negativkontrolle Version schlägt nicht an`);
+    if (!changelogProblems(st, { open: true }).length) fails.push(`Was ist neu ${tag}: Negativkontrolle geschlossener Dialog schlägt nicht an`);
+    // Escape schließt nur „Was ist neu“, das Menü bleibt offen
+    await page.click('#btn-changelog');
+    await expect('nach dem Öffnen', { open: true });
+    // Offene Dialoge halten die Szene an: der Mond ist ausgeblendet
+    const hide = await page.evaluate(() => window.__fx?.state.hide);
+    if (!(hide > 0.95)) fails.push(`Was ist neu ${tag}: Mond nicht ausgeblendet (hide=${hide})`);
+    await page.keyboard.press('Escape');
+    await expect('nach Escape', { open: false });
+    // X oben
+    await page.click('#btn-changelog');
+    await expect('erneut geöffnet', { open: true });
+    await page.click('#changelog .dialog-head [data-close]');
+    await expect('nach dem X', { open: false });
+    // Knopf unten (ganz unten im Dialog); danach beginnt der Dialog beim nächsten Öffnen wieder oben
+    await page.click('#btn-changelog');
+    await page.click('#changelog > button[data-close]');
+    await expect('nach „Schließen“', { open: false });
+    await page.click('#btn-changelog');
+    const top = await page.$eval('#changelog', (d) => d.scrollTop);
+    if (top !== 0) fails.push(`Was ist neu ${tag}: beginnt beim erneuten Öffnen bei scrollTop ${top} statt oben`);
+    await page.keyboard.press('Escape');
+    await expect('zuletzt nach Escape', { open: false });
+    if (errors.length) fails.push(`Konsole ${tag}: ${errors.join(' | ')}`);
+    console.log(`${fails.length > failsBefore ? 'FAIL' : 'ok  '} Was ist neu ${tag}: Version ${VERSION}, Escape, X und Knopf schließen`);
     await context.close();
   }
 
@@ -129,12 +207,13 @@ async function open(browser, viewport) {
       if (!r.ok) fails.push(`Mond ${tag} Schritt ${step + 1} (${JSON.stringify(r.moon)}): verdeckt ${r.hits.join(', ')}`);
       if (step === 2) {
         // offener Dialog blendet den Mond aus, danach wieder ein
+        // auf den Zustand warten statt fest 700 ms: unter Last rückt die Effekt-Uhr höchstens 0,1 s je Bild vor
         await page.click('#btn-menu');
-        await page.waitForTimeout(700);
+        await page.waitForFunction(() => window.__fx?.state.hide > 0.95, null, { timeout: 5000 }).catch(() => {});
         const hide = await page.evaluate(() => window.__fx?.state.hide);
         if (!(hide > 0.95)) fails.push(`Mond ${tag}: bei offenem Menü nicht ausgeblendet (hide=${hide})`);
         await page.click('#btn-close');
-        await page.waitForTimeout(700);
+        await page.waitForFunction(() => window.__fx?.state.hide < 0.05, null, { timeout: 5000 }).catch(() => {});
         const back = await page.evaluate(() => window.__fx?.state.hide);
         if (!(back < 0.05)) fails.push(`Mond ${tag}: nach dem Schließen nicht wieder da (hide=${back})`);
       }

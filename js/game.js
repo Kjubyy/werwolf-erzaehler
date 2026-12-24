@@ -1,11 +1,15 @@
 // Spielzustand als unveränderliches Objekt. Die Schrittliste wird bei Bedarf aus dem Zustand erzeugt.
 import { buildRound } from './flow.js';
+import { ROLES } from './roles.js';
+
+// Feste Rollen (Werwölfe) sind immer dabei, auch wenn eine alte oder leere Rollenwahl sie nicht enthält.
+const FIXED = ROLES.filter((r) => r.fixed).map((r) => r.id);
 
 // eventEvery: Ereigniskarte an jedem (1), jedem 2. oder 3. Morgen (Neumond S. 21).
 // events: je Runde die Bestätigung der Ereigniskarte { kind, title, active }.
 // callDead: Hausregel „Tote Rollen trotzdem aufrufen“ (Karten bleiben verdeckt).
 export function createGame(mode, roles, { eventEvery = 1, callDead = false } = {}) {
-  return { mode, roles: [...roles], dead: [], round: 1, index: 0, ended: null, eventEvery, callDead, events: {} };
+  return { mode, roles: [...new Set([...FIXED, ...roles])], dead: [], deadAt: {}, round: 1, index: 0, ended: null, eventEvery, callDead, events: {} };
 }
 
 export const EVENT_KINDS = ['sofort', 'begrenzt', 'dauerhaft'];
@@ -53,9 +57,14 @@ function keepStep(g, updated) {
   return { ...updated, round: g.round + 1, index: 0 };
 }
 
+// deadAt: in welcher Runde eine Rolle starb. Fall-Knöpfe (Jäger, Alter, Sündenbock, Dorfdepp) bleiben
+// bis zum Ende dieser Runde, auch wenn der Tod schon markiert ist.
 export function setDead(g, roleId, isDead) {
   const dead = isDead ? [...new Set([...g.dead, roleId])] : g.dead.filter((id) => id !== roleId);
-  return keepStep(g, { ...g, dead });
+  const deadAt = { ...(g.deadAt ?? {}) };
+  if (isDead) deadAt[roleId] ??= g.round;
+  else delete deadAt[roleId];
+  return keepStep(g, { ...g, dead, deadAt });
 }
 
 export function setCallDead(g, on) {

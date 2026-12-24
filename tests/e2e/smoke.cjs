@@ -80,24 +80,20 @@ const { chromium } = require('playwright');
   for (const k of ['fx', 'atmo', 'bed', 'ev']) await page.click(`#menu [data-preview="${k}"]`);
   if (!(await page.isVisible('#menu'))) throw new Error('Menü schließt nach Probehören');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('werwolf-setup')).levels);
-  if (saved?.bed !== 0.3) throw new Error(`Pegel Spannung nicht gespeichert: ${JSON.stringify(saved)}`);
+  if (saved?.bed !== 0.3) throw new Error(`Pegel Musik nicht gespeichert: ${JSON.stringify(saved)}`);
   await page.check('#dead-list input[value="seherin"]');
-  // Spielende im eigenen Dialog, mit Bestätigung; Abbrechen lässt das Spiel laufen
+  // Spielende im eigenen Dialog: Sieger antippen beendet sofort (ein Fehltipp lässt sich mit „Zurück ins Spiel“ zurücknehmen)
   await page.click('#btn-end-open');
   await page.click('#winners button:has-text("Dorf gewinnt")');
-  await page.click('#confirm-no');
-  if (!(await page.isVisible('#end-dialog'))) throw new Error('Ende-Dialog nach Abbrechen geschlossen');
-  expect(await text('#step-label'), labelBefore, 'Schritt nach abgebrochenem Spielende');
-  await page.click('#winners button:has-text("Dorf gewinnt")');
-  await page.click('#confirm-yes');
+  if (await page.isVisible('#confirm')) throw new Error('Rückfrage beim Sieger');
   await page.waitForFunction(() => document.getElementById('phase').textContent === 'Spielende', null, { timeout: 3000 }).catch(() => {});
   expect(await text('#phase'), 'Spielende', 'Spielende');
   expect(await text('#step-label'), 'Dorf gewinnt', 'Sieger');
   if (!(await text('#end-recap')).includes('Seherin')) throw new Error('Bilanz nennt die tote Seherin nicht');
   if (out) await page.screenshot({ path: `${out}/ende.png` });
-  // „Neues Spiel einrichten“ behält das beendete Spiel; nach Neuladen noch ansehbar und zurücknehmbar
+  // „Neu einrichten“ behält das beendete Spiel; nach Neuladen noch ansehbar und zurücknehmbar
   await page.click('#btn-again');
-  if (!(await page.isVisible('#start'))) throw new Error('Start nach "Neues Spiel einrichten" fehlt');
+  if (!(await page.isVisible('#start'))) throw new Error('Start nach "Neu einrichten" fehlt');
   await page.reload();
   expect(await text('#resume-title'), 'Letztes Spiel ansehen', 'Beendetes Spiel auf dem Start');
   await page.click('#btn-resume');
@@ -110,14 +106,14 @@ const { chromium } = require('playwright');
   await page.click('#btn-close-x');
   // Sonderfälle: ein Schritt mit Knöpfen je Fall
   while ((await text('#step-label')) !== 'Was ist heute passiert?') await page.click('#btn-next');
-  if ((await page.locator('#cases button').count()) !== 4) throw new Error('Sonderfall-Knöpfe fehlen');
+  if ((await page.locator('#cases button:visible').count()) !== 4) throw new Error('Sonderfall-Knöpfe fehlen');
   await page.click('#cases button >> nth=0');
   if ((await page.getAttribute('#cases button >> nth=0', 'aria-pressed')) !== 'true') throw new Error('Gespielter Fall nicht markiert');
   expect(await text('#up-next'), 'Als Nächstes: Nacht 2', 'Vorschau nach den Sonderfällen');
 
   // Tag 2 (Neumond): Jäger am Morgen, Ereigniskarte sperrt Weiter bis zur Bestätigung, übersteht Neuladen
   while ((await text('#step-label')) !== 'Opfer verkünden') await page.click('#btn-next');
-  if ((await page.locator('#cases button:has-text("Jäger schießt")').count()) !== 1) throw new Error('Jäger fehlt am Morgen');
+  if ((await page.locator('#cases button:visible:has-text("Jäger schießt")').count()) !== 1) throw new Error('Jäger fehlt am Morgen');
   await page.click('#btn-next');
   expect(await text('#step-label'), 'Ereignis ziehen', 'Ereignis an Tag 2');
   if (!(await page.isDisabled('#btn-next'))) throw new Error('Weiter beim Ereignis nicht gesperrt');
@@ -128,7 +124,7 @@ const { chromium } = require('playwright');
   await page.click('#btn-event-done');
   if (await page.isDisabled('#btn-next')) throw new Error('Weiter nach Bestätigung noch gesperrt');
   if (!(await text('#event-summary')).includes('Testkarte · Dauerhaft')) throw new Error('Ereignis-Zusammenfassung fehlt');
-  expect(await text('#events-badge'), '1 Ereignis aktiv', 'Ereignis-Anzeige');
+  expect(await text('#events-badge'), '1 Ereignis', 'Ereignis-Anzeige');
   await page.reload();
   await page.click('#btn-resume');
   expect(await text('#step-label'), 'Ereignis ziehen', 'Ereignis nach Neuladen');
@@ -138,13 +134,16 @@ const { chromium } = require('playwright');
   if (!(await page.isVisible('#event-done'))) throw new Error('Bestätigung nach Zurück verloren');
   await page.click('#events-badge');
   if ((await page.locator('#events-list li').count()) !== 1) throw new Error('Ereignis fehlt im Menü');
-  await page.click('#events-list button:has-text("beendet")');
+  const overLabel = await page.getAttribute('#events-list button:has-text("Ist vorbei")', 'aria-label');
+  if (!overLabel.startsWith('Ist vorbei')) throw new Error(`Name weicht vom sichtbaren Text ab: ${overLabel}`);
+  await page.click('#events-list button:has-text("Ist vorbei")');
   await page.click('#btn-close');
   if (await page.isVisible('#events-badge')) throw new Error('Beendetes Ereignis noch aktiv angezeigt');
   // Abbrechen ohne Sieger braucht Bestätigung
   await page.click('#btn-menu');
   await page.click('#btn-end-open');
   await page.click('#btn-new');
+  expect(await text('#confirm-no'), 'Weiterspielen', 'Ablehnen beim Abbruch ohne Sieger');
   await page.click('#confirm-yes');
   await page.waitForSelector('#start.active', { timeout: 3000 }).catch(() => {});
   if (!(await page.isVisible('#start'))) throw new Error('Start-Bildschirm nach Neues Spiel fehlt');

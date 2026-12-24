@@ -1,0 +1,605 @@
+{
+ "abstimmung": {
+  "note": "Trommel + d-Moll mit kleiner None",
+  "refs": [
+   "alt:abstimmung#gemurmel",
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "abstimmung-2": {
+  "note": "Zwei Schläge + Cluster",
+  "refs": [
+   "alt:abstimmung#gemurmel",
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "abstimmung-3": {
+  "note": "Wirbel + Schlag, Akkord höher",
+  "refs": [
+   "alt:abstimmung#gemurmel",
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "abstimmung-4": {
+  "note": "Stufe ≥ 2: drei Schläge + Blech",
+  "refs": [
+   "alt:abstimmung#gemurmel",
+   "vsco:pack",
+   "eigen"
+  ]
+ },
+ "alter": {
+  "note": "Überarbeitet: gekürzt (3.8 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:alter"
+  ]
+ },
+ "amor": {
+  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:amor"
+  ]
+ },
+ "atmo-bach": {
+  "note": "Als Mono gespeichert (war Dual-Mono)",
+  "refs": [
+   "alt:atmo-bach"
+  ]
+ },
+ "atmo-baeume": {
+  "note": "Als Mono gespeichert (war Dual-Mono)",
+  "refs": [
+   "alt:atmo-baeume"
+  ]
+ },
+ "atmo-grillen": {
+  "note": "Als Mono gespeichert (war Dual-Mono)",
+  "refs": [
+   "alt:atmo-grillen"
+  ]
+ },
+ "atmo-nacht": {
+  "note": "Schleife neu überblendet (3 s), 44,1 kHz, schmaler",
+  "refs": [
+   "alt:atmo-nacht"
+  ]
+ },
+ "atmo-regen": {
+  "note": "Regen-Schleife (Wetter regen)",
+  "refs": [
+   "omarchy:rain"
+  ]
+ },
+ "atmo-tag": {
+  "note": "Komprimiert, Sprachband −4 dB",
+  "refs": [
+   "alt:atmo-tag"
+  ]
+ },
+ "bett-wolf": {
+  "note": "Schleife mit gleicher Leistung neu überblendet, linear gepegelt",
+  "refs": [
+   "alt:bett-wolf"
+  ]
+ },
+ "bett-wolf-2": {
+  "note": "Stufe ≥ 2: Wolfsbett mit Herzschlag-Puls",
+  "refs": [
+   "alt:bett-wolf",
+   "vsco:pack"
+  ]
+ },
+ "dieb": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:dieb"
+  ]
+ },
+ "dorfdepp": {
+  "note": "Überarbeitet: gekürzt (4.2 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:dorfdepp"
+  ]
+ },
+ "ereignis": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:ereignis"
+  ]
+ },
+ "ev-fledermaus": {
+  "note": "True Peak gesenkt",
+  "refs": [
+   "alt:ev-fledermaus"
+  ]
+ },
+ "ev-fledermaus-2": {
+  "note": "Fledermäuse",
+  "refs": [
+   "stendhal:bat-2"
+  ]
+ },
+ "ev-fledermaus-3": {
+  "note": "Fledermäuse",
+  "refs": [
+   "stendhal:bat-3"
+  ]
+ },
+ "ev-hahn-2": {
+  "note": "Hahn fern",
+  "refs": [
+   "farm:rooster"
+  ]
+ },
+ "ev-huhn-2": {
+  "note": "Huhn",
+  "refs": [
+   "farm:hen-3"
+  ]
+ },
+ "ev-knarren": {
+  "note": "Baum knarrt",
+  "refs": [
+   "stendhal:creak-tree-2"
+  ]
+ },
+ "ev-lachen-fern": {
+  "note": "Lachen im Wald, sehr fern",
+  "refs": [
+   "stendhal:laugh-evil-04"
+  ]
+ },
+ "ev-rabe": {
+  "note": "Rabe",
+  "refs": [
+   "stendhal:bird-raven-01"
+  ]
+ },
+ "ev-schaf-2": {
+  "note": "Schaf",
+  "refs": [
+   "farm:lamb-2"
+  ]
+ },
+ "ev-werwolf-fern": {
+  "note": "Werwolf fern",
+  "refs": [
+   "stendhal:werewolf_howl-01"
+  ]
+ },
+ "ev-wolf-nah": {
+  "note": "Wolf nah",
+  "refs": [
+   "stendhal:wolf-howl-02"
+  ]
+ },
+ "ev-ziege-2": {
+  "note": "Ziege",
+  "refs": [
+   "farm:goat-2"
+  ]
+ },
+ "floetenspieler": {
+  "note": "Überarbeitet: gekürzt (4 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:floetenspieler"
+  ]
+ },
+ "floetenspieler-2": {
+  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:floetenspieler-2"
+  ]
+ },
+ "hauptmann": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:hauptmann"
+  ]
+ },
+ "heiler": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:heiler"
+  ]
+ },
+ "heiler-2": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:heiler-2"
+  ]
+ },
+ "hexe": {
+  "note": "Hexenlachen 1 + Kessel",
+  "refs": [
+   "stendhal:witch-cackle-1",
+   "alt:hexe#kessel",
+   "vsco:pack"
+  ]
+ },
+ "hexe-2": {
+  "note": "Hexenlachen 2 + Kessel",
+  "refs": [
+   "stendhal:laugh-evil-01",
+   "alt:hexe#kessel",
+   "vsco:pack"
+  ]
+ },
+ "hexe-3": {
+  "note": "Hexenlachen 3 + Kessel",
+  "refs": [
+   "stendhal:laugh-evil-04",
+   "alt:hexe#kessel",
+   "vsco:pack"
+  ]
+ },
+ "jaeger": {
+  "note": "Gewehr 1 + Flügel + Krähe",
+  "refs": [
+   "sidekick:rifle-mid-1",
+   "animater:wing-362405-0",
+   "stendhal:bird-crow-02"
+  ]
+ },
+ "jaeger-3": {
+  "note": "Gewehr 2 + großer Flügelschlag + Rabe",
+  "refs": [
+   "sidekick:rifle-mid-2",
+   "stendhal:wings-flap-large-1",
+   "stendhal:bird-raven-01"
+  ]
+ },
+ "jaeger-4": {
+  "note": "Gewehr 3 (nah) + Flügel + Fledermäuse",
+  "refs": [
+   "sidekick:rifle-near-1",
+   "animater:wing-561364-0",
+   "stendhal:bat-1"
+  ]
+ },
+ "liebende": {
+  "note": "Überarbeitet: gekürzt (2.85 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:liebende"
+  ]
+ },
+ "morgen": {
+  "note": "Hahn nah (Ruf 1) + Dorfglocke",
+  "refs": [
+   "turbofat:rooster-0",
+   "robj:bell-01",
+   "farm:morning",
+   "vsco:pack"
+  ]
+ },
+ "morgen-2": {
+  "note": "Hahn (Ruf 2) + helle Glocke",
+  "refs": [
+   "turbofat:rooster-1",
+   "robj:bell-02",
+   "farm:morning",
+   "vsco:pack"
+  ]
+ },
+ "morgen-3": {
+  "note": "Hühnerhof: tieferer Hahn, Antwort fern, Hühner",
+  "refs": [
+   "farm:rooster",
+   "turbofat:rooster-0",
+   "farm:hen-1",
+   "farm:morning",
+   "vsco:pack"
+  ]
+ },
+ "mus-akzent-celli": {
+  "note": "Musik-Akzent tiefe Streicher",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "string-section/string-section_036_s.flac",
+   "string-section/string-section_043_s.flac"
+  ]
+ },
+ "mus-akzent-glocke": {
+  "note": "Musik-Akzent Glocke auf D",
+  "refs": [
+   "robj:bell-02",
+   "eigen"
+  ]
+ },
+ "mus-akzent-harfe": {
+  "note": "Musik-Akzent Harfe (Klavier)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "upright-piano/upright-piano_061_v1.flac",
+   "upright-piano/upright-piano_065_v1.flac",
+   "upright-piano/upright-piano_069_v1.flac",
+   "upright-piano/upright-piano_073_v1.flac",
+   "upright-piano/upright-piano_077_v1.flac"
+  ]
+ },
+ "mus-akzent-horn": {
+  "note": "Musik-Akzent Horn",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "french-horn/french-horn_057_s.flac",
+   "french-horn/french-horn_060_s.flac"
+  ]
+ },
+ "mus-nacht-0": {
+  "note": "Musik Nacht, Stufe 0: Bordun (56 s)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "french-horn/french-horn_050_s.flac",
+   "french-horn/french-horn_053_s.flac",
+   "french-horn/french-horn_057_s.flac",
+   "string-section/string-section_036_s.flac",
+   "string-section/string-section_043_s.flac",
+   "string-section/string-section_047_s.flac",
+   "string-section/string-section_050_s.flac",
+   "string-section/string-section_053_s.flac"
+  ]
+ },
+ "mus-nacht-1": {
+  "note": "Musik Nacht, ab Stufe 1: Puls (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L1_rr1.flac",
+   "acoustic-kit/kick_L1_rr2.flac",
+   "double-bass-plucked/double-bass-plucked_028.flac",
+   "double-bass-plucked/double-bass-plucked_031.flac",
+   "double-bass-plucked/double-bass-plucked_034.flac",
+   "double-bass-plucked/double-bass-plucked_038.flac"
+  ]
+ },
+ "mus-nacht-2": {
+  "note": "Musik Nacht, ab Stufe 2: Dissonanz (40 s)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "string-section/string-section_072_s.flac",
+   "string-section/string-section_076_s.flac",
+   "string-section/string-section_079_s.flac",
+   "string-section/string-section_083_s.flac"
+  ]
+ },
+ "mus-nacht-3": {
+  "note": "Musik Nacht, Stufe 3: Trommel und Blech (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/lowtom_L1_rr1.flac",
+   "acoustic-kit/lowtom_L2_rr1.flac",
+   "french-horn/french-horn_050_l.flac",
+   "french-horn/french-horn_053_l.flac",
+   "french-horn/french-horn_057_l.flac"
+  ]
+ },
+ "mus-spannung-0": {
+  "note": "Musik Spannung: Ostinato (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "string-section/string-section_036_l.flac",
+   "string-section/string-section_040_l.flac",
+   "string-section/string-section_043_l.flac",
+   "string-section/string-section_047_l.flac",
+   "string-section/string-section_050_l.flac",
+   "string-section/string-section_053_l.flac"
+  ]
+ },
+ "mus-spannung-1": {
+  "note": "Musik Spannung, ab Stufe 1: Trommel",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L1_rr1.flac",
+   "acoustic-kit/kick_L2_rr1.flac",
+   "acoustic-kit/lowtom_L2_rr1.flac",
+   "acoustic-kit/sidestick_L1_rr1.flac"
+  ]
+ },
+ "mus-spannung-2": {
+  "note": "Musik Spannung, ab Stufe 2: hohes Tremolo",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "string-section/string-section_072_s.flac",
+   "string-section/string-section_076_s.flac"
+  ]
+ },
+ "mus-tag-hell": {
+  "note": "Musik heller Tag, D-Dur (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "double-bass-plucked/double-bass-plucked_038.flac",
+   "double-bass-plucked/double-bass-plucked_042.flac",
+   "double-bass-plucked/double-bass-plucked_045.flac",
+   "flute/flute_072_s.flac",
+   "flute/flute_076_s.flac",
+   "flute/flute_081_s.flac",
+   "flute/flute_084_s.flac",
+   "upright-piano/upright-piano_061_v1.flac",
+   "upright-piano/upright-piano_065_v1.flac",
+   "upright-piano/upright-piano_069_v1.flac",
+   "upright-piano/upright-piano_073_v1.flac",
+   "upright-piano/upright-piano_077_v1.flac",
+   "upright-piano/upright-piano_081_v1.flac"
+  ]
+ },
+ "mus-tag-unruhig": {
+  "note": "Musik unruhiger Tag, d-dorisch (12 Takte)",
+  "refs": [
+   "vsco:pack",
+   "eigen"
+  ],
+  "samples": [
+   "acoustic-kit/kick_L1_rr1.flac",
+   "clarinet/clarinet_058_s.flac",
+   "clarinet/clarinet_062_s.flac",
+   "clarinet/clarinet_070_s.flac",
+   "clarinet/clarinet_074_s.flac",
+   "double-bass-plucked/double-bass-plucked_034.flac",
+   "double-bass-plucked/double-bass-plucked_038.flac"
+  ]
+ },
+ "nacht": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:nacht"
+  ]
+ },
+ "nacht-2": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:nacht-2"
+  ]
+ },
+ "nacht-3": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:nacht-3"
+  ]
+ },
+ "nacht-4": {
+  "note": "Stufe ≥ 2: Sturm, Glocke, nahes Heulen",
+  "refs": [
+   "robj:thunder-01",
+   "robj:bell-01",
+   "stendhal:werewolf_howl-01",
+   "alt:nacht"
+  ]
+ },
+ "opfer": {
+  "note": "Überarbeitet: gekürzt (3.7 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:opfer"
+  ]
+ },
+ "opfer-2": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:opfer-2"
+  ]
+ },
+ "seherin": {
+  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:seherin"
+  ]
+ },
+ "seherin-2": {
+  "note": "Überarbeitet: gekürzt (3.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:seherin-2"
+  ]
+ },
+ "sieg-dorf": {
+  "note": "Überarbeitet: gekürzt (10 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:sieg-dorf"
+  ]
+ },
+ "sieg-floete": {
+  "note": "Überarbeitet: gekürzt (10 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:sieg-floete"
+  ]
+ },
+ "sieg-verliebte": {
+  "note": "Überarbeitet: gekürzt (10 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:sieg-verliebte"
+  ]
+ },
+ "sieg-werwoelfe": {
+  "note": "Überarbeitet: gekürzt (10 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:sieg-werwoelfe"
+  ]
+ },
+ "suendenbock": {
+  "note": "Überarbeitet: gekürzt (2.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:suendenbock"
+  ]
+ },
+ "verzauberte": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:verzauberte"
+  ]
+ },
+ "verzauberte-2": {
+  "note": "Überarbeitet: gekürzt (3 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:verzauberte-2"
+  ]
+ },
+ "werwolf": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:werwolf"
+  ]
+ },
+ "werwolf-2": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:werwolf-2"
+  ]
+ },
+ "werwolf-3": {
+  "note": "Überarbeitet: gekürzt (4.5 s), Hit vorn, mono-tauglich",
+  "refs": [
+   "alt:werwolf-3"
+  ]
+ },
+ "werwolf-4": {
+  "note": "Stufe ≥ 2: Heulen nah, Rudel antwortet",
+  "refs": [
+   "stendhal:werewolf_howl-01",
+   "stendhal:wolf-howl-02",
+   "stendhal:werewolf_growl-02",
+   "vsco:pack",
+   "alt:werwolf"
+  ]
+ },
+ "werwolf-5": {
+  "note": "Stufe ≥ 2: Knurren ganz nah, Herzschlag",
+  "refs": [
+   "stendhal:werewolf_growl-02",
+   "stendhal:werewolf_snarl-01",
+   "vsco:pack"
+  ]
+ }
+}

@@ -1,0 +1,79 @@
+// Versionen und „Was ist neu“: die einzige Quelle für die angezeigte Version.
+// Neueste Version zuerst. Eine Version = eine Veröffentlichung für die Spieler, nicht ein Commit.
+// Bei einer neuen Veröffentlichung oben einen Eintrag ergänzen; index.html und package.json ziehen mit (tests/pwa.test.js).
+export const CHANGELOG = [
+  {
+    version: '1.0.0',
+    date: '2026-12', // Monat der Veröffentlichung
+    title: 'Das große Überarbeiten',
+    groups: [
+      {
+        title: 'Klang',
+        items: [
+          'Neues Klangbild mit echten Tieraufnahmen aus Wald und Dorf, dazu Musik, die von Runde zu Runde dichter und bedrohlicher wird.',
+          'Am Morgen kräht ein Hahn, die Hexe lacht, und viele Klänge gibt es in mehreren Fassungen, damit es nicht eintönig wird.',
+          'iPhone: Mit neuerem iOS ist die App auch bei eingeschaltetem Stummschalter zu hören. Ein Schalter lässt eigene Musik aus anderen Apps weiterlaufen (dann gilt der Stummschalter wieder).',
+          '„Ton aus“ spielt ohne Klänge, mit vollem Ablauf und allen Hinweisen.',
+        ],
+      },
+      {
+        title: 'Spielablauf',
+        items: [
+          'Mit Spieler-Dashboard steht beim Opfer die Spielerliste. Ist die Karte eines Toten noch unbekannt, fragt die App nach der aufgedeckten Karte.',
+          'Verdeckte Rollen bleiben geheim: Verlauf, Chronik und Klang verraten keine Rolle, die noch nicht aufgedeckt ist.',
+          'Jäger, Alter und Sündenbock bleiben am Todestag wählbar. Am Spielende stehen nur Sieger zur Wahl, die mit den Rollen möglich sind.',
+          'Der Spielstand wird gesichert statt gelöscht: Beschädigtes wird repariert oder aufbewahrt, die App in einem zweiten Fenster überschreibt nichts.',
+        ],
+      },
+      {
+        title: 'Aussehen',
+        items: [
+          'Karten blättern weich um, vorwärts wie rückwärts. Wer als tot angetippt wird, glüht kurz auf, am Ende hebt sich die Siegerkarte.',
+          'Sonne und Mond suchen sich einen freien Platz und verdecken keine Texte oder Knöpfe.',
+          'Die Effekte schonen den Akku: Sie ruhen, solange das Menü offen ist oder die App im Hintergrund liegt, und laufen langsamer, wenn sich nichts tut.',
+        ],
+      },
+      {
+        title: 'Bedienung',
+        items: [
+          'Aufgeräumtes Menü mit Schnellaktionen, darunter „Ton aus“, und eingeklappten Einstellungen.',
+          '„Nochmal“ liegt unten neben „Weiter“, in Daumenreichweite.',
+          'Lautstärke-Regler verstellen sich beim Scrollen nicht mehr aus Versehen.',
+        ],
+      },
+    ],
+  },
+];
+
+export const VERSION = CHANGELOG[0].version;
+
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+// '2026-12' → 'Dezember 2026'
+export function formatMonth(date) {
+  const [y, m] = date.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
+// Liste der Versionen in ein Element zeichnen (neueste zuerst)
+export function renderChangelog(el, log = CHANGELOG) {
+  const doc = el.ownerDocument;
+  const make = (tag, cls, text) => {
+    const n = doc.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  el.replaceChildren(...log.map((entry) => {
+    const sec = make('section', 'release');
+    const head = make('h3', 'release-head');
+    head.append(make('span', 'release-version', `Version ${entry.version}`), make('span', 'release-date', formatMonth(entry.date)));
+    sec.append(head, make('p', 'release-title', entry.title));
+    for (const g of entry.groups) {
+      const ul = make('ul', 'help-list');
+      for (const item of g.items) ul.append(make('li', null, item));
+      sec.append(make('h4', 'release-group', g.title), ul);
+    }
+    return sec;
+  }));
+}

@@ -133,5 +133,27 @@ test('Effekt-Ebene: Dorf im Spiel so hoch wie der Horizont, Mondbahn und Zielwer
   const t = livingTargets({ moonPhase: 0.4, weather: 'regen', gloom: 3, skyShift: -2, neumond: true });
   assert.deepEqual([t.phase, t.rain, t.mist, t.gloom, t.shift, t.dark], [0.4, 1, 0, 1, -1, 1]);
   assert.ok(livingTargets({}, { quality: 'sparsam', reduced: true }).rainLines < livingTargets({}).rainLines);
+  assert.equal(livingTargets({ weather: 'regen' }, { quality: 'sparsam' }).rainLines, 0); // „sparsam“: nur Abdunklung
+  assert.equal(livingTargets({ weather: 'regen' }, { reduced: true }).rainLines, 0); // Standbild: starre Striche sähen wie Kratzer aus
+  assert.equal(livingTargets({ weather: 'regen' }, { quality: 'sparsam' }).rain, 1);
   assert.ok(GAME_FPS.voll <= 30 && GAME_FPS.sparsam <= 20);
+});
+
+test('gloom verrät bei verdeckten Karten keinen Rollen-Tod: Sonderrolle tot wie Dorfbewohner tot', () => {
+  const g = (extra) => ({ mode: 'standard', roles: ['werwolf', 'seherin', 'hexe'], dead: [], callDead: true, ...extra });
+  const player = (id, dead) => ({ id, dead });
+  // ohne Spielerliste: Stirbt ein Dorfbewohner, hakt der Erzähler nichts ab
+  assert.equal(gloomFor(g({ dead: ['seherin'] })), gloomFor(g()));
+  // mit Spielerliste zählen nur die Spieler, egal welche Rolle dabei stirbt
+  const list = [player('p1', true), player('p2', false), player('p3', false), player('p4', false)];
+  assert.equal(gloomFor(g({ players: list, dead: ['seherin'] })), gloomFor(g({ players: list })));
+  assert.equal(gloomFor(g({ players: list })), 0.25);
+  // ohne Hausregel bleibt der Anteil toter Rollen ohne Spielerliste
+  assert.ok(gloomFor(g({ callDead: false, dead: ['seherin'] })) > 0);
+  // Dashboard mitten im Spiel ausgeschaltet: Die Liste bleibt, Tode kommen nur noch über die Rollen
+  const alive = list.map((p) => ({ ...p, dead: false }));
+  assert.equal(gloomFor(g({ callDead: false, players: alive, dead: ['seherin', 'hexe'] })), 0.5);
+  const linked = [{ id: 'p1', dead: true, role: 'seherin' }, ...alive.slice(1)];
+  assert.equal(gloomFor(g({ callDead: false, players: linked, dead: ['seherin'] })), 0.25); // ein Tod zählt nur einmal
+  assert.equal(gloomFor(g({ players: alive, dead: ['seherin', 'hexe'] })), 0); // Hausregel: weiter nur Spieler
 });

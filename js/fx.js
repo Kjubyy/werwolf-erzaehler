@@ -3,8 +3,9 @@
 // der lebendige Hintergrund aus living.js (Mondlauf, Wetter, erlöschende Fenster, Himmel je Schritt)
 // und ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
 // Liest nur Ereignisse aus fxevents.js und den Zustand aus living.js, verändert nie den Spielzustand.
-// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so viele Partikel, Szene vierfach langsamer.
-import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS } from './title-scene.js';
+// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so großer Partikelvorrat, Szene als Standbild.
+import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState, IDLE_MS, IDLE_FPS, planFor } from './title-scene.js';
+export { adaptScale, adaptState }; // Tests prüfen die Anpassung über fx.js
 
 export const QUALITIES = ['aus', 'sparsam', 'voll'];
 const CAPACITY = { sparsam: 90, voll: 260 };
@@ -28,6 +29,49 @@ export function arcTarget(arc) {
   return { x: 0.8 - a * 0.55, y: 0.3 - Math.sin(a * Math.PI) * 0.24 };
 }
 
+// Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt, null = Schleife ruht bis kick().
+// Funken flüssig; Übergänge im Takt der Stufe, bis sie im Endzustand sind; ohne Übergang ruht die Schleife unter offenem
+// Dialog, bei „Bewegung reduzieren“ und bei „sparsam“ (Standbild); „voll“ fällt nach 15 s Ruhe auf 12 Bilder/s,
+// außer bei Regen (rain): mit 12 Bildern/s springen die Striche (≈ 35 px je Bild).
+export function frameGap({ quality, sparks = false, busy = false, idle = 0, rain = false, dialog = false, reduced = false }) {
+  if (sparks) return 0;
+  const fps = GAME_FPS[quality] ?? 20;
+  if (busy) return 1000 / fps;
+  if (dialog || reduced || quality === 'sparsam') return null; // Standbild: Dialog, „Bewegung reduzieren“, „sparsam“
+  return idle >= IDLE_MS && !rain ? 1000 / IDLE_FPS : 1000 / fps;
+}
+
+// Sonne: eine freie Stelle suchen, an der die Scheibe samt hellem Hof keinen Inhalt berührt (Rechtecke in
+// CSS-Pixeln). So nah über dem Horizont wie möglich, sonst höher; auf schmalen Geräten kleiner.
+// keep: die bisherige Stelle, damit die Sonne nicht unnötig umzieht.
+// Ergebnis in Szenenkoordinaten (x ab Bildmitte, y ab unterem Rand, alles in Bildhöhen); rise: Weg beim
+// Aufgehen – von hinter den Hügeln, wenn darunter nichts liegt, sonst nur ein kurzes Stück innerhalb der freien
+// Stelle. disc false: keine Scheibe, Morgenrot und Strahlen bleiben gedämpft (title-scene.js).
+export function sunSpot(rects, w, h, scale, keep = null) {
+  const rad = Math.min(0.055 * h, 0.06 * w);
+  const reach = rad * 1.6;
+  const low = h * (1 - (0.06 + 0.3 * scale)); // Horizonthöhe: tiefer verdecken die Hügel die Scheibe
+  // ganz im Bild (eine mitgegebene Stelle kann nach Drehen oder Verkleinern außerhalb liegen)
+  const clear = (x, y) => x >= rad && x <= w - rad && y >= reach && y <= low + 0.5 && rects.every((b) => {
+    const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
+    return dx * dx + dy * dy > reach * reach;
+  });
+  const spot = (x, y, disc) => {
+    const open = rects.every((b) => b.right < x - rad || b.left > x + rad || b.bottom < y - rad);
+    const sy = 1 - y / h;
+    return { x: (x / w - 0.5) * (w / h), y: sy, r: rad / h, rise: open ? sy + 0.1 : (0.6 * rad) / h, disc };
+  };
+  if (keep?.disc) {
+    const x = w / 2 + keep.x * h, y = h * (1 - keep.y);
+    if (clear(x, y)) return spot(x, y, true);
+  }
+  for (let y = low; y >= reach; y -= 8) {
+    const k = [0.86, 0.14, 0.7, 0.3, 0.5, 0.9, 0.1].find((f) => clear(f * w, y)); // 0.9/0.1: neben der Karte
+    if (k !== undefined) return spot(k * w, y, true);
+  }
+  return spot(0.86 * w, low, false);
+}
+
 // Zielwerte der Szene aus dem lebendigen Zustand (living.js)
 export function livingTargets(l, { quality = 'voll', reduced = false } = {}) {
   return {
@@ -37,7 +81,9 @@ export function livingTargets(l, { quality = 'voll', reduced = false } = {}) {
     gloom: clamp(l?.gloom ?? 0, 0, 1),
     shift: clamp(l?.skyShift ?? 0, -1, 1),
     dark: l?.neumond ? 1 : 0,
-    rainLines: (quality === 'voll' ? 1 : 0.7) * (reduced ? 0.6 : 1),
+    // „sparsam“ und „Bewegung reduzieren“ stehen still: starre Regenstriche sähen wie Kratzer aus, dort regnet es nur
+    // als Abdunklung
+    rainLines: quality === 'voll' && !reduced ? 1 : 0,
   };
 }
 // Überblendzeiten der langsamen Änderungen (Sekunden)
@@ -99,23 +145,29 @@ export class FxLayer {
     this.speed = speed; // < 1 = Zeitlupe zur Prüfung
     this.T = null; // geladenes three.js
     this.loading = null;
-    this.state = { night: 1, moon: 0, dawn: 0, fog: 0.55, tintAmt: 0, tint: PALETTE.night, disc: 1, hide: 0, swap: 0, // ruhiger Ausgangshimmel
+    this.gen = 0; // zählt dispose(): ein ensure(), das über ein dispose() hinweg lädt, baut nicht mehr auf
+    this.state = { night: 1, moon: 0, dawn: 0, fog: 0.55, tintAmt: 0, tint: PALETTE.night, disc: 1, hide: 0, swap: 0, sunDisc: 1, sunSwap: 0, // ruhiger Ausgangshimmel
       phase: 1, rain: 0, mist: 0, gloom: 0, shift: 0, dark: 0 };
     this.living = null; // letzter Zustand aus living.js (gilt auch, wenn die Szene erst später entsteht)
     this.livingKey = '';
     this.arc = null; // Mondbahn der aktuellen Runde
-    this.sceneTime = 0; // Uhr der Szene (bei reduzierter Bewegung langsamer)
+    this.sceneTime = 0; // Uhr der Szene (steht bei reduzierter Bewegung)
+    this.sun = null; // aktuelle Sonnenstelle (sunSpot)
     this.moon = null; // aktuelle Mondstelle in CSS-Pixeln { x, y, r, disc } (auch für Tests: window.__fx.moon)
     this.tweens = [];
     this.clock = 0;
     this.last = 0;
     this.raf = 0;
+    this.timer = 0; // wartender Zeitgeber bis zum nächsten Bild
+    this.activeAt = 0; // letzte Änderung (Ereignis, Übergang, Funken, Größe)
+    this.dialog = false; // offener Dialog: Standbild
+    this.woke = 0; // Wanduhrzeit des letzten Bildaufrufs
     this.cursor = 0;
     this.alive = 0; // Zeitpunkt, bis zu dem Partikel sichtbar sind
     this.failed = false;
     this.scale = 1; // sinkt automatisch, wenn das Gerät die Bilder nicht schafft
-    this.slow = 0; // gleitender Schnitt der Bildzeit (ms)
-    this.frames = 0;
+    this.ad = adaptState(); // Messwerte der Auflösungs-Anpassung
+    this.planned = 0; // geplanter Abstand des laufenden Bildes (0 = nicht messen)
     this.onVisible = () => (document.hidden ? this.stop() : this.kick());
   }
 
@@ -126,6 +178,8 @@ export class FxLayer {
   async setQuality(q) {
     if (!QUALITIES.includes(q) || q === this.quality) return;
     this.quality = q;
+    this.scale = 1; // neue Stufe, neue Messung
+    this.ad = adaptState();
     if (q === 'aus') return this.dispose();
     if (this.renderer) { this.dispose(); await this.ensure(); }
   }
@@ -134,10 +188,11 @@ export class FxLayer {
   async ensure() {
     if (!this.enabled) return false;
     if (this.renderer) return true;
+    const gen = this.gen;
     this.loading ??= import('../vendor/three-fx.min.js').then((T) => (this.T = T)).catch(() => null);
     const T = await this.loading;
     this.loading = null;
-    if (!T || !this.enabled || this.renderer) return !!this.renderer;
+    if (!T || !this.enabled || this.renderer || gen !== this.gen) return !!this.renderer;
     try {
       this.build(T);
     } catch {
@@ -167,7 +222,7 @@ export class FxLayer {
         uRes: { value: new T.Vector2(1, 1) }, uPtr: { value: new T.Vector2(0, 0) }, uFocus: { value: new T.Vector2(...FOCUS) },
         uMoon: { value: new T.Vector3(0.3, 0.8, 0.04) }, uZoom: { value: new Float32Array([1, 1, 1, 1]) }, uPar: { value: new Float32Array(4) },
         uTime: { value: 0 }, uFog: { value: 1 }, uFade: { value: 0 }, uHalf: { value: 0.5 },
-        uScale: { value: 0.5 }, uNight: { value: 1 }, uDawn: { value: 0 }, uSunX: { value: 0.4 }, uMoonA: { value: 0 }, uMoonSet: { value: 0 },
+        uScale: { value: 0.5 }, uNight: { value: 1 }, uDawn: { value: 0 }, uSunX: { value: 0.4 }, uSunDisc: { value: 1 }, uSunY: { value: 0.2 }, uSunR: { value: 0.055 }, uSunRise: { value: 0.3 }, uSunA: { value: 1 }, uMoonA: { value: 0 }, uMoonSet: { value: 0 },
         uDisc: { value: 1 }, uPhase: { value: 1 }, uMist: { value: 0 }, uRain: { value: 0 }, uRainLines: { value: 1 }, uGloom: { value: 0 },
         uShift: { value: 0 }, uDark: { value: 0 }, uTintAmt: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
       },
@@ -197,7 +252,7 @@ export class FxLayer {
       Object.assign(this.state, livingTargets(this.living, this));
       this.arc = this.living.moonArc;
     }
-    { // bei „Bewegung reduzieren“ sanfter: halb so viele Partikel, langsamer Drift, aber Himmel wie immer
+    { // bei „Bewegung reduzieren“ halb so großer Partikelvorrat (große Effekte fallen kleiner aus); Himmel wie immer, als Standbild
       const n = Math.round(CAPACITY[this.quality] * (this.reduced ? 0.5 : 1));
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
@@ -239,6 +294,7 @@ export class FxLayer {
       this.partMat.uniforms.uDpr.value = dpr;
     }
     this.placeMoon();
+    this.activeAt = performance.now();
     this.draw(); // sofort neu zeichnen, kein leeres Bild nach dem Drehen
     this.kick();
   }
@@ -291,9 +347,41 @@ export class FxLayer {
     const big = Math.max(30, r * 1.4);
     const next = pick ? { x: pick[0], y: pick[1], r, disc: true } : { x: w * 0.72, y: -big * 1.1, r: big, disc: false };
     this.setMoon(next);
-    // Sonne: über dem Horizont dort aufgehen lassen, wo unten am wenigsten Inhalt liegt
-    const sx = [0.86, 0.14, 0.5, 0.7, 0.3].find((f) => [0.72, 0.6].every((fy) => clear(f * w, fy * h, 1)));
-    this.skyMat.uniforms.uSunX.value = ((sx ?? 0.86) - 0.5) * (w / h); // Szenenkoordinaten: x ab Bildmitte in Bildhöhen
+    // Alte Stelle nur halten, solange die Sonne zu sehen ist; sonst so nah am Horizont wie möglich neu suchen
+    this.setSun(sunSpot(rects, w, h, gameScale(w, h), this.state.dawn > 0.05 ? this.sun : null));
+  }
+
+  // Sonne an die neue Stelle setzen; ist sie gerade zu sehen, wie den Mond kurz aus- und wieder einblenden.
+  // Ein kleiner Umzug (unter einem halben Sonnenradius, etwa wenn sich der Text beim Aufbau um ein paar Pixel setzt)
+  // blinkt nicht, sondern gleitet: Die neue Stelle ist frei, der Weg ist kürzer als der helle Hof.
+  setSun(next) {
+    const cur = this.sun;
+    const near = (k) => Math.abs(cur[k] - next[k]) < 0.003;
+    if (cur && cur.disc === next.disc && near('x') && near('y') && near('r') && near('rise')) return;
+    this.sun = next; // Ziel gilt sofort, gezeichnet wird nach dem Ausblenden
+    const u = this.skyMat?.uniforms;
+    const swapping = this.tweens.some((t) => t.key === 'sunSwap') || this.state.sunSwap > 0;
+    if (u && cur?.disc && next.disc && !swapping && this.state.dawn > 0.05 && near('r') && Math.hypot(cur.x - next.x, cur.y - next.y) < 0.5 * cur.r) {
+      this.state.sunX = u.uSunX.value;
+      this.state.sunY = u.uSunY.value;
+      u.uSunRise.value = next.rise;
+      this.tween('sunX', next.x, 0.4);
+      this.tween('sunY', next.y, 0.4, 0, () => { u.uSunX.value = next.x; u.uSunY.value = next.y; });
+      this.kick();
+      return;
+    }
+    this.tweens = this.tweens.filter((t) => t.key !== 'sunX' && t.key !== 'sunY'); // ein laufendes Gleiten endet hier
+    const commit = () => {
+      if (!u) return;
+      u.uSunX.value = next.x;
+      u.uSunY.value = next.y;
+      u.uSunR.value = next.r;
+      u.uSunRise.value = next.rise;
+      this.state.sunDisc = next.disc ? 1 : 0;
+    };
+    if (!cur || this.state.dawn <= 0.05) { this.tweens = this.tweens.filter((t) => t.key !== 'sunSwap'); this.state.sunSwap = 0; commit(); return; }
+    this.tween('sunSwap', 1, 0.25, 0, () => { commit(); this.tween('sunSwap', 0, 0.4); });
+    this.kick();
   }
 
   // Platzieren erst, wenn die Oberfläche fertig aufgebaut ist (vor dem nächsten Bild, einmal je Bild)
@@ -326,9 +414,11 @@ export class FxLayer {
   // Dialoge und Bildschirmwechsel beobachten: offener Dialog blendet den Mond aus, danach neu platzieren
   watchLayout() {
     const onDialog = () => {
+      this.ad.ignoreUntil = performance.now() + 500;
       const open = !!document.querySelector('dialog[open]');
+      this.dialog = open;
       if (!open) this.schedulePlace();
-      this.tween('hide', open ? 1 : 0, this.reduced ? 0.15 : 0.35);
+      this.tween('hide', open ? 1 : 0, this.reduced ? 0.15 : 0.35); // läuft noch, danach ruht die Schleife
       this.kick();
     };
     this.observer = new MutationObserver((list) => {
@@ -342,13 +432,20 @@ export class FxLayer {
       this.sizes = new ResizeObserver(() => this.schedulePlace());
       for (const el of document.querySelectorAll('.screen, .stage-text, .playbar, #step-card, #controls, #end-controls, #round-list')) this.sizes.observe(el);
     }
+    // Auftritts-Animationen verschieben Inhalte, ohne ihre Größe zu ändern: danach noch einmal messen
+    this.settled = (e) => { if (e.target.closest?.('.screen')) this.schedulePlace(); };
+    document.addEventListener('animationend', this.settled);
     this.state.hide = document.querySelector('dialog[open]') ? 1 : 0;
+    this.dialog = !!document.querySelector('dialog[open]');
     this.state.swap = 0;
   }
 
   // --- Ereignisse --------------------------------------------------------
   // rect: Bildschirm-Rechteck der Schrittkarte (für Funken); optional.
   async handle(events, rect) {
+    this.lastRect = rect; // für Tests: wo Funken und Ring ansetzen
+    this.ad.ignoreUntil = performance.now() + 500; // Aufbau der Oberfläche ist kein Messwert
+    this.activeAt = performance.now();
     if (!events.length) { if (this.renderer) this.schedulePlace(); return; } // Schrittwechsel: Inhalt kann sich verschoben haben
     if (!(await this.ensure())) return;
     this.placeMoon(); // sofort, damit der Mond gleich an der richtigen Stelle aufgeht
@@ -514,54 +611,57 @@ export class FxLayer {
       this.arc = l.moonArc;
       this.schedulePlace();
     }
+    this.activeAt = performance.now();
     this.kick();
   }
 
   // --- Schleife: läuft, solange die Szene sichtbar ist, mit gedeckelter Bildrate ---
+  // Schleife anstoßen: zeichnet sofort; ein wartender Zeitgeber wird abgebrochen
   kick() {
     if (!this.renderer || this.raf || document.hidden) return;
-    this.last = performance.now();
-    this.lastDraw = 0;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; } else this.last = performance.now();
+    this.planned = 0; // außer der Reihe: kein Messwert
     this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 
-  // Langsames Gerät: Auflösung der Szene schrittweise senken (nur Optik, nie die Spiellogik)
-  adapt(ms) {
-    if (ms > 250) return; // Pause, kein Messwert
-    const fps = GAME_FPS[this.quality] ?? 20;
-    this.slow = this.frames ? this.slow * 0.92 + ms * 0.08 : ms;
-    if (++this.frames < 40 || this.slow < (1000 / fps) * 1.5 || this.scale <= 0.5) return;
-    this.scale = Math.max(0.5, this.scale * 0.8);
-    this.frames = 0;
-    this.size();
+  // nächstes Bild planen: kurz vor Ablauf per Zeitgeber, dann im Bildschirmtakt zeichnen
+  schedule(gap) {
+    // schon geplant (z. B. kick() aus size(), wenn adaptScale die Auflösung ändert): keine zweite Schleife anlegen
+    if (this.raf || this.timer || gap === null || !this.renderer || document.hidden) return;
+    this.planned = planFor(gap, GAME_FPS[this.quality] ?? 20); // Maßstab für die Auflösungs-Anpassung (Leerlauf zählt nicht)
+    const wait = gap - (performance.now() - this.woke) - 4; // Wanduhr gegen Wanduhr, siehe frame()
+    // kein Zeitgeber, wenn das nächste Bild ohnehin beim nächsten Takt fällig ist (z. B. „voll“ im Titel: 60 Bilder/s)
+    if (wait <= 0) { this.raf = requestAnimationFrame((t) => this.frame(t)); return; }
+    this.timer = setTimeout(() => { this.timer = 0; this.raf = requestAnimationFrame((t) => this.frame(t)); }, wait);
+  }
+
+  gap(now = performance.now()) {
+    return frameGap({
+      quality: this.quality, sparks: this.clock < this.alive, busy: this.tweens.length > 0,
+      idle: now - this.activeAt, rain: this.state.rain > 0.01, dialog: this.dialog, reduced: this.reduced,
+    });
   }
 
   stop() {
     if (this.raf) cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    clearTimeout(this.timer);
+    this.raf = this.timer = 0;
   }
 
   frame(now) {
     this.raf = 0;
+    // Aufwachzeit nach Wanduhr: der rAF-Zeitstempel kann deutlich vor dem Aufruf liegen (gemessen bis 13 ms)
+    this.woke = performance.now();
     if (!this.renderer || document.hidden) return;
-    if (document.body.classList.contains('scene')) {
-      // Titelbild läuft (eigene Szene, #fx ausgeblendet): nicht zeichnen, nur gelegentlich nachsehen
-      clearTimeout(this.paused);
-      this.paused = setTimeout(() => { this.paused = 0; this.kick(); }, 500);
-      return;
-    }
-    this.raf = requestAnimationFrame((t) => this.frame(t));
-    // Funken laufen flüssig, sonst gedeckelt („voll“ 30, „sparsam“ 20 Bilder pro Sekunde)
-    const sparks = this.clock < this.alive;
-    const gap = sparks ? 0 : 1000 / (GAME_FPS[this.quality] ?? 20) - 3;
-    if (this.lastDraw && now - this.lastDraw < gap) return;
+    // Außerhalb des Spiels nicht zeichnen und nicht nachsehen: das nächste handle() stößt wieder an
+    if (!document.getElementById('play')?.classList.contains('active')) return;
     const real = now - this.last;
     const dt = Math.min(0.1, real / 1000) * this.speed;
     this.last = now;
-    this.lastDraw = now;
-    if (!sparks) this.adapt(real);
+    const s = adaptScale(this.ad, real, this.planned, now);
+    if (s !== this.scale) { this.scale = s; this.size(); }
     this.clock += dt;
-    this.sceneTime += dt * (this.reduced ? 0.25 : 1);
+    if (!this.reduced) this.sceneTime += dt; // „Bewegung reduzieren“: Wolken, Nebel und Funkeln stehen still
     const finished = [];
     this.tweens = this.tweens.filter((t) => {
       const k = (this.clock - t.start) / t.secs;
@@ -571,12 +671,17 @@ export class FxLayer {
       return k < 1;
     });
     for (const t of finished) t.done?.();
+    if (this.tweens.length || this.clock < this.alive) this.activeAt = now;
     this.draw();
+    this.schedule(this.gap(now));
   }
 
   draw() {
     if (!this.renderer) return;
     this.apply();
+    // Nur zeichnen, was man sieht: Partikel nur mit lebenden Funken, Glühwürmchen nur in trockenen Nächten
+    if (this.points) this.points.visible = this.clock < this.alive;
+    this.flies.visible = this.flyMat.uniforms.uFade.value < 0.999;
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -588,6 +693,9 @@ export class FxLayer {
     u.uMoonA.value = s.moon * s.moon * (1 - Math.max(s.hide, s.swap)); // quadratisch: beim Auf- und Untergehen schon blass, bevor er Inhalte kreuzt; aus bei offenem Dialog oder Umzug
     u.uDisc.value = s.disc;
     u.uDawn.value = s.dawn;
+    if (this.tweens.some((t) => t.key === 'sunY')) { u.uSunX.value = s.sunX; u.uSunY.value = s.sunY; } // kleiner Umzug: gleiten
+    u.uSunA.value = 1 - s.sunSwap; // Umzug: die ganze Sonne kurz weg
+    u.uSunDisc.value = s.sunDisc * (1 - s.sunSwap);
     u.uFog.value = 0.45 + s.fog + 0.7 * s.gloom; // Grundnebel, nachts dichter, mit jedem Toten dichter
     u.uTintAmt.value = s.tintAmt;
     u.uTint.value.set(...s.tint);
@@ -608,17 +716,18 @@ export class FxLayer {
   // Alles freigeben (Qualität „aus“, kein WebGL, Seite verlassen)
   dispose() {
     this.stop();
-    clearTimeout(this.paused);
-    this.paused = 0;
+    this.gen++; // ein noch ladendes ensure() baut danach nicht mehr auf
     this.tweens = [];
     if (this.resize) window.removeEventListener('resize', this.resize);
     this.observer?.disconnect();
+    if (this.settled) document.removeEventListener('animationend', this.settled);
     this.sizes?.disconnect();
     this.sizes = null;
     cancelAnimationFrame(this.placing);
     this.placing = 0;
     this.observer = null;
     this.moon = null;
+    this.sun = null; // beim Neuaufbau neu setzen
     if (window.__fx === this) delete window.__fx;
     document.removeEventListener('visibilitychange', this.onVisible);
     this.sky?.geometry.dispose();

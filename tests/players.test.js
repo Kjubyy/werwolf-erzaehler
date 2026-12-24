@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, next, currentStep, setDead } from '../js/game.js';
+import { parseGame, serializeGame } from '../js/storage.js';
 import {
   setPlayers, addPlayer, setRole, setPlayerDead, usePotion, protect, lastProtected, setMayor,
   toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, assignableRoles, withPlayerFields,
+  cleanName, uniqueNames, setCard, revive, publicLogText,
 } from '../js/players.js';
 
 const base = () => setPlayers(createGame('neumond', ['werwolf', 'seherin', 'hexe', 'heiler', 'amor', 'hauptmann']), ['Anna', 'Ben', 'Cem', 'Dora', ' anna ', '']);
@@ -23,6 +25,7 @@ test('Spieler: Rolle stirbt erst, wenn alle ihre Spieler tot sind', () => {
   g = setRole(g, 'p1', 'werwolf');
   g = setRole(g, 'p2', 'werwolf');
   g = setRole(g, 'p3', 'seherin');
+  g = setRole(g, 'p4', 'dorf'); // alle Karten bekannt: erst dann steht fest, wie viele Werwölfe es sind
   g = setPlayerDead(g, 'p1', true);
   assert.ok(!g.dead.includes('werwolf'));
   g = setPlayerDead(g, 'p2', true);
@@ -113,4 +116,171 @@ test('Rückgängig setzt nur die Rollen zurück, die der Eintrag geändert hat',
   assert.ok(g.dead.includes('seherin'));
   g = undo(g);
   assert.ok(!g.dead.includes('seherin') && g.dead.includes('hexe'));
+});
+
+test('Rolle eines toten Spielers korrigieren belebt die alte Rolle (T7)', () => {
+  const dead = setPlayerDead(setRole(base(), 'p3', 'seherin'), 'p3', true);
+  assert.deepEqual(dead.dead, ['seherin']);
+  const fixed = setRole(dead, 'p3', 'hexe');
+  assert.deepEqual(fixed.dead, ['hexe']);
+  assert.deepEqual(undo(fixed).dead, ['seherin'], 'Rückgängig stellt den alten Stand her');
+  assert.deepEqual(setRole(dead, 'p3', null).dead, [], 'Rolle entfernt: alte Rolle lebt wieder');
+});
+
+test('Rolle korrigieren lässt einen von Hand gesetzten Tod stehen', () => {
+  const g = setRole(setDead(setRole(base(), 'p3', 'seherin'), 'hexe', true), 'p3', 'heiler');
+  assert.deepEqual(g.dead, ['hexe']);
+});
+
+test('setRole(null) und setMayor(null): Verlauf und Rückgängig (T20)', () => {
+  const g = setRole(base(), 'p1', 'seherin');
+  const none = setRole(g, 'p1', null);
+  assert.equal(none.log.at(-1).text, 'Anna hat keine Rolle');
+  assert.equal(undo(none).players[0].role, 'seherin');
+  const m = setMayor(g, 'p2');
+  const off = setMayor(m, null);
+  assert.equal(off.log.at(-1).text, 'Kein Bürgermeister');
+  assert.equal(undo(off).track.mayor, 'p2');
+});
+
+test('Flötenspieler kann sich nicht selbst verzaubern, Tote werden nicht verzaubert (T17)', () => {
+  let g = setPlayers(createGame('neumond', ['werwolf', 'floetenspieler']), ['Anna', 'Ben', 'Cem']);
+  g = setRole(g, 'p1', 'floetenspieler');
+  assert.equal(toggleCharmed(g, 'p1'), g);
+  const dead = setPlayerDead(g, 'p3', true);
+  assert.equal(toggleCharmed(dead, 'p3'), dead);
+  assert.deepEqual(toggleCharmed(g, 'p2').track.charmed, ['p2']);
+});
+
+test('Lange Namen: nach dem Kürzen ohne Leerzeichen am Ende, Kollisionen nummeriert', () => {
+  assert.equal(cleanName('abcdefghijklmnopqrstuvw xyz'), 'abcdefghijklmnopqrstuvw');
+  assert.equal(cleanName(`${'a'.repeat(23)}😀😀`), `${'a'.repeat(23)}😀`, 'Emoji wird nicht zerteilt');
+  assert.deepEqual(uniqueNames(['Maximilian Mustermann-Schulze', 'Maximilian Mustermann-Schmidt', 'Anna', ' anna ', '']),
+    ['Maximilian Mustermann-Sc', 'Maximilian Mustermann- 2', 'Anna']);
+  const g = setPlayers(createGame('standard', ['werwolf']), ['Maximilian Mustermann-Schulze', 'Maximilian Mustermann-Schmidt']);
+  assert.equal(g.players.length, 2, 'kein Spieler fällt still weg');
+});
+
+test('Rückgängig stellt die ursprüngliche Todesrunde wieder her, auch nach Neuladen', async () => {
+  const { parseGame, serializeGame } = await import('../js/storage.js');
+  let g = setPlayerDead(setRole(base(), 'p3', 'seherin'), 'p3', true);
+  while (g.round === 1) g = next(g);
+  const revived = setPlayerDead(g, 'p3', false);
+  for (const state of [revived, parseGame(serializeGame(revived))]) {
+    const back = undo(state);
+    assert.deepEqual(back.dead, ['seherin']);
+    assert.deepEqual(back.deadAt, { seherin: 1 });
+    assert.equal(currentStep(back).id, currentStep(state).id);
+  }
+});
+
+test('Rückgängig einer Wiederbelebung: kein neuer Fall-Knopf, Schritt bleibt', () => {
+  let g = setPlayers(createGame('standard', ['werwolf', 'jaeger']), ['Anna', 'Ben']);
+  g = setPlayerDead(setRole(g, 'p1', 'jaeger'), 'p1', true);
+  while (g.round === 1) g = next(g);
+  g = setPlayerDead(g, 'p1', false);
+  while (currentStep(g).id !== 'abstimmung') g = next(g);
+  const back = undo(g);
+  assert.deepEqual(back.deadAt, { jaeger: 1 });
+  assert.equal(currentStep(back).id, 'abstimmung');
+  assert.deepEqual(currentStep(back).cases, []);
+});
+
+test('Spieler: Werwölfe sind erst tot, wenn kein lebender Spieler ohne Karte mehr einer sein kann', () => {
+  let g = setPlayerDead(base(), 'p1', true);
+  g = setRole(g, 'p1', 'werwolf'); // Karte beim Tod aufgedeckt, die Zahl der Werwölfe kennt die App nicht
+  assert.ok(!g.dead.includes('werwolf'));
+  g = setRole(setRole(g, 'p2', 'dorf'), 'p3', 'dorf');
+  assert.ok(!g.dead.includes('werwolf')); // Dora könnte noch einer sein
+  const offen = g;
+  g = setRole(g, 'p4', 'dorf');
+  assert.ok(g.dead.includes('werwolf'));
+  assert.ok(!undo(g).dead.includes('werwolf'));
+  assert.ok(!setRole(offen, 'p4', 'werwolf').dead.includes('werwolf'));
+});
+
+test('Spieler: Karte beim Tod zuweisen hakt die Rolle ab, Rückgängig bleibt stimmig', () => {
+  const dead = setPlayerDead(base(), 'p1', true);
+  const g = setRole(dead, 'p1', 'seherin');
+  assert.ok(g.dead.includes('seherin'));
+  assert.ok(!undo(g).dead.includes('seherin'));
+  assert.equal(undo(g).players[0].dead, true);
+  assert.equal(undo(undo(g)).players[0].dead, false);
+});
+
+test('Spieler: Wiederbeleben nimmt die in dieser Runde beim Tod gewählte Karte zurück', () => {
+  const card = setCard(setPlayerDead(base(), 'p1', true), 'p1', 'seherin');
+  assert.ok(card.dead.includes('seherin'));
+  for (const g of [card, parseGame(serializeGame(card))]) { // auch nach Speichern und Laden
+    const back = revive(g, 'p1');
+    assert.equal(back.players[0].dead, false);
+    assert.equal(back.players[0].role, null);
+    assert.ok(!back.dead.includes('seherin'));
+    const again = undo(back); // ein Schritt Rückgängig: tot, mit Karte
+    assert.equal(again.players[0].role, 'seherin');
+    assert.ok(again.players[0].dead && again.dead.includes('seherin'));
+  }
+});
+
+test('Spieler: Wiederbeleben lässt anders vergebene oder ältere Karten stehen', () => {
+  // vorab im Dialog vergeben
+  let g = revive(setPlayerDead(setRole(base(), 'p1', 'seherin'), 'p1', true), 'p1');
+  assert.equal(g.players[0].role, 'seherin');
+  assert.ok(!g.dead.includes('seherin'));
+  // Karte später im Dialog geändert
+  g = revive(setRole(setCard(setPlayerDead(base(), 'p1', true), 'p1', 'seherin'), 'p1', 'hexe'), 'p1');
+  assert.equal(g.players[0].role, 'hexe');
+  // Karte aus einer früheren Runde
+  g = revive({ ...setCard(setPlayerDead(base(), 'p1', true), 'p1', 'seherin'), round: 2 }, 'p1');
+  assert.equal(g.players[0].role, 'seherin');
+});
+
+test('Verlauf im Menü: Rollen nur bei Toten', () => {
+  let g = setRole(setRole(base(), 'p1', 'seherin'), 'p2', 'hexe');
+  g = setRole(g, 'p3', 'dorf');
+  g = setPlayerDead(g, 'p2', true);
+  const shown = () => history(g).map((e) => publicLogText(g, e.text));
+  assert.deepEqual(shown(), ['Ben (Hexe) ist tot', 'Cem: Karte vergeben', 'Ben ist Hexe', 'Anna: Karte vergeben']);
+  g = revive(g, 'p2');
+  assert.deepEqual(shown(), ['Ben lebt wieder', 'Ben ist tot', 'Cem: Karte vergeben', 'Ben: Karte vergeben', 'Anna: Karte vergeben']);
+  // Wer nicht (mehr) in der Liste steht, gilt nicht als tot
+  assert.equal(publicLogText(g, 'Zoe (Seherin) lebt wieder'), 'Zoe lebt wieder');
+  assert.equal(publicLogText(g, 'Bürgermeister: Anna'), 'Bürgermeister: Anna');
+});
+
+test('Verlauf im Menü: Verliebte, Verzauberte und Geschützte nur bei Toten mit Namen', () => {
+  let g = toggleLover(toggleLover(base(), 'p1'), 'p2');
+  g = toggleLover(g, 'p2');
+  g = toggleCharmed(toggleCharmed(toggleCharmed(g, 'p3'), 'p4'), 'p4');
+  g = setMayor(protect(g, 'p4'), 'p1');
+  const shown = () => history(g).map((e) => publicLogText(g, e.text));
+  const names = /Anna|Ben|Cem|Dora/;
+  assert.deepEqual(shown(), [
+    'Bürgermeister: Anna',
+    'Heiler hat jemanden geschützt',
+    'Flötenspieler: Verzauberung zurückgenommen',
+    'Flötenspieler hat jemanden verzaubert',
+    'Flötenspieler hat jemanden verzaubert',
+    'Amor: Verbindung zurückgenommen',
+    'Amor hat jemanden verbunden',
+    'Amor hat jemanden verbunden',
+  ]);
+  assert.ok(shown().slice(1).every((t) => !names.test(t)), 'kein Name in verdeckten Zeilen');
+  for (const id of ['p2', 'p3', 'p4']) g = setPlayerDead(g, id, true);
+  assert.deepEqual(shown().slice(3), [
+    'Bürgermeister: Anna',
+    'Heiler schützt Dora',
+    'Dora nicht mehr verzaubert',
+    'Dora ist verzaubert',
+    'Cem ist verzaubert',
+    'Ben nicht mehr verliebt',
+    'Ben ist verliebt',
+    'Amor hat jemanden verbunden', // Anna lebt
+  ]);
+});
+
+test('Verlauf im Menü mit Hausregel: auch bei Toten keine Rolle', () => {
+  let g = setRole({ ...base(), callDead: true }, 'p2', 'hexe');
+  g = setPlayerDead(g, 'p2', true);
+  assert.deepEqual(history(g).map((e) => publicLogText(g, e.text)), ['Ben ist tot', 'Ben: Karte vergeben']);
 });
