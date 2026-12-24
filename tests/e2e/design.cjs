@@ -1424,13 +1424,23 @@ const checks = {
       const jaeger = await tap(p, '#dead-chips button[data-role="jaeger"]');
       await p.waitForTimeout(700);
       const revive = await tap(p, '#dead-chips button[data-role="seherin"]'); // zurücknehmen: keine Glut
+      // Tod über die Menü-Liste: Die Bühne liegt hinter dem Dialog, dort glüht nichts
+      await p.waitForTimeout(700);
+      await p.click('#btn-menu');
+      const viaMenu = await p.evaluate(() => {
+        document.querySelector('#dead-list input[value="hexe"]').click();
+        return { dead: document.querySelector('#dead-chips button[data-role="hexe"]')?.getAttribute('aria-pressed'), embers: document.querySelectorAll('#play .chip .ember').length };
+      });
+      await p.click('#btn-close');
       if (!reduced) {
         ok(seherin.length === 1 && seherin[0].chip === 'seherin' && seherin[0].running, `Seherin tot: keine Glut (${JSON.stringify(seherin)})`);
         ok(seherin[0].props.every((k) => k === 'transform' || k === 'opacity'), `Glut animiert ${seherin[0].props.join(', ')}`);
         ok(gone === 0, `Glut bleibt nach der Animation stehen (${gone})`);
         ok(jaeger.length === 1 && jaeger[0].ms === seherin[0].ms && jaeger[0].kf === seherin[0].kf, `Glut je Rolle verschieden: ${JSON.stringify([seherin, jaeger])}`);
         ok(revive.length === 0, `Zurücknehmen glüht (${JSON.stringify(revive)})`);
-        infos.push(`Rollen-Chip: ${seherin[0].ms} ms, ${seherin[0].props.join('+')}, Jäger gleich, Zurücknehmen still`);
+        ok(viaMenu.dead === 'true', `Menü: Hexe nicht tot (${JSON.stringify(viaMenu)})`);
+        ok(viaMenu.embers === 0, `Tod über das Menü glüht hinter dem Dialog (${viaMenu.embers})`);
+        infos.push(`Rollen-Chip: ${seherin[0].ms} ms, ${seherin[0].props.join('+')}, Jäger gleich, Zurücknehmen und Menü still`);
       } else {
         ok(seherin.length + jaeger.length + revive.length === 0, `reduziert: Glut läuft (${JSON.stringify([seherin, jaeger])})`);
         ok(await p.$eval('#dead-chips button[data-role="jaeger"]', (b) => b.getAttribute('aria-pressed') === 'true'), 'reduziert: Tot-Stil fehlt');
@@ -1483,11 +1493,57 @@ const checks = {
           if (viewport.width === 390) infos.push(`reduziert: ${[...new Set(all.map((a) => a.name))].join(', ')} ohne Bewegung`);
         }
         await settled(p);
+        // „Zurück ins Spiel“ blättert zurück: Breit und quer steht die Karte, sie dreht sich andersherum auf
+        if (viewport.width === 1920) {
+          const back = await p.evaluate(() => { document.getElementById('btn-unend').click(); return document.querySelector('#play .card-inner').getAnimations().map((a) => a.animationName); });
+          if (!reduced) ok(back.length === 1 && back[0] === 'flip-back', `Zurück ins Spiel: Karte dreht nicht andersherum auf (${back.join(', ')})`);
+          else ok(!back.includes('flip-back'), `reduziert: Zurück ins Spiel dreht (${back.join(', ')})`);
+          if (!reduced) infos.push('Zurück ins Spiel: flip-back');
+          await settled(p);
+        }
         errors.push(...t.errors);
         await t.context.close();
       }
     }
     return { errors, info: infos.join('; ') };
+  },
+  // 8.3-Bewegungsprüfung: Die Siegerkarte bleibt während der ganzen Drehung innerhalb der Bühne (vorher bei 1000×760
+  // oben und unten abgeschnitten: die Karte füllt die Bühne, die Perspektive vergrößert die nahe Kante).
+  // Gescrubbt in 10-ms-Schritten über flip-win; Box von .card-inner (mit Perspektive) gegen den Rand von .stage.
+  async M5_sieg_im_rahmen(browser) {
+    const errors = [];
+    const infos = [];
+    for (const viewport of [{ width: 1000, height: 760 }, { width: 1024, height: 768 }, { width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 1920, height: 1080 }]) {
+      const t = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD } } });
+      const p = t.page;
+      await p.click('#btn-quick');
+      await settled(p);
+      await p.click('#btn-menu');
+      await p.click('#btn-end-open');
+      const r = await p.evaluate(() => {
+        document.querySelector('#winners button').click();
+        const inner = document.querySelector('#play .card-inner');
+        const a = inner.getAnimations().find((x) => x.animationName === 'flip-win');
+        if (!a) return { none: true };
+        a.pause();
+        const st = document.querySelector('#play .stage').getBoundingClientRect();
+        let worst = { over: -Infinity };
+        for (let ms = 0; ms <= 800; ms += 10) {
+          a.currentTime = ms;
+          const b = inner.getBoundingClientRect();
+          const over = Math.max(st.top - b.top, b.bottom - st.bottom, st.left - b.left, b.right - st.right);
+          if (over > worst.over) worst = { over, ms, top: Math.round(b.top), bottom: Math.round(b.bottom) };
+        }
+        a.finish();
+        return { worst, stage: [Math.round(st.top), Math.round(st.bottom)] };
+      });
+      ok(!r.none, `${viewport.width}×${viewport.height}: keine flip-win-Animation`);
+      ok(r.worst.over <= 0.5, `${viewport.width}×${viewport.height}: Siegerkarte bei ${r.worst.ms} ms ${Math.round(r.worst.over)} px über dem Bühnenrand (Karte ${r.worst.top}–${r.worst.bottom}, Bühne ${r.stage.join('–')})`);
+      infos.push(`${viewport.width}×${viewport.height} ${Math.round(-r.worst.over)} px Luft`);
+      errors.push(...t.errors);
+      await t.context.close();
+    }
+    return { errors, info: infos.join(', ') };
   },
   // Kartenfrage beantwortet: Sie blendet aus, dann rückt der Rest per FLIP nach (nur transform; früher height/margin)
   async M4_kartenfrage_platz(browser) {

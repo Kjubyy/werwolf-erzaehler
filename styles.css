@@ -656,9 +656,16 @@ body.ended #step-card { --card-h: min(52vh, 120vw, 520px); }
   /* Spielende: die letzte Seite. Die Siegerkarte hebt sich langsamer aus der Tiefe und dreht sich auf (0,8 s, schwer wie
      eine Buchseite: sanft anlaufen, lang ausrollen, ohne Nachfedern); Bilanz und Chronik folgen erst, wenn sie liegt.
      Größe und Inhalt der Karte bleiben, gleich für jede Partei. */
-  body.ended #play .stage.enter .card-inner { animation: flip-win 0.8s cubic-bezier(0.37, 0, 0.18, 1) both; }
+  /* Mitten in der Drehung kleiner und flachere Perspektive: Die nahe Kante wächst sonst über den Bühnenrand
+     (die Siegerkarte füllt die Bühne). Zwei Abschnitte mit stetigem Übergang statt einer Kurve über alles. */
+  body.ended #step-card { perspective: 2400px; }
+  body.ended #play .stage.enter .card-inner { animation: flip-win 0.8s linear both; }
   body.ended #play .stage.enter .stage-text { animation-delay: 0.55s; }
-  @keyframes flip-win { from { transform: translateY(24px) rotateY(-180deg) scale(0.84); } }
+  @keyframes flip-win {
+    from { transform: translateY(24px) rotateY(-180deg) scale(0.84); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.6); }
+    50% { transform: translateY(12px) rotateY(-90deg) scale(0.8); animation-timing-function: cubic-bezier(0.25, 0.4, 0.3, 1); }
+    to { transform: none; }
+  }
 }
 /* Tod auf der Bühne: Glut im eben tot markierten Chip (app.js blendet sie einmal aus und entfernt sie) */
 .chip { position: relative; }

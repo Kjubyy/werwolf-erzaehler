@@ -166,6 +166,7 @@ function syncFromStorage() {
   if (!playActive()) { renderStart(); return; }
   if (!game) { goStart(); return; }
   if (game.ended) { $('end-dialog').close(); audio.stopAtmo(); }
+  lastDead = null; // Tode aus dem anderen Tab nicht ausglühen lassen: die Glut gehört zum Antippen hier
   render(false);
   if ($('menu').open) renderMenu();
   dash.refresh();
