@@ -32,19 +32,19 @@ def pre(ref, start, gain):
 
 def nacht_4():
     """Sturm: Donner als Hit + Kirchturmglocke + nahes Werwolf-Heulen."""
-    m = Mix(4.5)
+    m = Mix(6.0)
     m.add(pre('alt:nacht', 3.0, -14), 0)
     # Donnerspitze liegt bei 0,99 s der Aufnahme: ab 0,74 s ab Sekunde 0 gemischt, trifft sie den Hit bei 0,25 s
     m.add(fade(load('robj:thunder-01', start=0.74), 0.008, 0.3), 0, 0)
     # bell-01 ist ein Glöckchen (≈ 1,3/3,2 kHz); erst bei rate 0,3 klingt sie wie eine Turmglocke
     m.add(norm(reverb_ms(trim_lead(load('robj:bell-01', rate=0.3)), 2.5, 0.4)), HIT + 0.1, -2)
     m.add(trim_lead(load('stendhal:werewolf_howl-01')), 1.3, -9, p=0.3)
-    return {'a': finish(m.buf, 0.8), 'lufs': -16.0}
+    return {'a': finish(m.buf, 1.8, weich=True), 'lufs': -16.0}
 
 
 def werwolf_4():
     """Heulen ganz nah, das Rudel antwortet nah, darunter Knurren und Herzschlag."""
-    m = Mix(4.0)
+    m = Mix(5.5)
     main = trim_lead(load('stendhal:werewolf_howl-01'))
     ref = loudness(main)[0]
     m.add(pre('alt:werwolf', 4.6, -12), 0)
@@ -56,11 +56,11 @@ def werwolf_4():
     growl = lp(load('stendhal:werewolf_growl-02', rate=0.75, start=1.3), 900)
     m.add(level(fade(presence(growl, hz=250, gain=-6.0), 0.05, 0.4), ref - 3), HIT)
     kick = norm(fade(trim_lead(drum('kick', 3, rate=0.6), -40)[: int(0.5 * SR)], 0.002, 0.25))
-    for i in range(4):  # Herzschlag: tiefer Schlag plus Obertöne fürs Handy
+    for i in range(6):  # Herzschlag: tiefer Schlag plus Obertöne fürs Handy
         for off, gain in ((0.0, -2), (0.3, -7)):
             m.add(kick, HIT + i * BEAT + off, gain)
             m.add(heart(3, 0.6), HIT + i * BEAT + off, gain - 4)
-    return {'a': finish(m.buf, 0.6, -15.3), 'lufs': -15.3}  # obere Hälfte der Klasse: lauter als die normalen Fassungen
+    return {'a': finish(m.buf, 1.8, -15.3, weich=True), 'lufs': -15.3}  # obere Hälfte der Klasse: lauter als die normalen Fassungen
 
 
 def werwolf_5():
@@ -132,8 +132,8 @@ RECIPES = {
     'ev-wolf-nah': {'fn': event('stendhal:wolf-howl-02'), 'note': 'Wolf nah', 'refs': ['stendhal:wolf-howl-02']},
     'ev-werwolf-fern': {'fn': event('stendhal:werewolf_howl-01', far=True, hz=1200, lufs=-28.0), 'note': 'Werwolf fern',
                         'refs': ['stendhal:werewolf_howl-01']},
-    'ev-lachen-fern': {'fn': event('stendhal:laugh-evil-04', far=True, hz=1500, lufs=-28.0), 'note': 'Lachen im Wald, sehr fern',
-                       'refs': ['stendhal:laugh-evil-04']},
+    'ev-lachen-fern': {'fn': event('raisedead:alte-hexe', far=True, hz=1500, lufs=-28.0), 'note': 'Lachen der alten Hexe, sehr fern',
+                       'refs': ['raisedead:alte-hexe']},
     'ev-hahn-2': {'fn': event('farm:rooster', far=True, hz=3500), 'note': 'Hahn fern', 'refs': ['farm:rooster']},
     'ev-huhn-2': {'fn': event('farm:hen-3'), 'note': 'Huhn', 'refs': ['farm:hen-3']},
     'ev-ziege-2': {'fn': event('farm:goat-2', far=True, hz=4000), 'note': 'Ziege', 'refs': ['farm:goat-2']},

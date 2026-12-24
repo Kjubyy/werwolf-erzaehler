@@ -87,10 +87,19 @@ def fade(a, fin=0.005, fout=0.05):
     return a
 
 
-def finish(a, fout=0.5, lufs=-16.0):
+def ausklang(a, secs):
+    """Weiches Ausblenden über secs Sekunden (cos²): setzt unhörbar ein und läuft ohne Knick auf null."""
+    a = a.copy()
+    n = min(int(secs * SR), len(a))
+    if n:
+        a[-n:] *= (np.cos(np.linspace(0, np.pi / 2, n)) ** 2).astype(np.float32)[:, None]
+    return a
+
+
+def finish(a, fout=0.5, lufs=-16.0, weich=False):
     """Schluss jedes Stingers: ausblenden, Stille hinten bis auf 30 ms (MP3 hängt ≈ 50 ms an) und vorn ganz weg.
-    Die −50-dBFS-Schwelle gilt für die fertige Datei, also nach der Pegelung auf lufs."""
-    a = fade(a, 0.0, fout)
+    weich: ausklang() statt linear. Die −50-dBFS-Schwelle gilt für die fertige Datei, also nach der Pegelung auf lufs."""
+    a = ausklang(a, fout) if weich else fade(a, 0.0, fout)
     i, _ = loudness(a)
     thr = -50.0 - (lufs - i)
     return trim_lead(trim_tail(a, keep=0.03, thr_db=thr), thr_db=thr)
@@ -138,6 +147,12 @@ def peq(a, hz, gain_db, octaves=1.0):
     f = np.maximum(np.fft.rfftfreq(len(a), 1 / SR), 1.0)
     h = db(gain_db * np.exp(-0.5 * (np.log2(f / hz) / (octaves / 2)) ** 2))
     return _filter(a, h)
+
+
+def lowshelf(a, hz, gain_db):
+    """Tiefen unter hz um gain_db anheben oder absenken (weicher Übergang über etwa eine Oktave)."""
+    f = np.maximum(np.fft.rfftfreq(len(a), 1 / SR), 1.0)
+    return _filter(a, db(gain_db / (1 + (f / hz) ** 4)))
 
 
 def _convolve(x, ir):

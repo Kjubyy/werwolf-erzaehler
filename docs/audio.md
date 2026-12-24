@@ -20,7 +20,7 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 
 | Ebene (Regler) | Inhalt | Pegel der Datei | Überblendung |
 |---|---|---|---|
-| Rollen (`fx`) | Stinger 2,4–5,4 s, Knopf-Stinger, Finale 10 s | −16 LUFS (Seherin −19,5) | 0,25 s aus |
+| Rollen (`fx`) | Stinger meist 4,5–6,5 s, Knopf-Stinger, Finale 10 s | −16 LUFS (Seherin und Dieb −19,5) | 0,6 s aus |
 | Atmosphäre (`atmo`) | `atmo-*` Schleifen, Regen bei Wetter „regen“ | −27 … −31 LUFS | Nacht 3,5 s, Tag 5 s |
 | Musik (`bed`) | Stems je Szene und Stufe (`mus-*`), `bett-wolf`/`-2`, Akzente | −24 / −25 / −23 LUFS | 4 s, Set-Wechsel auf den Takt |
 | Umgebung (`ev`) | Einzel-Ereignisse, Pool je Phase und Stufe | −29 … −19,5 LUFS | – |
@@ -79,6 +79,19 @@ Festgelegt in `js/flow.js` (`AMBIENT_LAYERS`, `AMBIENT_EVENTS`), Klang-Steuerung
 Jede neue Fassung behält das Erkennungsmerkmal der Rolle (Wolf heult, Hexe lacht, Seherin bleibt leise bei −20 LUFS), nutzt aber andere Aufnahmen, Tonarten und Abläufe. Alle Fassungen liegen bei −17 LUFS (±0,5) wie die bisherigen. Rezepte: `vielfalt_*` in `tools/mix-sounds.py`.
 
 **Steigerung pro Runde – erledigt in Phase 7:** `js/soundscape.js` (Stufe 0–3 aus der Runde und den öffentlich bekannten Toten), harte Fassungen ab Stufe 2, dichtere Ereignisse, mehr Musik-Stems. Werkstatt: `tools/sound/` (`fetch.py` → `build.py` → `check.py`), Grenzwerte `tools/sound/limits.json`.
+
+## Nach dem Spieltest 1.1.0
+
+| Rückmeldung | Änderung |
+|---|---|
+| Kartenklänge zu kurz, zu früh ausgeblendet | Schritt-Stinger 4,5–6,5 s statt 2,4–4,5 s, weicher Ausklang (`dsp.ausklang`, cos², 1–2,2 s) statt 0,5–0,6 s linear. Unverändert: Verzauberte (gefällt so), Morgen, Jäger, Sündenbock, Dorfdepp, `werwolf-5`, Siege |
+| Weiterblättern schneidet Klänge ab | `FX_FADE` 0,6 s statt 0,25 s |
+| Hexe übertrieben, zu männlich | Alle drei Fassungen und das ferne Lachen im Wald nutzen das Lachen der ersten Hexen-Fassung („Evil Cackle Laugh 1“) |
+| Dieb passt nicht, zu laut | Neu: Schleichschritte, knarrende Dielen, gezupfte Linie; −19,5 statt −16 LUFS |
+| Liebende zu bassig | Neu: Klavier und Streicher, leiser Herzschlag. Energie unter 250 Hz 6 statt 89 % |
+| Opfer verkünden zu bassig | Glocke höher und ohne Dröhnen. Energie unter 250 Hz 14 statt 88 % (`opfer`), 56 statt 84 % (`opfer-2`) |
+
+Rezepte: `tools/sound/cue_rollen.py`, `cue_hexe.py`, `cue_stinger.py`.
 
 **Hörprobe:** `tools/hoerprobe.html` spielt jeden Klang einzeln, jede Szene je Stufe 0–3 (auch mit Regen und Nebel) und die Übergänge. Lokal mit `python3 -m http.server 8080` unter `/tools/hoerprobe.html`; nicht veröffentlicht. Sie steht nicht im Offline-Cache und ist in der App nicht verlinkt.
 

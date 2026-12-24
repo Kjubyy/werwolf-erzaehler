@@ -3,6 +3,27 @@
   "commit": "12d9eb397f4d369c595b263587a85a46b1d9f022",
   "credit": "roileaf/animater (Freesound-CC0-Aufnahmen, License.txt je Ordner)",
   "files": {
+   "crow-1": {
+    "license": "CC0",
+    "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/crow/License.txt",
+    "path": "assets/sounds/wildlife/crow/crow-536732-0.ogg",
+    "sha256": "eaa4efe1451ac7718268415fb3c1db88b2bf47f9eb0d48513825a05d465cd324",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/crow/crow-536732-0.ogg"
+   },
+   "crow-2": {
+    "license": "CC0",
+    "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/crow/License.txt",
+    "path": "assets/sounds/wildlife/crow/crow-741366-0.ogg",
+    "sha256": "fbfea97991951ea272e26da2219cee4e233f40f1cc4b6ca5c9593b0e9a2096bd",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/crow/crow-741366-0.ogg"
+   },
+   "feuer": {
+    "license": "CC0",
+    "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/places/fire/License.txt",
+    "path": "assets/sounds/places/fire/fire-pot-451287-0.ogg",
+    "sha256": "2a5555cb12f839707a58921ffe2c658371673e7cc0385dfeebbec9a30f10ab0f",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/places/fire/fire-pot-451287-0.ogg"
+   },
    "hen-233097-0": {
     "license": "CC0",
     "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/wildlife/town/License.txt",
@@ -27,6 +48,24 @@
     "path": "assets/sounds/surfaces/freesound/wing-561364-0.ogg",
     "sha256": "23dd9295414dd1c8d77a2c90f75d4c336eafc371b76976080fa55d4a8264e51f",
     "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wing-561364-0.ogg"
+   },
+   "wood-step-1": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/wood-step-485421-0.ogg",
+    "sha256": "c6694bf3d4c93877d02f22b7b2e7e004bb2c7c76a8da1e506378060023adb08b",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wood-step-485421-0.ogg"
+   },
+   "wood-step-2": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/wood-step-485421-1.ogg",
+    "sha256": "29b82cc200017f766e159529ba4095517b03dfe4a6f7b48be9c037a63f825ed6",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wood-step-485421-1.ogg"
+   },
+   "wood-step-3": {
+    "license": "CC0",
+    "path": "assets/sounds/surfaces/freesound/wood-step-485421-2.ogg",
+    "sha256": "dd28aef39fbb9958cfa066f773a526e40f59c8b770565fbe55037779e9e481c4",
+    "url": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/wood-step-485421-2.ogg"
    }
   },
   "license_file": "https://github.com/roileaf/animater/blob/12d9eb397f4d369c595b263587a85a46b1d9f022/assets/sounds/surfaces/freesound/License.txt"
@@ -93,6 +132,25 @@
   },
   "license_file": "https://github.com/funcoder/omarchy-ambient/blob/2686c861bff26bc7da55dd8e4e858f6d66d39a41/CREDITS.md"
  },
+ "raisedead": {
+  "commit": "ee05cd3bc55931bf9b27d7e072d53777d4689136",
+  "credit": "Jay-2212/raise-dead CREDITS.md: \"Evil Cackle Laugh 1\" von Nocturnal_Vanguard, https://opengameart.org/content/evil-cackle-laugh-1; Totenglocke eigene Synthese des Projekts",
+  "files": {
+   "alte-hexe": {
+    "license": "CC0",
+    "path": "assets/audio/sfx/witch_cackle_2.ogg",
+    "sha256": "3cd42d9ff5c6022b5c9edd50176dca56246e971720548f31481cf522c2aa4199",
+    "url": "https://github.com/Jay-2212/raise-dead/blob/ee05cd3bc55931bf9b27d7e072d53777d4689136/assets/audio/sfx/witch_cackle_2.ogg"
+   },
+   "totenglocke": {
+    "license": "CC0",
+    "path": "assets/audio/exorcism/rip_bell_toll.ogg",
+    "sha256": "dda43c9359dbffbfeca43ce8f6c203e16af3f596b60c19dd463b06cee9082f8a",
+    "url": "https://github.com/Jay-2212/raise-dead/blob/ee05cd3bc55931bf9b27d7e072d53777d4689136/assets/audio/exorcism/rip_bell_toll.ogg"
+   }
+  },
+  "license_file": "https://github.com/Jay-2212/raise-dead/blob/ee05cd3bc55931bf9b27d7e072d53777d4689136/CREDITS.md"
+ },
  "robj": {
   "commit": "813cc8a0956de622a273504a2d173e1462894e3b",
   "credit": "Spiegel: Robj1925/free-sfx-library; Original https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds (CC0)",
@@ -114,6 +172,36 @@
     "path": "sounds/lavender-cc0-sounds/100-CC0-SFX/gong_01.ogg",
     "sha256": "4780a38e91688b59899b3679cf3534b4b75654b45a177af9d9fb681c447f7f9a",
     "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/100-CC0-SFX/gong_01.ogg"
+   },
+   "karte": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/kenney_casinoaudio/Audio/cardSlide1.ogg",
+    "sha256": "006cf9822d15d7063f8899e56041f41646df30adb6fbd8b974ee5d5420012690",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/kenney_casinoaudio/Audio/cardSlide1.ogg"
+   },
+   "kessel": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/40-cc0-water-splash-slime-sfx/loop_bubbles_02.ogg",
+    "sha256": "e1b572a7a0ed264313b1ed3e66c3ee9839bcc04fd0bea913ff68158208623166",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/40-cc0-water-splash-slime-sfx/loop_bubbles_02.ogg"
+   },
+   "knarren": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak1.ogg",
+    "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak1.ogg"
+   },
+   "knarren-2": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak2.ogg",
+    "sha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/creak2.ogg"
+   },
+   "stoff": {
+    "license": "CC0",
+    "path": "sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/cloth1.ogg",
+    "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
+    "url": "https://github.com/Robj1925/free-sfx-library/blob/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/kenney_rpgaudio/Audio/cloth1.ogg"
    },
    "thunder-01": {
     "license": "CC0",

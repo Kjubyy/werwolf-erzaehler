@@ -95,7 +95,7 @@ export const VARIANTS = {
   morgen: ['morgen', 'morgen-2', 'morgen-3'], // drei Hahnenschreie
   werwolf: { base: ['werwolf', 'werwolf-2', 'werwolf-3'], hard: ['werwolf-4', 'werwolf-5'] },
   seherin: ['seherin', 'seherin-2'],
-  hexe: ['hexe', 'hexe-2', 'hexe-3'], // drei verschiedene Lacher
+  hexe: ['hexe', 'hexe-2', 'hexe-3'], // dieselbe alte Frau, drei Fassungen
   heiler: ['heiler', 'heiler-2'],
   opfer: ['opfer', 'opfer-2'],
   abstimmung: { base: ['abstimmung', 'abstimmung-2', 'abstimmung-3'], hard: ['abstimmung-4'] }, // Trommel + Spannungsakkord
