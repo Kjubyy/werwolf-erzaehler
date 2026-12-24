@@ -203,15 +203,15 @@ float houseD(vec2 q, float bw, float bh, float rh, float chim) {
   return d;
 }
 
-// Kerzenlicht: jedes Fenster flackert für sich, ab und zu zuckt die Flamme kurz zusammen
+// Kerzenlicht: jedes Fenster atmet ruhig für sich (höchstens etwa ein Fünftel dunkler, nie ein Zucken)
 float candle(float h) {
-  float slow = noise(vec2(uTime * 1.7 + h * 91.0, h * 37.0)), quick = noise(vec2(uTime * 7.0 + h * 53.0, h * 11.0));
-  return 0.62 + 0.38 * slow - 0.4 * smoothstep(0.72, 0.95, quick);
+  float slow = noise(vec2(uTime * 0.6 + h * 91.0, h * 37.0)), quick = noise(vec2(uTime * 1.8 + h * 53.0, h * 11.0));
+  return 0.8 + 0.14 * slow + 0.06 * quick;
 }
-// Bewohner machen Licht an und wieder aus: eigener Takt je Fenster (18 bis 50 s), etwa zwei Drittel der Zeit hell
+// Bewohner machen Licht an und wieder aus: eigener Takt je Fenster (45 bis 120 s), weich ein und aus, etwa zwei Drittel der Zeit hell
 float lamp(float h, float h2) {
-  float c = fract(uTime / mix(18.0, 50.0, h2) + h);
-  return smoothstep(0.0, 0.02, c) * (1.0 - smoothstep(0.64, 0.66, c));
+  float c = fract(uTime / mix(45.0, 120.0, h2) + h);
+  return smoothstep(0.0, 0.04, c) * (1.0 - smoothstep(0.62, 0.66, c));
 }
 
 // Leuchtendes Fenster: Maske und warmer Schein
@@ -602,10 +602,10 @@ uniform float uTime, uDpr, uHalf, uFade, uZoomN, uZoomV, uPar, uDensity, uScale;
 uniform vec2 uPtr, uFocus;
 varying float vA;
 void main() {
-  float t = uTime * aux.y * 1.6 + aux.x * 40.0;
+  float t = uTime * aux.y + aux.x * 40.0;
   float depth = position.z; // 0 = beim Dorf, 1 = im Vordergrund
   vec2 p = vec2(position.x * (uHalf / uScale + 0.05), position.y);
-  p += vec2(sin(t * 0.37) + 0.5 * sin(t * 0.91 + aux.x * 9.0), cos(t * 0.29) + 0.6 * sin(t * 0.71 + aux.x * 4.0)) * vec2(0.045, 0.026) / sqrt(uScale); // auch vor dem kleinen Dorf im Spiel sichtbar unterwegs
+  p += vec2(sin(t * 0.37) + 0.5 * sin(t * 0.91 + aux.x * 9.0), cos(t * 0.29) + 0.6 * sin(t * 0.71 + aux.x * 4.0)) * vec2(0.036, 0.021) / sqrt(uScale); // auch vor dem kleinen Dorf im Spiel sichtbar unterwegs
   float zoom = mix(uZoomV, uZoomN, depth);
   vec2 s = (p - vec2(uPtr.x, uPtr.y * 0.5) * uPar * mix(0.5, 1.0, depth) - uFocus) * zoom + uFocus;
   float b = pow(0.5 + 0.5 * sin(t * 1.3 + aux.x * 21.0), 3.0); // langes Glimmen, kurzes Aufleuchten
