@@ -555,6 +555,7 @@ function renderRoundList() {
 // „gespielt“ bleibt je Fall erhalten, bis der Schritt wechselt.
 let lastCasesKey = null;
 let playedCases = new Set();
+let shotRole = null; // ohne Dashboard: Rolle, die der Jäger in diesem Schritt mitnahm
 function renderCases(step) {
   $('cases').replaceChildren(...step.cases.map((c) => {
     const b = button(c.art, c.label, async () => {
@@ -562,6 +563,7 @@ function renderCases(step) {
       playedCases.add(c.id);
       b.classList.add('played');
       b.setAttribute('aria-pressed', 'true');
+      if (c.id === 'jaeger') { dash.renderTrack(step); renderDeadChips(step); } // jetzt fragen, wen er mitnimmt
       await playSound(c.sound, { profile: 'button' });
     }, `nur ${c.hint}`);
     const played = playedCases.has(c.id);
@@ -803,7 +805,7 @@ function render(autoplay) {
   $('step-cue').classList.toggle('long', (step.cue?.length ?? 0) > 220); // nach Länge, nie nach Spielstand
   $('step-sham').hidden = !step.dead; // nur mit Hausregel: der Erzähler ruft eine tote Rolle zum Schein auf
   const casesKey = step.cases.map((c) => `${c.id}:${c.hint}`).join('|');
-  if (changed) playedCases = new Set();
+  if (changed) { playedCases = new Set(); shotRole = null; }
   if (changed || casesKey !== lastCasesKey) { renderCases(step); lastCasesKey = casesKey; }
   $('cases').hidden = step.cases.length === 0;
   $('btn-finish').hidden = !END_STEPS.has(step.id);
@@ -912,22 +914,30 @@ function renderDeadChips(step) {
   // Sind Spieler erfasst, fragt allein die Spielerliste des Dashboards (samt Karte); Rollen-Chips wären dieselbe Frage zweimal
   const byPlayers = dash.enabled && withPlayerFields(game).players.length > 0;
   // Hausregel: Karten bleiben verdeckt, tote Rollen hakt der Erzähler nur im Menü ab
-  box.hidden = !step || step.id !== 'opfer' || roles.length === 0 || byPlayers || !!game.callDead;
+  const shot = step?.id === 'sonderfaelle' && playedCases.has('jaeger'); // beim Opfer steht die ganze Liste schon da
+  box.hidden = !step || (step.id !== 'opfer' && !shot) || roles.length === 0 || byPlayers || !!game.callDead;
   if (box.hidden) return;
   document.body.classList.add('track'); // Abfrage auf der Bühne: liegende Karte, Frage über dem Falz
-  box.querySelector('.chips').replaceChildren(...roles.map((r) => {
+  $('dead-chips-q').textContent = shot ? 'Welche Rolle nimmt der Jäger mit?' : 'Wer ist heute Nacht gestorben?';
+  if (shot) $('dead-chips-q').append(el('small', null, ' Bei Dorfbewohner oder Werwolf nichts antippen.'));
+  box.querySelector('.chips').replaceChildren(...roles.filter((r) => !shot || r.id !== 'jaeger').map((r) => {
     const b = document.createElement('button');
     b.className = 'chip';
     b.dataset.role = r.id;
     b.setAttribute('aria-pressed', String(game.dead.includes(r.id)));
-    if (roleSealed(game, r.id)) {
+    if (shot ? r.id !== shotRole && game.dead.includes(r.id) : roleSealed(game, r.id)) {
       const name = document.createElement('span');
       name.textContent = r.name;
       b.append(name);
       return sealChip(b, art('totenkopf'));
     }
     b.append(art(r.art, 'art'), r.name);
-    b.addEventListener('click', () => go(setDead(game, r.id, !game.dead.includes(r.id)), false));
+    b.disabled = shot && !!shotRole && shotRole !== r.id; // nur eine Person, Wechsel über das Zurücknehmen
+    b.addEventListener('click', () => {
+      const on = !game.dead.includes(r.id);
+      if (shot) shotRole = on ? r.id : null;
+      go(setDead(game, r.id, on), false);
+    });
     return b;
   }));
 }
@@ -1256,7 +1266,7 @@ document.addEventListener('keydown', (e) => {
 
 // --- Init --------------------------------------------------------------------
 const dash = initDashboard({
-  getGame: () => game, go: (g) => go(g, false), finish: winGame, art,
+  getGame: () => game, go: (g) => go(g, false), finish: winGame, art, shotFired: () => playedCases.has('jaeger'),
   // nur im Spiel zeichnen: In der Einrichtung brächte ein gespeichertes Spiel sonst Farbe und Musik seines Schritts mit
   onToggle: () => { saveSetup(); if (game && playActive()) { render(false); if ($('menu').open) dash.renderMenu(); } },
 });

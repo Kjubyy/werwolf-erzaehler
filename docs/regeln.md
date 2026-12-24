@@ -112,7 +112,7 @@ Die früher unbelegten Punkte B1–B6 sind jetzt mit dem Basisspiel-Heft belegt 
 
 | # | Regel | Beleg | Umsetzung |
 |---|---|---|---|
-| B1 | Jäger schießt sofort bei seinem Tod, auch nachts getötet | S. 5, 15 | Jäger-Fall auch bei „Opfer verkünden“ |
+| B1 | Jäger schießt sofort bei seinem Tod, auch nachts getötet | S. 5, 15 | Jäger-Fall auch bei „Opfer verkünden“; danach Auswahl, wen er mitnimmt |
 | B2 | Hauptmann/Bürgermeister ernennt bei seinem Tod einen Nachfolger; seine Stimme entscheidet bei Gleichstand | S. 8, 17 | Hinweis bei Opfer und Abstimmung |
 | B3 | Liebende: stirbt einer, stirbt der andere sofort mit; Amor darf sich selbst wählen | S. 6, 15 | Hinweis bei Opfer, Amor-Tipp |
 | B4 | Hexe: je ein Trank pro Spiel, beide auch in derselben Nacht | S. 7 | Hexe-Tipp; Tränke-Zähler folgt in Phase 6 |

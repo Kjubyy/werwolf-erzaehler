@@ -7,7 +7,7 @@ Alles hier ist **optional** und per Schalter *Spieler-Dashboard* (Start-Bildschi
 | Feld | Inhalt |
 |---|---|
 | `game.players` | `[{id, name, role, dead}]`, Rolle `dorf` = Dorfbewohner |
-| `game.track` | `heal`, `poison` (Runde des Einsatzes), `healTarget`, `poisonTarget` (wen der Trank traf), `protect {runde: id}`, `spared {runde: id}` (beim Opfer angetippt, aber gerettet), `mayor`, `lovers[2]`, `charmed[]`, `charmedAt {id: runde}` |
+| `game.track` | `heal`, `poison` (Runde des Einsatzes), `healTarget`, `poisonTarget` (wen der Trank traf), `protect {runde: id}`, `spared {runde: id}` (beim Opfer angetippt, aber gerettet), `mayor`, `lovers[2]`, `charmed[]`, `charmedAt {id: runde}`, `shot {id, runde}` |
 | `game.log` | Verlauf, jeder Eintrag mit Zustand **davor** → `undo()` stellt ihn wieder her |
 
 ## Regeln, die die App übernimmt
@@ -18,7 +18,8 @@ Alles hier ist **optional** und per Schalter *Spieler-Dashboard* (Start-Bildschi
 - Heiler und Hexe retten: Wer in dieser Nacht geschützt oder geheilt wurde, wird beim Opfer nicht als tot markiert; ein Hinweis sagt nur, dass jemand überlebt hat, nie wer. Der Gifttrank tötet trotzdem, das Kleine Mädchen schützt der Heiler nicht. „Doch gestorben“ hebt die Rettung auf.
 - Flötenspieler: zwei neue je Nacht, frühere gesperrt („schon verzaubert“). Sind alle anderen Lebenden verzaubert, endet das Spiel sofort mit seinem Sieg (`fluteWins`). Ist seine Karte keinem Namen zugeordnet, muss genau ein Lebender ohne Rolle unverzaubert sein; könnte er unter Toten ohne bekannte Karte sein, erscheint bei seinem Schritt nur ein Knopf.
 - Sieg (`winnerNow`): Sobald eine Eingabe das Spiel entscheidet, kommt der Endbildschirm. Fehlt einem Lebenden die Rolle, passiert nichts. Steht noch der Schuss des Jägers oder das Gift aus, erscheint nur ein Knopf. Nach „Zurück ins Spiel“ endet das Spiel nicht erneut von selbst.
-- Abstimmung: eine Person; ein Wechsel geht nur über das Zurücknehmen. Weitere Tote des Tages (Jägerschuss) über das Menü.
+- Abstimmung: eine Person; ein Wechsel geht nur über das Zurücknehmen. Weitere Tote des Tages über das Menü.
+- Jäger (`shoot`, `asksShot`): Ist sein Tod bekannt oder „Jäger schießt“ angetippt, fragt der Schritt, wen er mitnimmt (eine Person, `track.shot {id, runde}`, einmal im Spiel). Ohne Dashboard stehen dort die Rollen.
 - Hexe: je Trank einmal pro Spiel. In der Nacht des Einsatzes lässt er sich noch zurücknehmen, in jeder anderen ist er gesperrt (grau, Schloss, „verbraucht in Nacht X“). *Rückgängig* im Menü geht weiterhin.
 
 ## Was die App **nicht** tut

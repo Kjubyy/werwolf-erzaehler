@@ -3,7 +3,7 @@
 import {
   assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, potionLocked, protect, lastProtected,
   setCard, revive, setMayor, toggleLover, toggleCharmed, charmedTonight, CHARMS_PER_NIGHT,
-  setPotionTarget, savedBy, toggleSpared, killSpared, winnerNow, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
+  shoot, setPotionTarget, savedBy, toggleSpared, killSpared, winnerNow, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
 } from './players.js';
 import { NIGHT, winnersFor } from './flow.js';
 
@@ -64,11 +64,21 @@ export function isSealed(g, id, stepId) {
 }
 
 // Bei der Abstimmung stirbt nur eine Person: Wer im Schritt dieser Runde schon als tot markiert ist, sperrt die anderen,
-// bis die Wahl zurückgenommen ist. Folgetode (Verliebte) markiert der Vorschlag darunter, weitere das Menü.
+// bis die Wahl zurückgenommen ist. Folgetode (Verliebte, Schuss des Jägers) markieren die Fragen darunter, weitere das Menü.
 export function condemned(g) {
   const w = withPlayerFields(g);
   const last = lastDeaths(w);
-  return w.players.filter((p) => p.dead && last.get(p.id)?.round === g.round && last.get(p.id).step === 'abstimmung');
+  return w.players.filter((p) => p.dead && p.id !== w.track.shot?.id && last.get(p.id)?.round === g.round && last.get(p.id).step === 'abstimmung');
+}
+
+// Fragt dieser Schritt, wen der Jäger mitnimmt? Sobald sein Tod aus dieser Runde und Hälfte bekannt ist oder sein Schuss
+// angetippt wurde (fired); nach der Wahl, solange sie noch änderbar ist. Er schießt nur einmal im Spiel.
+export function asksShot(g, stepId, fired = false) {
+  const w = withPlayerFields(g);
+  if (!w.players.length || !g.roles.includes('jaeger') || !['opfer', 'abstimmung', 'sonderfaelle'].includes(stepId)) return false;
+  if (w.track.shot) return !isSealed(g, w.track.shot.id, stepId);
+  const hunter = w.players.find((p) => p.role === 'jaeger');
+  return fired || (!!hunter?.dead && !isSealed(g, hunter.id, stepId));
 }
 
 // Morgen und Opfer zählen zur Nacht davor (wie in der Chronik)
@@ -138,7 +148,7 @@ function closeGap(gone) {
   Promise.allSettled(moves).then(() => stage.dispatchEvent(new Event('settled')));
 }
 
-export function initDashboard({ getGame, go: apply, finish, art, onToggle = () => {} }) {
+export function initDashboard({ getGame, go: apply, finish, art, shotFired = () => false, onToggle = () => {} }) {
   let cardLock = 0; // bis hier sind die Kartenfrage-Chips gesperrt (Doppeltipp)
   let answered = null; // eben beantwortete Kartenfrage: blendet weich aus, wenn keine weitere nachrückt
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -295,6 +305,19 @@ export function initDashboard({ getGame, go: apply, finish, art, onToggle = () =
           },
         }));
         if (night) parts.push(...rescueHints(g, t));
+      }
+      const shot = asksShot(g, step.id, shotFired());
+      if (shot) {
+        parts.push(el('p', { class: 'track-q' }, 'Wen nimmt der Jäger mit?',
+          t.shot ? el('small', {}, ' Zum Ändern erst die Auswahl zurücknehmen.') : null), chips(withPlayerFields(g).players.filter((p) => (!p.dead && p.role !== 'jaeger') || p.id === t.shot?.id), {
+          cls: 'death shot',
+          disabled: (p) => !!t.shot && t.shot.id !== p.id,
+          pressed: (p) => t.shot?.id === p.id,
+          note: (p) => stageNote(g, p),
+          onPick: (p) => go(shoot(getGame(), p.id)),
+        }));
+      }
+      if (has() && (step.id === 'opfer' || step.id === 'abstimmung' || (shot && t.shot))) {
         // Die Karte wird beim Tod aufgedeckt: Ohne diese Angabe riefe die App die tote Rolle weiter auf.
         // Über alle Toten, nicht nur die Liste: Eine übergangene Frage kommt so wieder.
         // Immer nur eine Frage; die nächste rückt nach der Antwort nach.

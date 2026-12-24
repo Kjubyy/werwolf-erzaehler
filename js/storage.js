@@ -42,6 +42,7 @@ function cleanTrack(t, ids) {
     lovers: strings(t.lovers).filter(known).slice(0, 2),
     charmed,
     charmedAt: Object.fromEntries(Object.entries(isObj(t.charmedAt) ? t.charmedAt : {}).filter(([id, r]) => charmed.includes(id) && round(r))),
+    shot: isObj(t.shot) && known(t.shot.id) && round(t.shot.round) ? { id: t.shot.id, round: t.shot.round } : null,
   };
 }
 

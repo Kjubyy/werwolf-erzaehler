@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, next, prev, confirmEvent, currentStep, setDead } from '../js/game.js';
 import { parseGame, serializeGame } from '../js/storage.js';
 import {
-  setPotionTarget, savedBy, toggleSpared, killSpared, charmedTonight, fluteWins, winnerNow,
+  setPotionTarget, savedBy, toggleSpared, killSpared, charmedTonight, fluteWins, winnerNow, shoot,
   setPlayers, addPlayer, setRole, setPlayerDead, usePotion, protect, lastProtected, setMayor,
   toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, assignableRoles, withPlayerFields,
   cleanName, uniqueNames, setCard, revive, publicLogText, potionLocked,
@@ -405,16 +405,37 @@ test('Sieg von Dorf, Werwölfen und Verliebten nur bei bekannten Rollen', () => 
   assert.equal(winnerNow(g), null);
   assert.deepEqual(winnerNow(kill(g, 'p1')), { id: 'dorf', sure: true });
   assert.equal(winnerNow(kill(g, 'p2', 'p3')), null, 'Gleichstand ist kein Sieg der Werwölfe');
-  assert.deepEqual(winnerNow(kill(g, 'p2', 'p3', 'p4')), { id: 'werwoelfe', sure: true });
+  assert.deepEqual(winnerNow(kill(shoot(kill(g, 'p2'), 'p3'), 'p4')), { id: 'werwoelfe', sure: true });
   assert.deepEqual(winnerNow(kill(g, 'p3', 'p4', 'p2')), { id: 'werwoelfe', sure: false }, 'der Jäger schießt noch');
   assert.equal(winnerNow(setRole(kill(g, 'p1'), 'p4', null)), null, 'Rolle fehlt');
   assert.equal(winnerNow(roles.reduce((x, _, i) => setRole(x, `p${i + 1}`, 'dorf'), bare)), null, 'kein Werwolf eingetragen');
   // gemischtes Paar gewinnt zu zweit; ein Paar aus dem Dorf nicht eigens
   const love = (x, a, b) => toggleLover(toggleLover(x, a), b);
-  assert.deepEqual(winnerNow(kill(love(g, 'p1', 'p3'), 'p2', 'p4')), { id: 'verliebte', sure: true });
+  assert.deepEqual(winnerNow(shoot(kill(love(g, 'p1', 'p3'), 'p2'), 'p4')), { id: 'verliebte', sure: true });
   assert.equal(winnerNow(kill(love(g, 'p1', 'p3'), 'p1')), null, 'erst stirbt der Verliebte mit');
-  assert.deepEqual(winnerNow(kill(love(g, 'p3', 'p4'), 'p2', 'p1')), { id: 'dorf', sure: true });
+  assert.deepEqual(winnerNow(shoot(kill(love(g, 'p3', 'p4'), 'p2'), 'p1')), { id: 'dorf', sure: true });
   // Gift der Nacht steht noch aus
   const poisoned = setPotionTarget(usePotion(g, 'poison', true), 'poison', 'p1');
   assert.deepEqual(winnerNow(kill(poisoned, 'p2', 'p3', 'p4')), { id: 'werwoelfe', sure: false });
+});
+
+test('Jäger nimmt genau eine Person mit, zurücknehmbar, danach entscheidet sich das Spiel', () => {
+  const roles = ['werwolf', 'jaeger', 'dorf', 'dorf'];
+  const g = roles.reduce((x, r, i) => setRole(x, `p${i + 1}`, r), setPlayers(createGame('standard', ['werwolf', 'jaeger']), ['A', 'B', 'C', 'D']));
+  const dead = setPlayerDead(g, 'p2', true);
+  assert.equal(shoot(dead, 'p2'), dead, 'nicht auf sich selbst');
+  const hit = shoot(dead, 'p3');
+  assert.deepEqual(hit.track.shot, { id: 'p3', round: 1 });
+  assert.equal(shoot(hit, 'p4'), hit, 'nur einer');
+  assert.deepEqual(parseGame(serializeGame(hit)).track.shot, { id: 'p3', round: 1 });
+  const back = shoot(hit, 'p3');
+  assert.equal(back.track.shot, null);
+  assert.equal(back.players[2].dead, false);
+  assert.equal(setPlayerDead(hit, 'p3', false).track.shot, null, 'auch über das Menü');
+  assert.deepEqual(undo(hit).track.shot, null);
+  assert.deepEqual(winnerNow(shoot(dead, 'p1')), { id: 'dorf', sure: true });
+  // Karte des Toten noch offen: Er könnte der Jäger sein
+  const open = setPlayerDead(setPlayerDead(setPlayerDead(setRole(g, 'p2', null), 'p3', true), 'p4', true), 'p2', true);
+  assert.deepEqual(winnerNow(open), { id: 'werwoelfe', sure: false });
+  assert.deepEqual(winnerNow(setRole(open, 'p2', 'dorf')), { id: 'werwoelfe', sure: true }, 'Karte aufgedeckt, kein Jäger');
 });
