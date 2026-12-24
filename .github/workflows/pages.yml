@@ -34,9 +34,6 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html styles.css sw.js manifest.webmanifest js icons fonts sounds vendor _site/
-          # TEMPORÄR bis Hörprobe-Abnahme – danach wieder entfernen
-          mkdir _site/tools
-          cp tools/hoerprobe.html _site/tools/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

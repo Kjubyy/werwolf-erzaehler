@@ -80,6 +80,6 @@ Jede neue Fassung behält das Erkennungsmerkmal der Rolle (Wolf heult, Hexe lach
 
 **Steigerung pro Runde – erledigt in Phase 7:** `js/soundscape.js` (Stufe 0–3 aus der Runde und den öffentlich bekannten Toten), harte Fassungen ab Stufe 2, dichtere Ereignisse, mehr Musik-Stems. Werkstatt: `tools/sound/` (`fetch.py` → `build.py` → `check.py`), Grenzwerte `tools/sound/limits.json`.
 
-**Hörprobe:** `tools/hoerprobe.html` spielt jeden Klang einzeln, jede Szene je Stufe 0–3 (auch mit Regen und Nebel) und die Übergänge. Lokal mit `python3 -m http.server 8080` unter `/tools/hoerprobe.html`; bis zur Abnahme zusätzlich online (`pages.yml`, danach wieder entfernen). Sie steht nicht im Offline-Cache und ist in der App nicht verlinkt.
+**Hörprobe:** `tools/hoerprobe.html` spielt jeden Klang einzeln, jede Szene je Stufe 0–3 (auch mit Regen und Nebel) und die Übergänge. Lokal mit `python3 -m http.server 8080` unter `/tools/hoerprobe.html`; nicht veröffentlicht. Sie steht nicht im Offline-Cache und ist in der App nicht verlinkt.
 
 **Noch offen:** eigener Klang je Ereigniskarten-Art.

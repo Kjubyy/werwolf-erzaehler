@@ -44,9 +44,7 @@ test('Deploy läuft erst nach grünen Tests', () => {
   assert.match(workflow, /npm test/);
 });
 
-// TEMPORÄR bis zur Hörprobe-Abnahme: danach diesen Test durch „nichts aus tools/“ ersetzen
-test('Aus tools/ wird nur die Hörprobe veröffentlicht (bis zur Abnahme)', () => {
-  const commands = workflow.split('\n').filter((l) => !l.trim().startsWith('#') && /\btools\b/.test(l)).map((l) => l.trim());
-  assert.deepEqual(commands, ['mkdir _site/tools', 'cp tools/hoerprobe.html _site/tools/']);
-  assert.match(workflow, /TEMPORÄR bis Hörprobe-Abnahme/);
+test('Aus tools/ wird nichts veröffentlicht (Hörprobe nur lokal)', () => {
+  const commands = workflow.split('\n').filter((l) => !l.trim().startsWith('#') && /\btools\b/.test(l));
+  assert.deepEqual(commands, []);
 });
