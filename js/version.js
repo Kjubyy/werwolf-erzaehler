@@ -3,6 +3,27 @@
 // Bei einer neuen Veröffentlichung oben einen Eintrag ergänzen; index.html und package.json ziehen mit (tests/pwa.test.js).
 export const CHANGELOG = [
   {
+    version: '1.1.0',
+    date: '2026-12',
+    title: 'Kleinere Karten, klare Sperren',
+    groups: [
+      {
+        title: 'Spielablauf',
+        items: [
+          'Verbrauchte Hexentränke sind ab der nächsten Nacht gesperrt. In derselben Nacht lässt sich ein Fehltipp noch zurücknehmen.',
+          'Früher Gestorbene stehen bei der Abstimmung gesperrt mit Totenkopf. Korrekturen gehen über das Menü.',
+        ],
+      },
+      {
+        title: 'Aussehen',
+        items: [
+          'Die Karten sind 20 % kleiner.',
+          'Amor zeigt ein kleines liegendes Rechteck statt der großen Karte.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12', // Monat der Veröffentlichung
     title: 'Das große Überarbeiten',
