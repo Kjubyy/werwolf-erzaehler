@@ -7,13 +7,29 @@ const root = new URL('../', import.meta.url);
 const workflow = readFileSync(new URL('.github/workflows/pages.yml', root), 'utf8');
 const copied = workflow.match(/cp -r (.+) _site\//)[1].trim().split(/\s+/);
 const sw = readFileSync(new URL('sw.js', root), 'utf8');
-const listed = (name) => [...sw.matchAll(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`, 'g'))]
+const listed = (source, name) => [...source.matchAll(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`, 'g'))]
   .flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]));
 
+// Leere Liste = sw.js nicht mehr lesbar (umbenannt, anders geschrieben): dann prüfte der Test nichts
+function assertCovered(source) {
+  for (const name of ['SHELL', 'ASSETS', 'SOUNDS']) {
+    const files = listed(source, name);
+    assert.ok(files.length > 0, `Liste ${name} aus sw.js ist leer`);
+    for (const f of files) {
+      if (f === './') continue;
+      assert.ok(copied.includes(f.split('/')[0]), `${f} fehlt im Artefakt`);
+    }
+  }
+}
+
 test('Deploy-Artefakt enthält jede Datei, die der Service Worker cacht', () => {
-  for (const f of [...listed('SHELL'), ...listed('ASSETS'), ...listed('SOUNDS')]) {
-    if (f === './') continue;
-    assert.ok(copied.includes(f.split('/')[0]), `${f} fehlt im Artefakt`);
+  assertCovered(sw);
+});
+
+test('Deploy-Prüfung schlägt fehl, wenn eine Dateiliste leer gelesen wird', () => {
+  for (const name of ['SHELL', 'ASSETS', 'SOUNDS']) {
+    const broken = sw.replace(`const ${name} = [`, `const ${name}_NEU = [`);
+    assert.throws(() => assertCovered(broken), new RegExp(`Liste ${name} aus sw\\.js ist leer`));
   }
 });
 

@@ -7,7 +7,6 @@ const SHELL = [
   'index.html',
   'styles.css',
   'fonts/grenze-gotisch-latin.woff2',
-  'icons/sprite.svg',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-180.png',
