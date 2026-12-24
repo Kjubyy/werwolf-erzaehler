@@ -3,6 +3,21 @@
 // Bei einer neuen Veröffentlichung oben einen Eintrag ergänzen; index.html und package.json ziehen mit (tests/pwa.test.js).
 export const CHANGELOG = [
   {
+    version: '1.3.0',
+    date: '2026-12',
+    title: 'Siege von selbst',
+    groups: [
+      {
+        title: 'Spielablauf',
+        items: [
+          'Mit Spieler-Dashboard erkennt die App den Sieg selbst, wenn bei allen Lebenden die Rolle eingetragen ist: Dorf, Werwölfe, Verliebte und Flötenspieler.',
+          'Bei Opfer, Abstimmung und „Was ist heute passiert?“ führt „Spiel vorbei? Sieger wählen“ direkt zum Spielende, ohne Umweg über das Menü.',
+          'Ein Fehltipp lässt sich weiter mit „Zurück ins Spiel“ zurücknehmen.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.2.1',
     date: '2026-12',
     title: 'Ruhigere Nacht',

@@ -49,6 +49,61 @@ run({
     ok((await state(p)).track.charmed.length === 3, 'Cem nicht dazu');
     return { errors, info: 'zwei je Nacht, frühere gesperrt' };
   },
+  async floete_gewinnt(browser) {
+    const { page: p, errors } = await open(browser, { setup: SETUP });
+    await p.click('#btn-quick');
+    for (const pair of [['Anna', 'Ben'], ['Cem', 'Dora']]) {
+      await advanceTo(p, 'Flötenspieler');
+      for (const n of pair) await chip(p, n).click();
+      ok(!(await state(p)).ended, `Sieg zu früh nach ${pair}`);
+      await advance(p);
+    }
+    await advanceTo(p, 'Diskussion & Abstimmung');
+    await chip(p, 'Emil').click(); // Fritz ist als Einziger übrig, Emils Karte klärt den Rest
+    ok(!(await state(p)).ended, 'Sieg vor der Kartenfrage');
+    await p.locator('.card-q .chip:has-text("Dorfbewohner")').click();
+    ok((await state(p)).ended === 'floete', 'kein automatischer Sieg');
+    ok(/Flötenspieler gewinnt/.test(await label(p)), 'Endbildschirm fehlt');
+    await p.click('#btn-unend');
+    ok(!(await state(p)).ended, 'Zurück ins Spiel beendet gleich wieder');
+    await p.locator('.track-hint button:has-text("Flötenspieler gewinnt")').click();
+    ok((await state(p)).ended === 'floete', 'Knopf im Schritt beendet nicht');
+    return { errors, info: 'Sieg von selbst nach dem Tod, Fehltipp rücknehmbar' };
+  },
+  async dorf_gewinnt(browser) {
+    const { page: p, errors } = await open(browser, { setup: SETUP });
+    await p.click('#btn-quick');
+    await p.click('#btn-menu');
+    await p.click('#players-summary button');
+    const roles = ['werwolf', 'dorf', 'dorf', 'dorf', 'dorf', 'dorf'];
+    for (let i = 0; i < roles.length; i++) await p.locator('#players-list select').nth(i).selectOption(roles[i]);
+    ok(!(await state(p)).ended, 'Sieg beim Zuordnen');
+    await p.locator('#players-dialog [data-close]').first().click();
+    if (await p.locator('#menu[open]').count()) await p.click('#btn-close-x');
+    await advanceTo(p, 'Diskussion & Abstimmung');
+    await chip(p, 'Anna').click();
+    ok((await state(p)).ended === 'dorf', 'kein automatischer Sieg des Dorfes');
+    return { errors, info: 'letzter Werwolf verurteilt, Endbildschirm kommt von selbst' };
+  },
+  async schnell_beenden(browser) {
+    const { page: p, errors } = await open(browser, { setup: { mode: 'standard', dashboard: false } });
+    await p.click('#btn-quick');
+    ok(await p.locator('#btn-finish').isHidden(), 'Knopf schon in der Nacht');
+    for (const s of ['Opfer verkünden', 'Diskussion & Abstimmung']) {
+      await advanceTo(p, s);
+      ok(await p.locator('#btn-finish').isVisible(), `Knopf fehlt bei ${s}`);
+    }
+    // Handy quer: in der Steuerungsspalte, ohne Text oder Weiter zu verdecken
+    await p.setViewportSize({ width: 844, height: 390 });
+    const [b, stage, next] = await Promise.all(['#btn-finish', '#play .stage', '#btn-next'].map((s) => p.locator(s).boundingBox()));
+    ok(b.x >= stage.x + stage.width - 1 && b.y >= next.y + next.height && b.y + b.height <= 390, `Knopf quer im Weg: ${JSON.stringify(b)}`);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.click('#btn-finish');
+    await p.locator('#winners button:has-text("Werwölfe")').click();
+    ok((await state(p)).ended === 'werwoelfe', 'Sieger nicht übernommen');
+    ok(await p.locator('#btn-finish').isHidden(), 'Knopf steht noch am Spielende');
+    return { errors, info: 'zwei Tipps bis zum Sieger, ohne Menü' };
+  },
   async rettung_ohne_namen(browser) {
     const { page: p, errors } = await open(browser, { setup: SETUP });
     await p.click('#btn-quick');

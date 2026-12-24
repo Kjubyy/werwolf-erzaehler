@@ -713,6 +713,13 @@ function emberDeaths(changed) {
 let turnBack = false; // Zurück geblättert: Die Karte dreht sich andersherum auf (wie eine Seite, die man zurückschlägt)
 let lastKey = null;
 let stepStinger = null; // Stinger-Liste des gezeigten Schritts: „Nochmal“ bleibt dabei, auch wenn die Stufe inzwischen steigt
+// Hier fällt die Entscheidung: Der Weg zum Sieger steht direkt im Schritt, nicht nur im Menü
+const END_STEPS = new Set(['opfer', 'abstimmung', 'sonderfaelle']);
+// Handy quer: Die Bühne ist dort zu niedrig für den Knopf, unter der Steuerung ist Platz (gleiche Bedingung wie styles.css)
+const lowLandscape = matchMedia('(orientation: landscape) and (max-height: 540px)');
+const placeFinish = () => (lowLandscape.matches ? $('end-controls').after($('btn-finish')) : $('cases').after($('btn-finish')));
+lowLandscape.addEventListener('change', placeFinish);
+placeFinish();
 function render(autoplay) {
   const locked = !!game.ended;
   // Laufenden Effekt nur abbrechen, wenn sich der Schritt wirklich geändert hat (nicht z. B. beim Markieren im Menü).
@@ -775,6 +782,7 @@ function render(autoplay) {
     $('step-cue').hidden = true;
     $('step-sham').hidden = true;
     $('cases').hidden = true;
+    $('btn-finish').hidden = true;
     $('event-panel').hidden = true;
     const recap = [`${w.label}. Nach ${nights(game.round)}.`]; // Sieger auch hier: die Karte ist auf kleinen Handys angeschnitten
     if (dead.length) recap.push(` Gefallen: ${dead.map((r) => r.name).join(', ')}.`);
@@ -798,6 +806,7 @@ function render(autoplay) {
   if (changed) playedCases = new Set();
   if (changed || casesKey !== lastCasesKey) { renderCases(step); lastCasesKey = casesKey; }
   $('cases').hidden = step.cases.length === 0;
+  $('btn-finish').hidden = !END_STEPS.has(step.id);
   renderEventPanel(step, changed);
   dash.renderTrack(step);
   renderDeadChips(step); // nach dem Dashboard: setzt bei sichtbarer Abfrage ebenfalls die liegende Karte
@@ -958,15 +967,17 @@ function renderMenu() {
 function renderEndDialog() {
   // Sieger antippen beendet sofort: ein Fehltipp lässt sich mit „Zurück ins Spiel“ zurücknehmen, eine Rückfrage wäre doppelt
   $('winners').replaceChildren(...winnersFor(game.mode, game.roles).map((w) =>
-    button(w.art, w.label, () => {
-      audio.resume();
-      for (const d of document.querySelectorAll('dialog[open]')) d.close();
-      audio.scene(soundscape({ game: { ended: true }, step: null })); // Musik 1,5 s, Atmo 4 s aus
-      go(endGame(game, w.id), false);
-      playSound(w.sound);
-      focusMain();
-    }),
+    button(w.art, w.label, () => winGame(game, w.id)),
   ));
+}
+// Spielende mit Siegmusik: über das Menü oder von selbst, wenn das Dashboard den Sieg erkennt
+function winGame(state, winner) {
+  audio.resume();
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  audio.scene(soundscape({ game: { ended: true }, step: null })); // Musik 1,5 s, Atmo 4 s aus
+  go(endGame(state, winner), false);
+  playSound(winnerOf(game).sound);
+  focusMain();
 }
 
 function openMenu() {
@@ -1202,7 +1213,7 @@ $('event-title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e
 $('btn-close').addEventListener('click', () => $('menu').close());
 $('btn-close-x').addEventListener('click', () => $('menu').close());
 $('btn-chronicle').addEventListener('click', () => { renderChronicle($('chronicle-body')); $('chronicle-dialog').showModal(); });
-$('btn-end-open').addEventListener('click', () => { renderEndDialog(); $('end-dialog').showModal(); });
+for (const id of ['btn-end-open', 'btn-finish']) $(id).addEventListener('click', () => { renderEndDialog(); $('end-dialog').showModal(); });
 $('btn-new').addEventListener('click', async () => {
   if (!(await ask('Laufendes Spiel ohne Sieger abbrechen? Der Spielstand wird gelöscht.', 'Spiel löschen'))) return;
   game = null;
@@ -1245,7 +1256,7 @@ document.addEventListener('keydown', (e) => {
 
 // --- Init --------------------------------------------------------------------
 const dash = initDashboard({
-  getGame: () => game, go: (g) => go(g, false), art,
+  getGame: () => game, go: (g) => go(g, false), finish: winGame, art,
   // nur im Spiel zeichnen: In der Einrichtung brächte ein gespeichertes Spiel sonst Farbe und Musik seines Schritts mit
   onToggle: () => { saveSetup(); if (game && playActive()) { render(false); if ($('menu').open) dash.renderMenu(); } },
 });

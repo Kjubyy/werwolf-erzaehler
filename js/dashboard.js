@@ -3,9 +3,9 @@
 import {
   assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, potionLocked, protect, lastProtected,
   setCard, revive, setMayor, toggleLover, toggleCharmed, charmedTonight, CHARMS_PER_NIGHT,
-  setPotionTarget, savedBy, toggleSpared, killSpared, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
+  setPotionTarget, savedBy, toggleSpared, killSpared, winnerNow, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
 } from './players.js';
-import { NIGHT } from './flow.js';
+import { NIGHT, winnersFor } from './flow.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -138,12 +138,22 @@ function closeGap(gone) {
   Promise.allSettled(moves).then(() => stage.dispatchEvent(new Event('settled')));
 }
 
-export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
+export function initDashboard({ getGame, go: apply, finish, art, onToggle = () => {} }) {
   let cardLock = 0; // bis hier sind die Kartenfrage-Chips gesperrt (Doppeltipp)
   let answered = null; // eben beantwortete Kartenfrage: blendet weich aus, wenn keine weitere nachrückt
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let enabled = false; // Schalter „Spieler-Dashboard“: aus = alles ausgeblendet, Daten bleiben im Spielstand
   const has = () => (getGame()?.players?.length ?? 0) > 0;
+  // Entscheidet eine neue Eingabe das Spiel, endet es sofort. Nur beim Übergang: „Zurück ins Spiel“ und „Rückgängig“
+  // beenden es nicht gleich wieder, dann bleibt der Knopf im Schritt.
+  const go = (next) => {
+    const cur = getGame();
+    const added = (next.log?.at(-1)?.n ?? 0) > (cur.log?.at(-1)?.n ?? 0);
+    const won = enabled && !cur.ended && added ? winnerNow(next) : null;
+    const was = won && winnerNow(cur);
+    if (won?.sure && !(was?.sure && was.id === won.id)) finish(next, won.id);
+    else apply(next);
+  };
 
   // --- Start-Bildschirm: Namen eintragen ---------------------------------
   // dieselbe Regel wie setPlayers: Zähler, Schnellstart-Info und neues Spiel nennen dieselbe Zahl
@@ -313,6 +323,15 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
           q.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished
             .then(() => closeGap(q), () => q.remove());
         }
+      }
+      // Der unsichere Sieg des Flötenspielers (Karte nicht zugeordnet, Gift oder Jäger offen) steht nur bei ihm selbst:
+      // Die anderen Schritte sehen auch die Mitspieler
+      const won = has() ? winnerNow(g) : null;
+      if (won && (won.sure || won.id !== 'floete' || step.id === 'floetenspieler')) {
+        const text = won.id === 'floete' ? `Alle anderen Lebenden sind verzaubert.${won.sure ? '' : ' Lebt der Flötenspieler noch, hat er gewonnen.'}`
+          : won.sure ? 'Das Spiel ist entschieden.' : 'Das Spiel ist entschieden, falls niemand mehr stirbt (Schuss des Jägers, Gift).';
+        parts.push(el('div', { class: 'track-hint', role: 'status' }, text,
+          el('button', { class: 'quiet', onclick: () => finish(getGame(), won.id) }, winnersFor(g.mode).find((w) => w.id === won.id).label)));
       }
       // Folgen nur vorschlagen, nie selbst ausführen
       const lover = has() ? grievingLover(g) : null;

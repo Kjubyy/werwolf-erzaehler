@@ -277,6 +277,52 @@ export function grievingLover(g) {
   return null;
 }
 
+// Hat der Flötenspieler gewonnen? Er lebt, und alle anderen Lebenden sind verzaubert, auch wenn erst ein Tod das bewirkt
+// (Neumond S. 28). 'sure', 'maybe' (seine Karte ist keinem Namen zugeordnet und könnte bei einem Toten liegen) oder null.
+export function fluteWins(g) {
+  const { players, track } = withPlayerFields(g);
+  if (g.mode !== 'neumond' || !g.roles.includes('floetenspieler') || g.dead.includes('floetenspieler')) return null;
+  if (grievingLover(g)) return null; // erst klären: Er könnte selbst aus Kummer mitsterben
+  const flute = players.find((p) => p.role === 'floetenspieler');
+  const alive = players.filter((p) => !p.dead);
+  const open = alive.filter((p) => p !== flute && !track.charmed.includes(p.id));
+  if (flute?.dead || !alive.some((p) => track.charmed.includes(p.id))) return null;
+  if (flute) return open.length ? null : 'sure';
+  // Ohne Zuordnung muss der letzte Unverzauberte der Flötenspieler sein: Sich selbst verzaubert er nicht
+  if (open.length !== 1 || open[0].role) return null;
+  return players.some((p) => p.dead && !p.role) ? 'maybe' : 'sure';
+}
+
+// Wer hat laut Dashboard gewonnen? { id: Sieger-ID, sure } oder null. Regeln: Dorf, wenn alle Werwölfe tot sind;
+// Werwölfe, wenn sonst niemand mehr lebt (Gleichstand genügt nicht); ein gemischtes Liebespaar, wenn nur es übrig ist.
+// Fehlt bei einem Lebenden die Rolle, gibt es höchstens den Sieg des Flötenspielers: lieber keiner als ein falscher.
+export function winnerNow(g) {
+  const flute = fluteWins(g);
+  if (flute) return { id: 'floete', sure: flute === 'sure' && !unsettled(g) };
+  const { players, track } = withPlayerFields(g);
+  const alive = players.filter((p) => !p.dead);
+  if (!alive.length || alive.some((p) => !p.role) || grievingLover(g)) return null;
+  const wolves = alive.filter((p) => p.role === 'werwolf').length;
+  const pair = alive.length === 2 && alive.every((p) => track.lovers.includes(p.id));
+  const id = pair && wolves === 1 ? 'verliebte'
+    : wolves === alive.length ? 'werwoelfe'
+      // Ohne je zugeordneten Werwolf fehlt noch eine Karte, dann ist nichts entschieden
+      : wolves === 0 && players.some((p) => p.role === 'werwolf') ? 'dorf' : null;
+  return id && { id, sure: !unsettled(g) };
+}
+
+// Steht in dieser Runde noch ein Tod aus? Der Jäger schießt zuerst (Basisspiel S. 5), und das Gift der Nacht wirkt noch.
+function unsettled(g) {
+  const { players, track, log } = withPlayerFields(g);
+  if (track.poison === g.round && player(g, track.poisonTarget)?.dead === false) return true;
+  for (let i = log.length - 1; i >= 0 && log[i].round === g.round; i--) {
+    const after = log[i + 1]?.before.players ?? players;
+    const died = after.filter((p) => p.dead && log[i].before.players.find((q) => q.id === p.id)?.dead === false);
+    if (died.length) return died.some((p) => player(g, p.id)?.dead && player(g, p.id).role === 'jaeger');
+  }
+  return false;
+}
+
 // Bürgermeister tot: Nachfolger ernennen (Basisspiel S. 8).
 export function mayorDead(g) {
   const m = withPlayerFields(g).track.mayor;
