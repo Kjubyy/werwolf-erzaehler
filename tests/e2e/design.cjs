@@ -274,9 +274,8 @@ const checks = {
       ok(n.disc === 1 && n.hits === 0 && n.x === want.x && n.y === want.y, `${viewport.width}px nach Neuaufbau: Sonne bei ${n.x},${n.y} statt ${want.x},${want.y} (disc ${n.disc})`);
       await p.click('#btn-next');
       await p.waitForTimeout(1500);
-      // Breit und quer stehen die Eingaben neben der Karte (Polish F3): Wächst die Spalte noch (Stumm-Hinweis), zieht die
-      // Sonne ein zweites Mal um. Gemessen wird, wenn der Umzug durch ist.
-      await p.waitForFunction(() => !window.__fx.tweens.some((t) => t.key === 'sunSwap') && window.__fx.state.sunSwap < 0.01, null, { timeout: 5000 }).catch(() => {});
+      // Gemessen wird, wenn ein Umzug durch ist; zieht die Sonne nach 5 s immer noch um, ist das ein Fehler (Review M2)
+      await p.waitForFunction(() => !window.__fx.tweens.some((t) => t.key === 'sunSwap') && window.__fx.state.sunSwap < 0.01, null, { timeout: 5000 }).catch(() => ok(false, `${viewport.width}px: Sonne zieht dauernd um`));
       const r = await sun(p);
       await shot(p, `a06-sonne-${viewport.width}`);
       ok(inImage(r, viewport), `${viewport.width}px: Sonne außerhalb des Bildes (x=${r.x})`);
