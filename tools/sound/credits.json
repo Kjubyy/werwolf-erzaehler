@@ -66,9 +66,9 @@
   ]
  },
  "alter": {
-  "note": "Uhr wird langsamer und bleibt stehen, Stock fällt, Harfe sinkt in d-Moll, Glocke",
+  "note": "Der Alte hustet, sein Stock fällt, Harfe sinkt in d-Moll, Glocke",
   "refs": [
-   "eigen",
+   "stendhal:husten",
    "animater:wood-step-1",
    "animater:wood-step-2",
    "animater:wood-step-3",

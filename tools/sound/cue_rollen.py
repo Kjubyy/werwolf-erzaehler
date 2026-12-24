@@ -1,5 +1,5 @@
 """Rollen-Stinger, nach dem Spieltest 1.1.0 neu gemischt: Dieb (schleicht, leise), Liebende, Opfer verkünden und Ereignis ziehen (weniger Bass),
-Amor (Pfeil und echte Harfe), Der Alte stirbt (Uhr bleibt stehen).
+Amor (Pfeil und echte Harfe), Der Alte stirbt (Husten, Stock fällt).
 Stems werden vor dem Mischen auf Spitze 0 dBFS gebracht (die VSCO-Samples sind sehr leise)."""
 import numpy as np
 
@@ -85,19 +85,13 @@ def ereignis():
     return {'a': finish(narrow(m.buf, 0.7), 2.8, weich=True), 'lufs': -16.5}
 
 
-def tick(hz):
-    """Uhr-Ticken: kurzer, trockener Holz-Klick (eigene Synthese)."""
-    t = np.arange(int(0.05 * SR)) / SR
-    a = (np.sin(2 * np.pi * hz * t) + 0.5 * np.sin(2 * np.pi * hz * 2.7 * t)) * np.exp(-t / 0.008)
-    return norm(np.stack([a, a], axis=1))
-
-
 def alter():
-    """Die Uhr des Alten tickt immer langsamer und bleibt stehen, sein Stock fällt um; die Harfe sinkt in Moll, die Glocke verklingt.
-    Knopf-Stinger: das erste Ticken sitzt am Anfang."""
+    """Der Alte hustet schwach, setzt den Stock noch einmal auf, dann fällt der Stock um; die Harfe sinkt in Moll, die Glocke verklingt.
+    Knopf-Stinger: das Husten beginnt sofort."""
     m = Mix(6.5)
-    for i, t in enumerate([0.0, 0.34, 0.74, 1.24]):
-        m.add(reverb_ms(tick(1900 if i % 2 else 2400), 0.8, 0.15), t, -5 - i)
+    husten = trim_lead(load('stendhal:husten', rate=0.9), -30)  # etwas tiefer und langsamer: älter
+    m.add(reverb_ms(hp(husten, 130), 1.0, 0.2), 0, -5, p=-0.1)
+    m.add(reverb_ms(hp(load('animater:wood-step-2', rate=1.25), 200), 1.0, 0.2), 1.3, -11, p=0.2)
     for t, g, k in [(1.75, 0, '1'), (1.96, -5, '2'), (2.09, -9, '3'), (2.17, -13, '1')]:  # Stock fällt, springt nach
         m.add(reverb_ms(hp(load('animater:wood-step-' + k, rate=1.25), 200), 1.0, 0.2), t, -4 + g, p=0.25)
     for i, p in enumerate(['A5', 'F5', 'D5', 'A4', 'F4', 'D4']):
@@ -130,8 +124,8 @@ RECIPES = {
     'amor': {'fn': amor, 'note': 'Pfeilflug und Treffer, Harfe in F-Dur, Windspiel',
              'refs': ['sidekick:pfeil', 'animater:pfeil-treffer', 'vsco2:windspiel', *('vsco2:harfe-' + k for k in HARFE)]},
     'ereignis': {'fn': ereignis, 'note': 'Bass zurückgenommen, gezogene Karte dazu', 'refs': ['alt:ereignis', 'robj:karte']},
-    'alter': {'fn': alter, 'note': 'Uhr wird langsamer und bleibt stehen, Stock fällt, Harfe sinkt in d-Moll, Glocke',
-              'refs': ['eigen', 'animater:wood-step-1', 'animater:wood-step-2', 'animater:wood-step-3',
+    'alter': {'fn': alter, 'note': 'Der Alte hustet, sein Stock fällt, Harfe sinkt in d-Moll, Glocke',
+              'refs': ['stendhal:husten', 'animater:wood-step-1', 'animater:wood-step-2', 'animater:wood-step-3',
                        *('vsco2:harfe-' + k for k in ['D4', 'F4', 'A4', 'E5', 'G5']), 'raisedead:totenglocke', VSCO]},
     'opfer': {'fn': lambda: opfer(1.3, ['D4', 'F4', 'A4'], 'animater:crow-1'), 'note': 'Totenglocke ohne Dröhnen, Krähe, d-Moll',
               'refs': ['raisedead:totenglocke', 'animater:crow-1', VSCO]},

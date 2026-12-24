@@ -289,6 +289,12 @@
     "sha256": "787228e2b7a81e7c832a71c2f651893ef260beac4c865c4de42a935e98d58b2a",
     "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/creak-tree-2.flac"
    },
+   "husten": {
+    "license": "CC0",
+    "path": "data/sounds/lossless_sources/cough-male-02.flac",
+    "sha256": "69138b30d7d19c51e5745ad1ab5dec71d674e536f6e2a78604096ac0ec5bc9bb",
+    "url": "https://github.com/arianne/stendhal/blob/95f3971e9974d74b3e2cb4ad877400309fb1284e/data/sounds/lossless_sources/cough-male-02.flac"
+   },
    "laugh-evil-01": {
     "license": "CC0",
     "path": "data/sounds/laugh-evil-01.ogg",

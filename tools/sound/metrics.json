@@ -64,19 +64,19 @@
   "tp": -4.1
  },
  "alter": {
-  "bytes": 73710,
+  "bytes": 72769,
   "channels": 2,
   "class": "knopf",
-  "duration": 6.085,
+  "duration": 6.001,
   "kbps": 96,
   "lead_ms": 0,
-  "lufs": -16.6,
-  "mono_malus": 0.4,
+  "lufs": -16.5,
+  "mono_malus": 0.2,
   "onset_ms": 0,
   "sample_rate": 44100,
-  "sha256": "300df703cc16d21381af17abe58cdf3a2804cdc3180a4189f31bd900166a39c4",
-  "tail_ms": 114,
-  "tp": -3.8
+  "sha256": "c97346f126e6dcdcbf87fb095e80f748e0217e73e32d7ec25de8f72014b4928a",
+  "tail_ms": 30,
+  "tp": -4.2
  },
  "amor": {
   "bytes": 70575,

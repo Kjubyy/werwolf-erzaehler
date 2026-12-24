@@ -92,7 +92,7 @@ Jede neue Fassung behält das Erkennungsmerkmal der Rolle (Wolf heult, Hexe lach
 | Opfer verkünden zu bassig | Glocke höher und ohne Dröhnen. Energie unter 250 Hz 14 statt 88 % (`opfer`), 56 statt 84 % (`opfer-2`) |
 | Amor soll besser passen | Neu: Pfeilflug und Treffer, echte Harfe (VSCO 2 CE), Windspiel |
 | Ereignis ziehen zu bassig | Tiefen unter 240 Hz stark abgesenkt, gezogene Karte dazu |
-| Der Alte stirbt klingt nicht gut | Neu: Uhr wird langsamer und bleibt stehen, Stock fällt, Harfe in d-Moll und Glocke |
+| Der Alte stirbt klingt nicht gut | Neu: Der Alte hustet, sein Stock fällt, Harfe in d-Moll und Glocke |
 
 Rezepte: `tools/sound/cue_rollen.py`, `cue_hexe.py`, `cue_stinger.py`.
 
