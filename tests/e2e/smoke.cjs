@@ -41,11 +41,10 @@ const { chromium } = require('playwright');
   const pb = await page.locator('#btn-prev').boundingBox();
   if (pb.width < 44 || pb.height < 44) throw new Error('Zurück-Knopf zu klein');
   expect(await text('#step-label'), 'Nacht beginnt', 'Schritt');
-  expect(await text('#up-next'), 'Als Nächstes: Dieb', 'Vorschau');
 
   // Nacht 1 Neumond hat 10 Schritte → 9× Weiter + 1× Tastatur = Morgen
   for (let i = 0; i < 9; i++) await page.click('#btn-next');
-  expect(await text('#up-next'), 'Als Nächstes: Morgen', 'Vorschau vor dem Morgen');
+  expect(await text('#step-label'), 'Verzauberte', 'letzter Schritt vor dem Morgen');
   await page.locator('body').focus();
   await page.keyboard.press('ArrowRight');
   expect(await text('#phase'), 'Der erste Tag', 'Phase nach der Nacht');
@@ -109,7 +108,6 @@ const { chromium } = require('playwright');
   if ((await page.locator('#cases button:visible').count()) !== 4) throw new Error('Sonderfall-Knöpfe fehlen');
   await page.click('#cases button >> nth=0');
   if ((await page.getAttribute('#cases button >> nth=0', 'aria-pressed')) !== 'true') throw new Error('Gespielter Fall nicht markiert');
-  expect(await text('#up-next'), 'Als Nächstes: Nacht 2', 'Vorschau nach den Sonderfällen');
 
   // Tag 2 (Neumond): Jäger am Morgen, Ereigniskarte sperrt Weiter bis zur Bestätigung, übersteht Neuladen
   while ((await text('#step-label')) !== 'Opfer verkünden') await page.click('#btn-next');

@@ -29,15 +29,19 @@ function cleanTrack(t, ids) {
   const base = emptyTrack();
   if (!isObj(t)) return base;
   const known = (id) => typeof id === 'string' && ids.has(id);
-  const protect = {};
-  if (isObj(t.protect)) for (const [r, id] of Object.entries(t.protect)) if (round(Number(r)) && known(id)) protect[r] = id;
+  const perRound = (m) => Object.fromEntries(Object.entries(isObj(m) ? m : {}).filter(([r, id]) => round(Number(r)) && known(id)));
+  const charmed = [...new Set(strings(t.charmed).filter(known))];
   return {
     heal: round(t.heal),
     poison: round(t.poison),
-    protect,
+    healTarget: known(t.healTarget) ? t.healTarget : null,
+    poisonTarget: known(t.poisonTarget) ? t.poisonTarget : null,
+    protect: perRound(t.protect),
+    spared: perRound(t.spared),
     mayor: known(t.mayor) ? t.mayor : null,
     lovers: strings(t.lovers).filter(known).slice(0, 2),
-    charmed: [...new Set(strings(t.charmed).filter(known))],
+    charmed,
+    charmedAt: Object.fromEntries(Object.entries(isObj(t.charmedAt) ? t.charmedAt : {}).filter(([id, r]) => charmed.includes(id) && round(r))),
   };
 }
 

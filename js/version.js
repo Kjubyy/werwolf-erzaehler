@@ -3,6 +3,41 @@
 // Bei einer neuen Veröffentlichung oben einen Eintrag ergänzen; index.html und package.json ziehen mit (tests/pwa.test.js).
 export const CHANGELOG = [
   {
+    version: '1.2.0',
+    date: '2026-12',
+    title: 'Nach dem Spieltest',
+    groups: [
+      {
+        title: 'Spielablauf',
+        items: [
+          'Hat der Heiler oder die Hexe jemanden gerettet, lebt die Person automatisch weiter. Beim Opfer steht nur, dass jemand überlebt hat, nie der Name.',
+          'Bei Heiltrank und Gifttrank lässt sich eintragen, wen sie treffen.',
+          'Der Flötenspieler verzaubert höchstens zwei neue Personen je Nacht. Frühere stehen als „schon verzaubert“ da.',
+          'Bei der Abstimmung lässt sich nur eine Person verurteilen.',
+        ],
+      },
+      {
+        title: 'Aussehen',
+        items: [
+          'Startseite, Einrichtung und Spiel zeigen dieselbe Nacht, jetzt mit Sternschnuppen, wandernden Glühwürmchen und flackernden Fenstern.',
+          'Am Morgen lichtet sich der Nebel, und der Mond bleibt nachts ruhig stehen.',
+          'Amor hat wieder eine große Karte, und „Als Nächstes“ entfällt.',
+          'Mit Effekten auf „Voll“ bewegt sich der Hintergrund auch dann, wenn das Gerät Bewegung reduziert.',
+        ],
+      },
+      {
+        title: 'Klang',
+        items: [
+          'Die alte Hexe ist zurück: Alle Hexen-Klänge nutzen wieder das Lachen der ersten Fassung.',
+          'Der Dieb schleicht jetzt leise über knarrende Dielen.',
+          'Liebende, Opfer verkünden und Ereignis ziehen haben viel weniger Bass.',
+          'Amor und Der Alte stirbt haben neue Klänge.',
+          'Die Klänge der Karten sind länger und blenden sanfter aus.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12',
     title: 'Kleinere Karten, klare Sperren',

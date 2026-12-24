@@ -3,8 +3,8 @@ import { rolesForMode } from './roles.js';
 import { winnersFor, soundFor, AMBIENT_EVENTS, AMBIENT_LAYERS } from './flow.js';
 import { soundscape, soundsOf, upcomingSounds } from './soundscape.js';
 import {
-  createGame, currentStep, peekNext, next, prev, setDead, endGame,
-  resumeGame, canPrev, progress, isLastOfRound, roundSteps,
+  createGame, currentStep, next, prev, setDead, endGame,
+  resumeGame, canPrev, progress, roundSteps,
   canNext, confirmEvent, endEvent, eventList, setCallDead, roleSealed,
 } from './game.js';
 import { SoundBoard, LEVELS, DEFAULT_LEVELS, TEST_TONE, DEFAULT_VOLUME, VOLUME_CURVE, storedVolume } from './audio.js';
@@ -395,9 +395,10 @@ let wizStep = 0; // 0 = Titelbild, 1–4 = Schritte
 let titleScene = null;
 
 async function startTitleScene() {
-  if (titleScene || !$('start').classList.contains('active') || wizStep !== 0) return;
+  if (titleScene || !$('start').classList.contains('active')) return;
   const scene = new TitleScene({ quality: fx.quality, reduced: reducedMotion.matches });
   titleScene = scene;
+  scene.setBackdrop(wizStep !== 0);
   // frische Zeichenfläche: dispose() gibt den WebGL-Kontext der alten endgültig frei
   const old = $('title-canvas');
   const canvas = old.cloneNode(false);
@@ -424,8 +425,9 @@ function setWizStep(n, { focus = true } = {}) {
   $('title').hidden = n !== 0;
   $('wizard').hidden = n === 0;
   document.body.classList.toggle('wiz', n !== 0);
-  if (n === 0) { renderStart(); startTitleScene(); return; } // Schnellstart-Info nach einem Wechsel der Spielart neu
-  stopTitleScene();
+  startTitleScene(); // dieselbe Szene hinter Titelbild und Einrichtung
+  titleScene?.setBackdrop(n !== 0);
+  if (n === 0) { renderStart(); return; } // Schnellstart-Info nach einem Wechsel der Spielart neu
   document.querySelectorAll('.wiz-step').forEach((el) => { el.hidden = Number(el.dataset.step) !== n; });
   document.querySelectorAll('.wiz-dots button').forEach((b) => {
     const k = Number(b.dataset.goto);
@@ -732,7 +734,6 @@ function render(autoplay) {
   b.toggle('night', locked || step.phase === 'night'); // Ende bleibt gedimmt
   b.toggle('optional', !locked && step.optional);
   b.toggle('gate', !locked && step.gate);
-  b.toggle('amor', !locked && step.id === 'amor'); // einziger Schritt mit kleiner liegender Karte auf jedem Bildschirm
   b.toggle('ended', locked);
   for (const w of winnersFor('neumond')) b.toggle(`win-${w.id}`, locked && game.ended === w.id);
   if (changed) {
@@ -775,7 +776,6 @@ function render(autoplay) {
     $('step-sham').hidden = true;
     $('cases').hidden = true;
     $('event-panel').hidden = true;
-    $('up-next').textContent = '';
     const recap = [`${w.label}. Nach ${nights(game.round)}.`]; // Sieger auch hier: die Karte ist auf kleinen Handys angeschnitten
     if (dead.length) recap.push(` Gefallen: ${dead.map((r) => r.name).join(', ')}.`);
     $('end-recap').hidden = false;
@@ -803,10 +803,6 @@ function render(autoplay) {
   renderDeadChips(step); // nach dem Dashboard: setzt bei sichtbarer Abfrage ebenfalls die liegende Karte
   emberDeaths(changed);
   if (changed) $('announce').textContent = `${phaseName(step)} ${game.round}: ${step.label}`;
-
-  const n = peekNext(game);
-  const nextLabel = isLastOfRound(game) ? `Nacht ${game.round + 1}` : n.label;
-  $('up-next').replaceChildren('Als Nächstes: ', artText(isLastOfRound(game) ? 'nacht' : n.art, nextLabel));
 
   $('btn-prev').disabled = !canPrev(game);
   // Auf dem Sonderfall-Schritt spielen die Fall-Knöpfe den Ton; „Nochmal“ und „Ohne Ton“ entfallen.
@@ -1062,12 +1058,14 @@ function previewSound(kind) {
 }
 function syncFxButtons() {
   document.querySelectorAll('button[data-fx]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === fx.quality)));
+  document.querySelectorAll('.fx-reduced').forEach((n) => { n.hidden = !reducedMotion.matches; });
 }
 function setFx(q) {
   fx.setQuality(q);
   syncFxButtons();
   saveSetup();
   updateFxStatus();
+  if ($('start').classList.contains('active')) { stopTitleScene(); startTitleScene(); } // Wahl in der Einrichtung sofort sehen
   if (q !== 'aus' && game && playActive()) { // sofort sichtbar, im aktuellen Zustand
     fxPrev = null;
     const snap = snapshot(game);
@@ -1110,6 +1108,7 @@ async function updateFxStatus() {
 }
 reducedMotion.addEventListener?.('change', (e) => {
   fx.reduced = e.matches;
+  syncFxButtons();
   if (fx.renderer) { const q = fx.quality; fx.dispose(); fx.quality = q; setFx(q); }
   if (titleScene) { stopTitleScene(); startTitleScene(); } // die Titelszene liest „reduziert“ nur beim Start
 });
@@ -1247,7 +1246,8 @@ document.addEventListener('keydown', (e) => {
 // --- Init --------------------------------------------------------------------
 const dash = initDashboard({
   getGame: () => game, go: (g) => go(g, false), art,
-  onToggle: () => { saveSetup(); if (game) { render(false); if ($('menu').open) dash.renderMenu(); } },
+  // nur im Spiel zeichnen: In der Einrichtung brächte ein gespeichertes Spiel sonst Farbe und Musik seines Schritts mit
+  onToggle: () => { saveSetup(); if (game && playActive()) { render(false); if ($('menu').open) dash.renderMenu(); } },
 });
 const setup = loadSetup();
 fx.quality = setup.fx; // vor dem ersten saveSetup(), sonst wird die gespeicherte Wahl mit „voll“ überschrieben

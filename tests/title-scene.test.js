@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TitleScene, sceneSettings, clampPointer, parallaxOffset, tiltToPointer, pushState, moonPlacement, fireflyDensity, PUSH_SECS, titleGap, IDLE_MS, IDLE_FPS, planFor,
+  TitleScene, sceneSettings, clampPointer, parallaxOffset, tiltToPointer, pushState, moonPlacement, fireflyDensity, PUSH_SECS, titleGap, IDLE_MS, IDLE_FPS, planFor, shootingStar, STAR_EVERY,
 } from '../js/title-scene.js';
 
 test('Titelszene: Qualität bestimmt Glühwürmchen, Auflösung und Bildrate', () => {
@@ -17,11 +17,13 @@ test('Titelszene: Qualität bestimmt Glühwürmchen, Auflösung und Bildrate', (
   assert.equal(voll.push, true);
 });
 
-test('Titelszene: „Bewegung reduzieren“ schaltet Parallaxe und Kamerafahrt ab und verlangsamt', () => {
+test('Titelszene: „Bewegung reduzieren“ schaltet Parallaxe und Kamerafahrt ab; Standbild, außer „Voll“ ist gewählt', () => {
   const r = sceneSettings('voll', true);
   assert.equal(r.parallax, false);
   assert.equal(r.push, false);
-  assert.ok(r.timeScale < 0.5);
+  assert.equal(r.timeScale, 1); // ausdrücklich „Voll“: Glühwürmchen und Nebel ziehen
+  assert.equal(sceneSettings('sparsam', true).timeScale, 0);
+  assert.equal(sceneSettings('sparsam').timeScale, 1);
 });
 
 test('Titelszene: Zeiger wird auf -1..1 begrenzt, Unsinn zählt als Mitte', () => {
@@ -132,7 +134,21 @@ test('Titelszene: pausiert unter offenem Dialog', () => {
 });
 
 test('Titelszene: reduzierte Bewegung ist ein Standbild', () => {
-  const r = sceneSettings('voll', true);
+  const r = sceneSettings('sparsam', true);
   assert.equal(r.timeScale, 0);
   assert.equal(titleGap(r), null);
+});
+
+test('Sternschnuppen: kurz, regelmäßig, im Himmel und immer abwärts', () => {
+  assert.equal(shootingStar(0), null);
+  let seen = 0, last = null;
+  for (let t = 0; t < STAR_EVERY * 40; t += 1 / 30) {
+    const s = shootingStar(t);
+    if (!s) { last = null; continue; }
+    if (!last) seen++;
+    else assert.ok(s.y < last.y && Math.abs(s.x * 0.9 + s.dx - last.x * 0.9 - last.dx) < 0.05, 'springt');
+    assert.ok(s.k >= 0 && s.k <= 1 && s.y > 0.4 && s.y <= 0.96 && Math.abs(s.x) <= 1);
+    last = s;
+  }
+  assert.equal(seen, 40, 'eine je Abschnitt');
 });

@@ -57,9 +57,10 @@
 <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12z"/></symbol>
   </svg>
   <main id="start" class="screen active">
-    <!-- Titelbild: Szene „Düsterwald bei Nacht“, darüber Titel und Einstieg -->
+    <!-- Szene „Düsterwald bei Nacht“ hinter Titelbild und Einrichtung -->
+    <canvas id="title-canvas" aria-hidden="true"></canvas>
+    <!-- Titelbild: Titel und Einstieg -->
     <section id="title" class="title-view">
-      <canvas id="title-canvas" aria-hidden="true"></canvas>
       <header class="masthead">
         <svg class="cover-art" aria-hidden="true" focusable="false"><use href="#werwolf"/></svg>
         <h1><span class="initial">W</span>erwolf-Erzähler</h1>
@@ -145,6 +146,7 @@
           <button data-fx="sparsam" aria-pressed="false">Sparsam</button>
           <button data-fx="voll" aria-pressed="false">Voll</button>
         </div>
+        <p class="note fx-reduced" hidden>Dein Gerät ist auf „Bewegung reduzieren“ eingestellt. Mit „Voll“ bewegen sich Glühwürmchen, Nebel und Sternschnuppen trotzdem.</p>
         <label class="switch"><input id="calldead-setup" type="checkbox" /> <span>Tote Rollen trotzdem aufrufen<br><small class="note">Hausregel, wenn Karten verdeckt bleiben</small></span></label>
         <label class="switch"><input id="silent-setup" type="checkbox" /> <span>Ton aus<br><small class="note">Keine Klänge laden, nur Ablauf und Hinweise</small></span></label>
         <label class="switch"><input id="ownmusic-setup" type="checkbox" /> <span>Eigene Musik weiterlaufen lassen<br><small class="note">Am iPhone bleibt die App dann bei Stummschalter stumm</small></span></label>
@@ -215,7 +217,6 @@
         </div>
         <div id="end-recap" hidden></div>
         <div id="end-chronicle" class="chron" hidden></div>
-        <div id="up-next"></div>
       </div>
     </section>
     <div id="phase-banner" aria-hidden="true"><span class="banner-text"></span></div>
@@ -348,7 +349,8 @@
           <button data-fx="sparsam" aria-pressed="false">Sparsam</button>
           <button data-fx="voll" aria-pressed="false">Voll</button>
         </div>
-        <p class="note" id="fx-note">„Sparsam“ schont den Akku. Meldet das System „Bewegung reduzieren“, laufen die Effekte sanfter mit weniger Funken.</p>
+        <p class="note" id="fx-note">„Sparsam“ schont den Akku: Im Spiel steht der Hintergrund still.</p>
+        <p class="note fx-reduced" hidden>Dein Gerät ist auf „Bewegung reduzieren“ eingestellt. Mit „Voll“ bewegen sich Glühwürmchen, Nebel und Sternschnuppen trotzdem.</p>
       </details>
       <p class="note fx-status" id="fx-status" role="status" hidden></p>
     </section>
@@ -362,7 +364,7 @@
       </div>
     </section>
     <footer class="menu-foot">
-      <button id="btn-changelog" class="quiet version-btn" aria-haspopup="dialog">Version <span id="app-version">1.1.0</span> · Was ist neu</button>
+      <button id="btn-changelog" class="quiet version-btn" aria-haspopup="dialog">Version <span id="app-version">1.2.0</span> · Was ist neu</button>
     </footer>
   </dialog>
 

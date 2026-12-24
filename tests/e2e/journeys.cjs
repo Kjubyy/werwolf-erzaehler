@@ -155,7 +155,7 @@ const journeys = {
     await p.click('#btn-setup');
     await p.waitForSelector('#wizard:not([hidden])');
     const push = Date.now() - t0;
-    ok(!(await p.evaluate(() => document.body.classList.contains('scene'))), 'Szene nach Start nicht freigegeben');
+    ok(await p.evaluate(() => document.body.classList.contains('scene')) && await p.isVisible('#title-canvas') && !(await p.isVisible('#horizon')), 'Einrichtung zeigt nicht dieselbe Szene wie das Titelbild');
     await p.click('#btn-wiz-back');
     await p.waitForFunction(() => document.body.classList.contains('scene'), null, { timeout: 8000 });
     await pc.close(); // nur eine Szene gleichzeitig, sonst bremst die Software-Grafik die Zeitmessung

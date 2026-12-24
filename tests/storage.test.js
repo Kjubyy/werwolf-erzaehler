@@ -29,7 +29,7 @@ test('Beschädigte Teilfelder werden repariert statt abzustürzen', () => {
     log: [{ text: 'ohne before' }, null], events: { 2: 'x', 3: { kind: 'dauerhaft', title: 5, active: true } },
     players: [{ id: 'p1', name: 'Anna', role: 'erfunden', dead: false }, { id: 'p1', name: 'doppelt', role: null, dead: false }] };
   const back = parseGame(JSON.stringify(g));
-  assert.deepEqual(back.track, { heal: null, poison: null, protect: {}, mayor: null, lovers: [], charmed: ['p1'] });
+  assert.deepEqual(back.track, { heal: null, poison: null, healTarget: null, poisonTarget: null, protect: {}, spared: {}, mayor: null, lovers: [], charmed: ['p1'], charmedAt: {} });
   assert.deepEqual(back.log, []);
   assert.deepEqual(back.events, { 3: { kind: 'dauerhaft', title: '', active: true } });
   assert.deepEqual(back.players, [{ id: 'p1', name: 'Anna', role: null, dead: false }]);

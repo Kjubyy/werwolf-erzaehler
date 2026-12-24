@@ -2,7 +2,8 @@
 // ziehender Nebel und Glühwürmchen. Ein einziger Vollbild-Shader zeichnet Himmel und Silhouetten
 // (das three.js-Paket hat keine Texturen und keine ShapeGeometry), die Glühwürmchen sind Points.
 // Läuft nur auf dem Titelbild; nach dem Spielstart dispose() aufrufen.
-// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: keine Parallaxe, keine Kamerafahrt, alles sehr langsam.
+// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: keine Parallaxe, keine Kamerafahrt; Standbild,
+// außer der Nutzer hat in der App ausdrücklich „Voll“ gewählt (standsStill).
 
 export { FOCUS };
 export const PUSH_SECS = 1.2; // Kamerafahrt ins Dorf
@@ -18,11 +19,15 @@ export const PUSH_ZOOM = [0.12, 0.45, 1.7, 4.2];
 const PARALLAX = [0.004, 0.01, 0.02, 0.038]; // Verschiebung je Ebene bei Zeiger am Rand (Bildhöhen)
 const FOCUS = [0.02, 0.17]; // Fluchtpunkt der Kamerafahrt: Kirchentür (x ab Mitte, y ab unten, in Bildhöhen)
 
+// Steht der Hintergrund still? „Bewegung reduzieren“ hält ihn an. „Voll“ ist dort nie die Vorgabe (app.js defaultFx),
+// sondern eine ausdrückliche Wahl in der App: Dann ziehen Nebel und Glühwürmchen trotzdem.
+export const standsStill = (quality, reduced) => !!reduced && quality !== 'voll';
+
 // Einstellungen je Qualität; null heißt: keine Szene (Aufrufer zeigt das SVG-Dorf).
 export function sceneSettings(quality = 'voll', reduced = false) {
   const base = SETTINGS[quality];
   if (!base) return null;
-  return { ...base, parallax: !reduced, push: !reduced, timeScale: reduced ? 0 : 1 }; // reduziert: Standbild
+  return { ...base, parallax: !reduced, push: !reduced, timeScale: standsStill(quality, reduced) ? 0 : 1 };
 }
 
 // Abstand bis zum nächsten Bild in ms: 0 = nächster Bildschirmtakt (Kamerafahrt), null = ruht bis kick()
@@ -68,6 +73,26 @@ export function adaptScale(st, ms, target, now) {
     st.samples = [];
   }
   return st.scale;
+}
+
+// Sternschnuppe zur Szenenzeit t (Sekunden), sonst null: eine je Abschnitt von STAR_EVERY s, an wechselnder Stelle und
+// zu wechselnder Zeit, aber ohne Zufall. x, y: Kopf (x −1..1 über die halbe Breite, y in Bildhöhen), a: Richtung, k: Helligkeit.
+export const STAR_EVERY = 9;
+export function shootingStar(t) {
+  const i = Math.floor(t / STAR_EVERY);
+  const rnd = (n) => { const v = Math.sin((i + 1) * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const secs = 0.8 + 0.5 * rnd(1);
+  const p = (t - i * STAR_EVERY - 1.5 - rnd(2) * (STAR_EVERY - 3.5)) / secs;
+  if (!(p > 0 && p < 1)) return null;
+  const left = rnd(3) < 0.5; // fliegt nach links oder rechts, immer schräg abwärts
+  const a = left ? Math.PI + 0.3 + 0.3 * rnd(4) : -0.3 - 0.3 * rnd(4);
+  const way = p * (0.35 + 0.2 * rnd(5));
+  return { x: (left ? 0.9 : -0.9) * rnd(6), y: 0.8 + 0.15 * rnd(7) + Math.sin(a) * way, dx: Math.cos(a) * way, a, k: Math.sin(p * Math.PI) };
+}
+// Als vec4 für den Shader: Kopf (Bildhöhen ab Mitte), Richtung, Helligkeit
+export function starUniform(out, star, half) {
+  if (star) out.set([star.x * half + star.dx, star.y, star.a, star.k]);
+  else out[3] = 0;
 }
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -131,7 +156,7 @@ precision highp float;
 varying vec2 vUv;
 uniform vec2 uRes, uPtr, uFocus;
 uniform vec3 uMoon;
-uniform vec4 uZoom, uPar;
+uniform vec4 uZoom, uPar, uStar;
 uniform float uTime, uFog, uFade, uHalf;
 #ifdef GAME
 uniform vec3 uTint;
@@ -176,6 +201,17 @@ float houseD(vec2 q, float bw, float bh, float rh, float chim) {
   float d = min(body, roof);
   if (chim != 0.0) d = min(d, boxD(q, vec2(bw * 0.5 * chim, bh + rh * 0.78), vec2(bw * 0.11, rh * 0.34)));
   return d;
+}
+
+// Kerzenlicht: jedes Fenster flackert für sich, ab und zu zuckt die Flamme kurz zusammen
+float candle(float h) {
+  float slow = noise(vec2(uTime * 1.7 + h * 91.0, h * 37.0)), quick = noise(vec2(uTime * 7.0 + h * 53.0, h * 11.0));
+  return 0.62 + 0.38 * slow - 0.4 * smoothstep(0.72, 0.95, quick);
+}
+// Bewohner machen Licht an und wieder aus: eigener Takt je Fenster (18 bis 50 s), etwa zwei Drittel der Zeit hell
+float lamp(float h, float h2) {
+  float c = fract(uTime / mix(18.0, 50.0, h2) + h);
+  return smoothstep(0.0, 0.02, c) * (1.0 - smoothstep(0.64, 0.66, c));
 }
 
 // Leuchtendes Fenster: Maske und warmer Schein
@@ -237,7 +273,7 @@ vec3 villageD(vec2 p, float px) {
     vec2 w1 = win(q, vec2(0.026, 0.1), vec2(0.003, 0.0065), px);
     vec2 w2 = win(q, vec2(-0.048, 0.024), vec2(0.0034, 0.008), px);
     vec2 w3 = win(q, vec2(-0.016, 0.024), vec2(0.0034, 0.008), px);
-    wl = max(wl, w1 * 0.85 * winOn(0.97)); wl = max(wl, w2 * winOn(0.93)); wl = max(wl, w3 * winOn(0.95));
+    wl = max(wl, w1 * 0.85 * winOn(0.97) * candle(0.97)); wl = max(wl, w2 * winOn(0.93) * candle(0.93)); wl = max(wl, w3 * winOn(0.95) * candle(0.95));
   }
   const float W = 0.07;
   float c0 = floor(p.x / W);
@@ -264,8 +300,10 @@ vec3 villageD(vec2 p, float px) {
     for (int k = 0; k < 3; k++) {
       float s = k == 1 ? 1.0 : -1.0;
       float y = k == 2 ? bh * 0.74 : (tall > 0.0 ? bh * 0.34 : bh * 0.5);
-      float lit = step(hash(c * 1.9 + float(k) * 7.3), k == 2 ? 0.6 * tall : 0.45) * winOn(hash(c * 2.7 + float(k) * 3.1) * 0.9);
-      if (lit > 0.0) wl = max(wl, win(h, vec2(k == 2 ? 0.0 : s * bw * 0.45, y), vec2(0.0038, 0.005), px) * lit * (0.82 + 0.18 * sin(uTime * (0.5 + hash(c + float(k))) + c)));
+      float lit = step(hash(c * 1.9 + float(k) * 7.3), k == 2 ? 0.75 * tall : 0.68) * winOn(hash(c * 2.7 + float(k) * 3.1) * 0.9);
+      float hw = hash(c * 4.3 + float(k) * 5.9);
+      lit *= lamp(hw, hash(c * 1.3 + float(k) * 8.7));
+      if (lit > 0.0) wl = max(wl, win(h, vec2(k == 2 ? 0.0 : s * bw * 0.45, y), vec2(0.0038, 0.005), px) * lit * candle(hw));
     }
   }
   return vec3(d, wl);
@@ -335,7 +373,9 @@ void main() {
   col += vec3(0.06, 0.065, 0.11) * max(0.0, uShift) * low * night;
   col *= 1.0 - 0.14 * (1.0 - abs(uShift)) * night;
 #else
-  vec3 col = mix(vec3(0.106, 0.13, 0.245), vec3(0.022, 0.028, 0.06), smoothstep(0.22, 0.95, s.y));
+  // dieselben Farben wie der Spielbeginn: Nachtblau mit einem Rest Abendrot über den Hügeln
+  vec3 col = mix(vec3(0.085, 0.105, 0.2), vec3(0.018, 0.024, 0.052), smoothstep(0.22, 0.95, s.y));
+  col += vec3(0.15, 0.05, 0.03) * exp(-max(s.y - 0.2, 0.0) / 0.28) * 0.8;
 #endif
   col += dn(vec3(0.05, 0.032, 0.014), vec3(0.06, 0.03, 0.015)) * exp(-pow((w.y - 0.18) / 0.14, 2.0)) * exp(-abs(w.x - uFocus.x) * 1.2);
 
@@ -356,6 +396,15 @@ void main() {
     float tw = 0.55 + 0.45 * sin(uTime * (0.4 + sh * 2.0) + sh * 60.0);
     float st = (1.0 - smoothstep(0.0, 1.4 * px, length(sp - so))) * tw * smoothstep(starLow, starLow + 0.32, s.y) * (sh - 0.972) * 30.0;
     col += vec3(0.8, 0.82, 0.9) * st * 0.6 * starVis;
+  }
+
+  // Sternschnuppe: heller Kopf, Schweif läuft gegen die Flugrichtung aus
+  if (uStar.w > 0.0) {
+    vec2 dir = vec2(cos(uStar.z), sin(uStar.z)), q = s - uStar.xy;
+    float back = -dot(q, dir) / 0.17, off = abs(dot(q, vec2(-dir.y, dir.x)));
+    float tail = smoothstep(-0.02, 0.0, back) * (1.0 - smoothstep(0.0, 1.0, back));
+    float wide = px * mix(1.6, 0.5, clamp(back, 0.0, 1.0));
+    col += vec3(0.82, 0.86, 0.95) * tail * tail * (1.0 - smoothstep(wide * 0.4, wide * 1.4, off)) * uStar.w * 0.8 * min(starVis, 1.0);
   }
 
 #ifdef GAME
@@ -488,7 +537,7 @@ void main() {
 #ifdef GAME
   // Wetter: dichter Nebel zieht über das Dorf, leichter Regen fällt in feinen Fäden
   vec3 mistCol = dn(vec3(0.3, 0.33, 0.42), vec3(0.42, 0.3, 0.28));
-  float mist = (uMist + 0.35 * uGloom) * smoothstep(0.7, 0.0, s.y) * (0.35 + 0.65 * fbm3(vec2(s.x * 1.4 + uTime * 0.02, s.y * 3.5 - uTime * 0.004)));
+  float mist = (uMist + 0.35 * uGloom * mix(0.2, 1.0, uNight)) * smoothstep(0.7, 0.0, s.y) * (0.35 + 0.65 * fbm3(vec2(s.x * 1.4 + uTime * 0.02, s.y * 3.5 - uTime * 0.004)));
   col = mix(col, mistCol, min(mist, 1.0) * 0.68);
   if (uRain > 0.01) {
     col *= 1.0 - 0.12 * uRain;
@@ -553,10 +602,10 @@ uniform float uTime, uDpr, uHalf, uFade, uZoomN, uZoomV, uPar, uDensity, uScale;
 uniform vec2 uPtr, uFocus;
 varying float vA;
 void main() {
-  float t = uTime * aux.y + aux.x * 40.0;
+  float t = uTime * aux.y * 1.6 + aux.x * 40.0;
   float depth = position.z; // 0 = beim Dorf, 1 = im Vordergrund
   vec2 p = vec2(position.x * (uHalf / uScale + 0.05), position.y);
-  p += vec2(sin(t * 0.37) + 0.5 * sin(t * 0.91 + aux.x * 9.0), cos(t * 0.29) + 0.6 * sin(t * 0.71 + aux.x * 4.0)) * vec2(0.035, 0.018);
+  p += vec2(sin(t * 0.37) + 0.5 * sin(t * 0.91 + aux.x * 9.0), cos(t * 0.29) + 0.6 * sin(t * 0.71 + aux.x * 4.0)) * vec2(0.045, 0.026) / sqrt(uScale); // auch vor dem kleinen Dorf im Spiel sichtbar unterwegs
   float zoom = mix(uZoomV, uZoomN, depth);
   vec2 s = (p - vec2(uPtr.x, uPtr.y * 0.5) * uPar * mix(0.5, 1.0, depth) - uFocus) * zoom + uFocus;
   float b = pow(0.5 + 0.5 * sin(t * 1.3 + aux.x * 21.0), 3.0); // langes Glimmen, kurzes Aufleuchten
@@ -588,6 +637,8 @@ export class TitleScene {
     this.clock = 0;
     this.push = null; // laufende Kamerafahrt { t, resolve, timer }
     this.entered = false;
+    this.backdrop = false; // Einrichtung: ohne Mond
+    this.settling = 0; // Beginn des Einblendens nach der Kamerafahrt
     this.scale = 1; // sinkt, wenn das Gerät die Bilder nicht schafft
     this.ad = adaptState(); // Messwerte der Auflösungs-Anpassung
     this.planned = 0; // geplanter Abstand des laufenden Bildes (0 = nicht messen)
@@ -638,7 +689,7 @@ export class TitleScene {
         uMoon: { value: new T.Vector3(m.x, m.y, m.r) },
         // vec4 als Float32Array: das three-Paket enthält kein Vector4
         uZoom: { value: new Float32Array([1, 1, 1, 1]) }, uPar: { value: new Float32Array(PARALLAX) },
-        uTime: { value: 0 }, uFog: { value: 1 }, uFade: { value: 0 }, uHalf: { value: 0.5 },
+        uTime: { value: 0 }, uFog: { value: 1 }, uFade: { value: 0 }, uHalf: { value: 0.5 }, uStar: { value: new Float32Array(4) },
       },
     });
     this.plane = new T.Mesh(new T.PlaneGeometry(2, 2), this.mat);
@@ -694,7 +745,7 @@ export class TitleScene {
     const m = moonPlacement(w, h);
     const u = this.mat.uniforms;
     u.uRes.value.set(w * dpr, h * dpr);
-    u.uMoon.value.set(m.x, m.y, m.r);
+    u.uMoon.value.set(m.x, this.backdrop ? 3 : m.y, m.r); // 3: weit über dem Bild
     u.uHalf.value = this.flyMat.uniforms.uHalf.value = w / h / 2;
     this.flyMat.uniforms.uDpr.value = dpr;
     this.flyMat.uniforms.uDensity.value = fireflyDensity(w, h);
@@ -738,6 +789,18 @@ export class TitleScene {
     this.draw();
     this.stop(); // Bild bleibt abgeblendet stehen, bis der Aufrufer dispose() ruft
     p.resolve();
+  }
+
+  // Hinter der Einrichtung (on) steht der Mond nicht: Dort liegen Reiter und Schalter. Jeder Wechsel zwischen Titel und
+  // Einrichtung blendet das ruhige Bild weich aus dem Nachtblau ein, auch nach der Kamerafahrt.
+  setBackdrop(on) {
+    if (this.backdrop === !!on && !this.entered) return;
+    this.backdrop = !!on;
+    if (!this.renderer) return; // start() übernimmt es
+    this.entered = false;
+    this.settling = this.activeAt = performance.now();
+    this.size();
+    this.kick();
   }
 
   // Schleife anstoßen: zeichnet sofort; ein wartender Zeitgeber wird abgebrochen
@@ -793,10 +856,16 @@ export class TitleScene {
       ps = pushState(this.push.t);
       if (this.push.t >= 1) return this.finishPush();
     }
+    if (this.settling) {
+      const k = (now - this.settling) / 900;
+      if (k < 1 && this.settings.timeScale) { ps.fade = 1 - Math.max(0, k); this.activeAt = now; } else this.settling = 0; // Standbild: sofort da
+    }
+    const star = this.settings.timeScale ? shootingStar(this.clock) : null;
+    starUniform(this.mat.uniforms.uStar.value, star, this.mat.uniforms.uHalf.value);
     this.apply(ps);
     this.draw();
     if (this.push) this.activeAt = now;
-    this.schedule(titleGap(this.settings, { push: !!this.push, idle: now - this.activeAt, paused: this.paused })); // 30 Bilder/s, im Leerlauf 12
+    this.schedule(titleGap(this.settings, { push: !!this.push, idle: star ? 0 : now - this.activeAt, paused: this.paused })); // 30 Bilder/s, im Leerlauf 12
   }
 
   apply(ps) {
