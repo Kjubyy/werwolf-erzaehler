@@ -57,3 +57,8 @@ test('Inline-Sprite in index.html entspricht icons/sprite.svg', () => {
   assert.equal(block[1].trim(), inner, 'Inline-Sprite weicht von icons/sprite.svg ab (tools/build-sprite.py neu laufen lassen)');
   assert.match(html, /<body>\s*<svg id="sprite"/);
 });
+
+test('Totenkopf für gesperrte Tote: im Sprite und im Bildnachweis', () => {
+  assert.ok(symbols.has('totenkopf'));
+  assert.match(readFileSync(new URL('icons/LICENSES.md', root), 'utf8'), /\| totenkopf \| death-skull \|/);
+});

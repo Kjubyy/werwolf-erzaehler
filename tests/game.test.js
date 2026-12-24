@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rolesForMode } from '../js/roles.js';
-import { createGame, currentStep, peekNext, next, prev, setDead, setCallDead, endGame, isLastOfRound } from '../js/game.js';
+import { createGame, currentStep, peekNext, next, prev, setDead, setCallDead, endGame, isLastOfRound, roleSealed } from '../js/game.js';
 
 const STD = ['werwolf', 'seherin', 'hexe', 'jaeger', 'amor', 'dieb', 'maedchen', 'hauptmann'];
 const NEU = rolesForMode('neumond').map((r) => r.id);
@@ -221,4 +221,16 @@ test('isLastOfRound: nur am letzten Tag-Schritt (T19)', () => {
   assert.equal(isLastOfRound(prev(g)), false);
   const ohneJaeger = goTo(createGame('standard', ['werwolf', 'seherin']), 'abstimmung');
   assert.equal(isLastOfRound(ohneJaeger), true, 'ohne Fall-Rollen endet der Tag mit der Abstimmung');
+});
+
+test('Rollen-Tod: in derselben Runde und Hälfte änderbar, danach gesperrt', () => {
+  let g = goTo(createGame('standard', STD), 'opfer');
+  assert.equal(roleSealed(g, 'seherin'), false); // lebt
+  g = setDead(g, 'seherin', true);
+  assert.equal(roleSealed(g, 'seherin'), false); // eben gestorben
+  // am Tag gestorben (Chronik), zurückgeblättert zum Opfer: gesperrt
+  assert.equal(roleSealed({ ...g, chronicle: { deaths: [{ roleId: 'seherin', round: 1, phase: 'day' }] } }, 'seherin'), true);
+  assert.equal(roleSealed({ ...g, chronicle: { deaths: [{ roleId: 'seherin', round: 1, phase: 'night' }] } }, 'seherin'), false);
+  assert.equal(roleSealed({ ...g, round: 2 }, 'seherin'), true); // frühere Runde
+  assert.equal(roleSealed({ ...g, deadAt: {} }, 'seherin'), true); // Runde unbekannt (alter Spielstand)
 });

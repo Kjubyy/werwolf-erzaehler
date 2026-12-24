@@ -67,6 +67,13 @@ export function setDead(g, roleId, isDead) {
   return keepStep(g, { ...g, dead, deadAt });
 }
 
+// Ein Rollen-Tod ist auf der Bühne (Opfer-Schritt, zählt zur Nacht) nur in derselben Runde und Hälfte änderbar.
+// Die Hälfte steht in der Chronik; fehlt sie dort, zählt nur die Runde. Korrekturen gehen immer über das Menü.
+export function roleSealed(g, roleId) {
+  if (!g.dead.includes(roleId)) return false;
+  return g.deadAt?.[roleId] !== g.round || g.chronicle?.deaths?.find((d) => d.roleId === roleId)?.phase === 'day';
+}
+
 export function setCallDead(g, on) {
   return keepStep(g, { ...g, callDead: !!on });
 }

@@ -14,6 +14,7 @@ Alles hier ist **optional** und per Schalter *Spieler-Dashboard* (Start-Bildschi
 
 - Eine Rolle gilt als tot, wenn **alle** Spieler mit dieser Rolle tot sind (Werwölfe erst, wenn alle tot sind). Rollen ohne zugeordnete Spieler bleiben manuell.
 - Heiler: Die Person der letzten Nacht ist gesperrt (Regel: nicht zweimal hintereinander).
+- Tote sind auf der Bühne nur in derselben Runde und Hälfte (Nacht oder Tag) änderbar. *Morgen* und *Opfer verkünden* zählen zur Nacht. Danach stehen sie bei der Abstimmung gesperrt mit Totenkopf; Korrekturen gehen über das Menü.
 - Hexe: je Trank einmal pro Spiel.
 
 ## Was die App **nicht** tut

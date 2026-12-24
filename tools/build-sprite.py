@@ -20,7 +20,7 @@ FIGURES = {  # Symbol-ID: (game-icons-Name, Künstler)
     'jaeger': ('bow-arrow', 'Delapouite'), 'suendenbock': ('goat', 'Skoll'),
     'dorfdepp': ('jester-hat', 'Delapouite'), 'alter': ('beard', 'Lorc'),
     'maedchen': ('semi-closed-eye', 'Lorc'), 'dorf': ('village', 'Delapouite'),
-    'werwolf-sieg': ('werewolf', 'Lorc'),
+    'werwolf-sieg': ('werewolf', 'Lorc'), 'totenkopf': ('death-skull', 'sbed'),
 }
 
 # Eigene Linien-Icons, 24x24, Strich in currentColor

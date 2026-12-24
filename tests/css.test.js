@@ -20,3 +20,10 @@ test('Primärfarben folgen Tag und Nacht, keine Sonderfarbe für Weiter', () => 
   assert.ok(!/#btn-next[^{]*\{[^}]*#b8913f/.test(css), 'Sonderregel für den Weiter-Rand');
   assert.ok(!/#3c4a86|#d9935a/.test(css), 'Chronik-Farben außerhalb der Tokens');
 });
+
+test('Karten: jede Höhe trägt den gemeinsamen Faktor 0,8', () => {
+  assert.match(css, /--card-scale: 0\.8;/);
+  const heights = css.match(/--card-h:[^;]*;/g) ?? [];
+  assert.ok(heights.length >= 8, `nur ${heights.length} Kartenhöhen gefunden`);
+  assert.deepEqual(heights.filter((h) => !h.includes('var(--card-scale)')), []);
+});

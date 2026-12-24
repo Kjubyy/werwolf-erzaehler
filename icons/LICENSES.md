@@ -28,6 +28,7 @@ Die Figuren stammen von [game-icons.net](https://game-icons.net) und stehen unte
 | maedchen | semi-closed-eye | Lorc |
 | dorf | village | Delapouite |
 | werwolf-sieg | werewolf | Lorc |
+| totenkopf | death-skull | sbed |
 
 Die Bedien-Icons (Menü, Zurück, Nochmal …), der Dorf-Horizont und die Ornamente sind eigene Zeichnungen.
 
