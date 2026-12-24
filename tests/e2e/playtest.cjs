@@ -85,6 +85,40 @@ run({
     ok((await state(p)).ended === 'dorf', 'kein automatischer Sieg des Dorfes');
     return { errors, info: 'letzter Werwolf verurteilt, Endbildschirm kommt von selbst' };
   },
+  async jaeger_nimmt_mit(browser) {
+    const { page: p, errors } = await open(browser, { setup: SETUP });
+    const shot = (name) => p.locator(`#track-panel .chip.shot:has-text("${name}")`);
+    await p.click('#btn-quick');
+    await advanceTo(p, 'Diskussion & Abstimmung');
+    await chip(p, 'Anna').click();
+    ok((await p.locator('.chip.shot').count()) === 0, 'Schuss vor der Kartenfrage');
+    await p.locator('.card-q .chip:has-text("Jäger")').click();
+    await shot('Ben').click();
+    ok(await shot('Cem').isDisabled(), 'zweite Person wählbar');
+    await shot('Ben').click();
+    ok(!(await state(p)).players[1].dead, 'Zurücknehmen belebt nicht');
+    await shot('Cem').click();
+    ok((await state(p)).players.filter((x) => x.dead).map((x) => x.name).join() === 'Anna,Cem', 'nicht genau Anna und Cem tot');
+    // Knopf „Jäger schießt“ bei unbekannter Karte
+    const o = await open(browser, { setup: SETUP });
+    await o.page.click('#btn-quick');
+    await advanceTo(o.page, 'Was ist heute passiert?');
+    await o.page.locator('#cases button:has-text("Jäger schießt")').click();
+    await o.page.locator('#track-panel .chip.shot:has-text("Dora")').click();
+    ok((await state(o.page)).players[3].dead, 'Dora lebt noch');
+    // ohne Dashboard: Rollen
+    const r = await open(browser, { setup: { mode: 'neumond', dashboard: false } });
+    await r.page.click('#btn-quick');
+    await advanceTo(r.page, 'Was ist heute passiert?');
+    ok(await r.page.locator('#dead-chips').isHidden(), 'Rollenfrage schon vor dem Schuss');
+    await r.page.locator('#cases button:has-text("Jäger schießt")').click();
+    await r.page.locator('#dead-chips .chip:has-text("Hexe")').click();
+    ok((await state(r.page)).dead.join() === 'hexe', 'Hexe lebt noch');
+    ok(await r.page.locator('#dead-chips .chip:has-text("Seherin")').isDisabled(), 'zweite Rolle wählbar');
+    await r.page.locator('#dead-chips .chip:has-text("Hexe")').click();
+    ok((await state(r.page)).dead.length === 0, 'Rolle nicht zurücknehmbar');
+    return { errors: [...errors, ...o.errors, ...r.errors], info: 'nach der Karte, per Knopf und ohne Dashboard, je eine Person' };
+  },
   async schnell_beenden(browser) {
     const { page: p, errors } = await open(browser, { setup: { mode: 'standard', dashboard: false } });
     await p.click('#btn-quick');

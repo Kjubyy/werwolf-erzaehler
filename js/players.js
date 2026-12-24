@@ -2,10 +2,11 @@
 // Rein und unveränderlich wie game.js. Der Erzähler entscheidet; die App schlägt Folgen nur vor.
 //
 // game.players: [{ id, name, role, dead }]          role: Rollen-ID, 'dorf' (Dorfbewohner) oder null
-// game.track:   { heal, poison, healTarget, poisonTarget, protect, spared, mayor, lovers, charmed, charmedAt }
+// game.track:   { heal, poison, healTarget, poisonTarget, protect, spared, mayor, lovers, charmed, charmedAt, shot }
 //               heal/poison: Runde des Einsatzes oder null; healTarget/poisonTarget: wen der Trank traf (oder null);
 //               protect: { [runde]: spielerId }; spared: { [runde]: spielerId } beim Opfer angetippt, aber geschützt oder geheilt;
-//               charmedAt: { [spielerId]: runde } (fehlt in älteren Spielständen: gilt als früher verzaubert)
+//               charmedAt: { [spielerId]: runde } (fehlt in älteren Spielständen: gilt als früher verzaubert);
+//               shot: { id, round } wen der Jäger bei seinem Tod mitnahm, oder null
 // game.log:     [{ n, round, phase, step, text, before }] – before erlaubt das Rückgängigmachen;
 //               step: Schritt-ID beim Eintrag; roleOf: Spieler, dessen Rolle gesetzt wurde; card: über die
 //               Kartenfrage (alle drei fehlen in älteren Spielständen)
@@ -17,7 +18,7 @@ const TITLE_ROLES = new Set(['hauptmann']); // Bürgermeister ist ein Titel, kei
 const MAX_NAME = 24;
 const MAX_PLAYERS = 40;
 
-export const emptyTrack = () => ({ heal: null, poison: null, healTarget: null, poisonTarget: null, protect: {}, spared: {}, mayor: null, lovers: [], charmed: [], charmedAt: {} });
+export const emptyTrack = () => ({ heal: null, poison: null, healTarget: null, poisonTarget: null, protect: {}, spared: {}, mayor: null, lovers: [], charmed: [], charmedAt: {}, shot: null });
 
 export function withPlayerFields(g) {
   return {
@@ -146,8 +147,9 @@ export function revive(g, id) {
   const last = withPlayerFields(g).log.findLast((e) => e.roleOf === id);
   const drop = !!p.role && last?.card === true && last.round === g.round;
   const patch = (x, fields) => ({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, ...fields } : q)) });
+  const g0 = withoutShot(id); // ein zurückgenommener Schuss ist wieder frei
   return act(g, `${nameOf(g, id)} lebt wieder`, (x) => {
-    const alive = syncRoles(patch(x, { dead: false }), id, p.role); // erst lebt die Rolle wieder
+    const alive = syncRoles(patch(g0(x), { dead: false }), id, p.role); // erst lebt die Rolle wieder
     return drop ? syncRoles(patch(alive, { role: null }), id, p.role) : alive;
   });
 }
@@ -156,7 +158,21 @@ export function setPlayerDead(g, id, dead) {
   const p = player(g, id);
   if (!p || p.dead === dead) return g;
   const text = dead ? `${nameOf(g, id)} ist tot` : `${nameOf(g, id)} lebt wieder`;
-  return act(g, text, (x) => syncRoles({ ...x, players: x.players.map((q) => (q.id === id ? { ...q, dead } : q)) }, id, p.role));
+  return act(g, text, (x) => syncRoles({ ...withoutShot(id)(x), players: x.players.map((q) => (q.id === id ? { ...q, dead } : q)) }, id, p.role));
+}
+
+const withoutShot = (id) => (x) => (x.track.shot?.id === id ? { ...x, track: { ...x.track, shot: null } } : x);
+
+// Der Jäger schießt bei seinem Tod sofort und nimmt genau eine Person mit (Basisspiel S. 5); erneutes Antippen nimmt es zurück.
+// Weder Heiler noch Hexe retten vor dem Schuss.
+export function shoot(g, id) {
+  const p = player(g, id);
+  const { shot } = withPlayerFields(g).track;
+  if (shot) return shot.id === id && shot.round === g.round ? revive(g, id) : g;
+  if (!p || p.dead || p.role === 'jaeger') return g;
+  return act(g, `Jäger nimmt ${p.name} mit`, (x) => syncRoles({
+    ...x, track: { ...x.track, shot: { id, round: g.round } }, players: x.players.map((q) => (q.id === id ? { ...q, dead: true } : q)),
+  }, id, p.role));
 }
 
 // --- Sonderaktionen -----------------------------------------------------
@@ -315,12 +331,12 @@ export function winnerNow(g) {
 function unsettled(g) {
   const { players, track, log } = withPlayerFields(g);
   if (track.poison === g.round && player(g, track.poisonTarget)?.dead === false) return true;
-  for (let i = log.length - 1; i >= 0 && log[i].round === g.round; i--) {
-    const after = log[i + 1]?.before.players ?? players;
-    const died = after.filter((p) => p.dead && log[i].before.players.find((q) => q.id === p.id)?.dead === false);
-    if (died.length) return died.some((p) => player(g, p.id)?.dead && player(g, p.id).role === 'jaeger');
-  }
-  return false;
+  if (track.shot || !g.roles.includes('jaeger')) return false;
+  // Ohne aufgedeckte Karte könnte ein Toter der Jäger sein, solange der niemandem zugeordnet ist
+  const known = players.some((p) => p.role === 'jaeger');
+  const today = log.filter((e) => e.round === g.round);
+  return players.some((p) => p.dead && (p.role === 'jaeger' || (!known && !p.role))
+    && today.some((e) => e.before.players.find((q) => q.id === p.id)?.dead === false));
 }
 
 // Bürgermeister tot: Nachfolger ernennen (Basisspiel S. 8).

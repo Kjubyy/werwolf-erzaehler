@@ -3,6 +3,20 @@
 // Bei einer neuen Veröffentlichung oben einen Eintrag ergänzen; index.html und package.json ziehen mit (tests/pwa.test.js).
 export const CHANGELOG = [
   {
+    version: '1.4.0',
+    date: '2026-12',
+    title: 'Der Jäger nimmt jemanden mit',
+    groups: [
+      {
+        title: 'Spielablauf',
+        items: [
+          'Stirbt der Jäger oder tippst du auf „Jäger schießt“, fragt die App, wen er mitnimmt. Die Person gilt sofort als tot, ohne Umweg über das Menü.',
+          'Das geht beim Opfer, bei der Abstimmung und unter „Was ist heute passiert?“.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12',
     title: 'Siege von selbst',

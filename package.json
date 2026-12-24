@@ -1,7 +1,7 @@
 {
   "name": "werwolf-erzaehler",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "description": "Web-App für den Erzähler bei Die Werwölfe von Düsterwald: geführter Ablauf mit Sounds.",
   "engines": {

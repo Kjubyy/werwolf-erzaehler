@@ -189,7 +189,7 @@
         <p id="step-cue" hidden></p>
         <div id="step-muted" role="status" hidden></div>
         <div id="dead-chips" class="dead-chips" hidden>
-          <p class="track-q">Wer ist heute Nacht gestorben?</p>
+          <p class="track-q" id="dead-chips-q"></p>
           <div class="chips" role="group" aria-label="Tote Rollen abhaken"></div>
         </div>
         <div id="track-panel" hidden></div>
@@ -365,7 +365,7 @@
       </div>
     </section>
     <footer class="menu-foot">
-      <button id="btn-changelog" class="quiet version-btn" aria-haspopup="dialog">Version <span id="app-version">1.3.0</span> · Was ist neu</button>
+      <button id="btn-changelog" class="quiet version-btn" aria-haspopup="dialog">Version <span id="app-version">1.4.0</span> · Was ist neu</button>
     </footer>
   </dialog>
 
@@ -422,7 +422,7 @@
       <li><b>Kein Ton am iPhone?</b> Lautstärke-Tasten drücken. Mit neuerem iOS spielt die App auch, wenn der Stummschalter an ist. Bei älterem iOS oder mit <b>Eigene Musik weiterlaufen lassen</b> den Stummschalter an der Seite ausschalten.</li>
       <li><b>Eigene Musik weiterlaufen lassen</b> (beim Einrichten, wenn das Gerät es anbietet): Musik aus anderen Apps läuft weiter. Ohne den Schalter pausiert sie meist beim ersten Tipp.</li>
       <li><b>Klang-Mischung</b> (im Menü unter Einstellungen): oben die <b>Lautstärke</b>, darunter Rollen, Atmosphäre, <b>Musik</b> (die Musik der App selbst) und Umgebung haben je einen Regler und einen Knopf zum Probehören. Mit <b>Eigene Musik weiterlaufen lassen</b> hat das nichts zu tun, das betrifft Musik aus anderen Apps.</li>
-      <li><b>Opfer verkünden:</b> Ist der Jäger ein Opfer, tippe auf <b>Jäger schießt</b>. Er schießt sofort.</li>
+      <li><b>Opfer verkünden:</b> Ist der Jäger ein Opfer, tippe auf <b>Jäger schießt</b> und wähle, wen er mitnimmt. Er schießt sofort.</li>
       <li><b>Ereignis ziehen</b> (Neumond, ab Tag 2): Der zuletzt Ausgeschiedene liest die oberste Karte vor. <b>Weiter</b> geht erst, wenn du <b>Karte vorgelesen &amp; erledigt</b> antippst. Zeitlich begrenzte und dauerhafte Ereignisse stehen im Menü.</li>
       <li><b>Was ist heute passiert?</b> Am Ende des Tages: Tippe nur die Fälle an, die passiert sind (Jäger, Sündenbock, Dorfdepp, Alter). Dann <b>Weiter</b> zur Nacht.</li>
       <li><b>Spieler-Dashboard (optional):</b> Beim Start oder im Menü unter <b>Darstellung</b> einschalten (dort auch Erzähler-Tipps und Effekte). Ausschalten blendet es nur aus, nichts geht verloren. Vor dem Start Namen eintragen, im Menü unter <b>Spieler verwalten</b> jedem seine Rolle zuordnen. Dann merkt sich die App Tränke, Schutz, Bürgermeister, Verliebte und Verzauberte, streicht tote Rollen selbst und schlägt Folgen vor (z. B. Kummertod).</li>
