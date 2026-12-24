@@ -262,7 +262,7 @@ export class SoundBoard {
     this.fogNode = null;
     this.fogHz = OPEN_HZ;
     this.onPlaying = null; // Rückmeldung: Effekt läuft (true) / ist zu Ende (false)
-    this.silent = false; // „Ohne Ton spielen“: nichts laden, nichts abspielen
+    this.silent = false; // „Ton aus“: nichts laden, nichts abspielen
     this.ownMusic = false; // „Eigene Musik weiterlaufen lassen“: andere Apps nicht pausieren
     this.hidden = false;
     this.asleep = false;

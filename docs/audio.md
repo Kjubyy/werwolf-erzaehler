@@ -40,7 +40,7 @@ Nachher liegen alle Rollen-Sounds bei −16,2 bis −17,0 LUFS. Die Seherin ist 
 | Mobil entsperren | stiller Puffer in der ersten Geste (iOS), `resume()` bei jeder Berührung und beim Zurückkehren in die App |
 | iOS-Audio-Sitzung (Safari 16.4+) | Standard `playback`: die App klingt auch bei Stummschalter, dafür pausiert Musik anderer Apps (z. B. Spotify) |
 | Eigene Musik weiterlaufen lassen | Schalter in der Einrichtung: Sitzung `ambient`, fremde Musik läuft weiter, dafür ist die App bei Stummschalter stumm |
-| Ohne Ton spielen | Schalter, Menü-Knopf oder Taste T: nichts laden, Sitzung `auto`, Audio-Kontext angehalten; fremde Musik wird nicht gestört |
+| Ton aus | Schalter, Menü-Knopf oder Taste T: nichts laden, Sitzung `auto`, Audio-Kontext angehalten; fremde Musik wird nicht gestört |
 | App im Hintergrund | sofort keine neuen Ereignisse; nach 30 s (`BACKGROUND_GRACE`) blendet der Ton in 1 s aus und pausiert. Zurück: fortsetzen und in 1 s einblenden, nichts wird nachgeholt |
 | Unterbrechung (Anruf, Sperre) | Hinweis „Ton pausiert, tippe irgendwo zum Fortsetzen“, auch wenn der Ton 0,5 s nach der Rückkehr noch angehalten ist |
 | Probehören | Menü → *Klang-Mischung*: je Ebene ein Abspiel-Knopf, passend zur aktuellen Phase. Musik: der Grund-Stem des Schritts; läuft er schon, nur ein Hinweis |

@@ -81,5 +81,5 @@ Im Container nicht prüfbar, einmal am echten Gerät testen:
 - [ ] Stummschalter an: Die App ist trotzdem hörbar.
 - [ ] Musik aus einer anderen App läuft: Beim ersten Tipp pausiert sie (erwartete Nebenwirkung von `playback`).
 - [ ] „Eigene Musik weiterlaufen lassen“ an: Die Musik läuft weiter; bei Stummschalter ist die App stumm.
-- [ ] „Ohne Ton spielen“ an (auch nach Neuladen): Die fremde Musik wird nie unterbrochen.
+- [ ] „Ton aus“ an (auch nach Neuladen): Die fremde Musik wird nie unterbrochen.
 - [ ] „Ton aus“ / „Ton an“ im Menü mitten im Spiel wirkt ohne Neuladen; nach „Ton an“ kommt die Atmosphäre wieder.
