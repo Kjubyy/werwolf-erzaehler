@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, next, prev, confirmEvent, currentStep, setDead } from '../js/game.js';
 import { parseGame, serializeGame } from '../js/storage.js';
 import {
-  setPotionTarget, savedBy, toggleSpared, killSpared, charmedTonight,
+  setPotionTarget, savedBy, toggleSpared, killSpared, charmedTonight, fluteWins, winnerNow,
   setPlayers, addPlayer, setRole, setPlayerDead, usePotion, protect, lastProtected, setMayor,
   toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, assignableRoles, withPlayerFields,
   cleanName, uniqueNames, setCard, revive, publicLogText, potionLocked,
@@ -373,4 +373,48 @@ test('Heiler: schützt vor den Werwölfen, nicht vor Gift und nicht das Mädchen
   assert.equal(savedBy(setPotionTarget(usePotion(g, 'poison', true), 'poison', 'p2'), 'p2'), null, 'Gift tötet trotzdem');
   const girl = { ...g, players: g.players.map((p) => (p.id === 'p2' ? { ...p, role: 'maedchen' } : p)) };
   assert.equal(savedBy(girl, 'p2'), null);
+});
+
+test('Flötenspieler gewinnt, sobald alle anderen Lebenden verzaubert sind', () => {
+  const base = setPlayers(createGame('neumond', ['floetenspieler', 'amor']), ['A', 'B', 'C', 'D']);
+  const charm = (g, ...ids) => ({ ...g, track: { ...withPlayerFields(g).track, charmed: ids } });
+  const known = setRole(base, 'p1', 'floetenspieler');
+  assert.equal(fluteWins(known), null);
+  assert.equal(fluteWins(charm(known, 'p2', 'p3')), null);
+  assert.equal(fluteWins(charm(known, 'p2', 'p3', 'p4')), 'sure');
+  assert.equal(fluteWins(setPlayerDead(charm(known, 'p2', 'p3'), 'p4', true)), 'sure', 'auch durch einen Tod');
+  assert.equal(fluteWins(setPlayerDead(charm(known, 'p2', 'p3', 'p4'), 'p1', true)), null, 'toter Flötenspieler');
+  // Karte nicht zugeordnet: Der letzte Unverzauberte ohne Rolle ist es
+  assert.equal(fluteWins(charm(base, 'p2', 'p3', 'p4')), 'sure');
+  assert.equal(fluteWins(setRole(charm(base, 'p2', 'p3', 'p4'), 'p1', 'dorf')), null);
+  const dead = setPlayerDead(charm(base, 'p2', 'p3'), 'p4', true);
+  assert.equal(fluteWins(dead), 'maybe', 'der Tote könnte es gewesen sein');
+  assert.equal(fluteWins(setRole(dead, 'p4', 'dorf')), 'sure');
+  assert.equal(fluteWins(setRole(dead, 'p4', 'floetenspieler')), null);
+  // trauernder Verliebter zuerst: Er könnte der Flötenspieler sein
+  const love = toggleLover(toggleLover(charm(known, 'p2', 'p3'), 'p1'), 'p4');
+  assert.equal(fluteWins(setPlayerDead(love, 'p4', true)), null);
+  assert.equal(fluteWins({ ...charm(known, 'p2', 'p3', 'p4'), mode: 'basis' }), null);
+});
+
+test('Sieg von Dorf, Werwölfen und Verliebten nur bei bekannten Rollen', () => {
+  const roles = ['werwolf', 'jaeger', 'dorf', 'dorf'];
+  const bare = setPlayers(createGame('standard', ['werwolf', 'jaeger', 'amor', 'hexe']), ['A', 'B', 'C', 'D']);
+  const g = roles.reduce((x, r, i) => setRole(x, `p${i + 1}`, r), bare);
+  const kill = (x, ...ids) => ids.reduce((y, id) => setPlayerDead(y, id, true), x);
+  assert.equal(winnerNow(g), null);
+  assert.deepEqual(winnerNow(kill(g, 'p1')), { id: 'dorf', sure: true });
+  assert.equal(winnerNow(kill(g, 'p2', 'p3')), null, 'Gleichstand ist kein Sieg der Werwölfe');
+  assert.deepEqual(winnerNow(kill(g, 'p2', 'p3', 'p4')), { id: 'werwoelfe', sure: true });
+  assert.deepEqual(winnerNow(kill(g, 'p3', 'p4', 'p2')), { id: 'werwoelfe', sure: false }, 'der Jäger schießt noch');
+  assert.equal(winnerNow(setRole(kill(g, 'p1'), 'p4', null)), null, 'Rolle fehlt');
+  assert.equal(winnerNow(roles.reduce((x, _, i) => setRole(x, `p${i + 1}`, 'dorf'), bare)), null, 'kein Werwolf eingetragen');
+  // gemischtes Paar gewinnt zu zweit; ein Paar aus dem Dorf nicht eigens
+  const love = (x, a, b) => toggleLover(toggleLover(x, a), b);
+  assert.deepEqual(winnerNow(kill(love(g, 'p1', 'p3'), 'p2', 'p4')), { id: 'verliebte', sure: true });
+  assert.equal(winnerNow(kill(love(g, 'p1', 'p3'), 'p1')), null, 'erst stirbt der Verliebte mit');
+  assert.deepEqual(winnerNow(kill(love(g, 'p3', 'p4'), 'p2', 'p1')), { id: 'dorf', sure: true });
+  // Gift der Nacht steht noch aus
+  const poisoned = setPotionTarget(usePotion(g, 'poison', true), 'poison', 'p1');
+  assert.deepEqual(winnerNow(kill(poisoned, 'p2', 'p3', 'p4')), { id: 'werwoelfe', sure: false });
 });

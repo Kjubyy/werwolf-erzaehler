@@ -16,7 +16,8 @@ Alles hier ist **optional** und per Schalter *Spieler-Dashboard* (Start-Bildschi
 - Heiler: Die Person der letzten Nacht ist gesperrt (Regel: nicht zweimal hintereinander).
 - Tote sind auf der Bühne nur in derselben Runde und Hälfte (Nacht oder Tag) änderbar. *Morgen* und *Opfer verkünden* zählen zur Nacht. Danach stehen sie bei der Abstimmung gesperrt mit Totenkopf; Korrekturen gehen über das Menü.
 - Heiler und Hexe retten: Wer in dieser Nacht geschützt oder geheilt wurde, wird beim Opfer nicht als tot markiert; ein Hinweis sagt nur, dass jemand überlebt hat, nie wer. Der Gifttrank tötet trotzdem, das Kleine Mädchen schützt der Heiler nicht. „Doch gestorben“ hebt die Rettung auf.
-- Flötenspieler: zwei neue je Nacht, frühere gesperrt („schon verzaubert“).
+- Flötenspieler: zwei neue je Nacht, frühere gesperrt („schon verzaubert“). Sind alle anderen Lebenden verzaubert, endet das Spiel sofort mit seinem Sieg (`fluteWins`). Ist seine Karte keinem Namen zugeordnet, muss genau ein Lebender ohne Rolle unverzaubert sein; könnte er unter Toten ohne bekannte Karte sein, erscheint bei seinem Schritt nur ein Knopf.
+- Sieg (`winnerNow`): Sobald eine Eingabe das Spiel entscheidet, kommt der Endbildschirm. Fehlt einem Lebenden die Rolle, passiert nichts. Steht noch der Schuss des Jägers oder das Gift aus, erscheint nur ein Knopf. Nach „Zurück ins Spiel“ endet das Spiel nicht erneut von selbst.
 - Abstimmung: eine Person; ein Wechsel geht nur über das Zurücknehmen. Weitere Tote des Tages (Jägerschuss) über das Menü.
 - Hexe: je Trank einmal pro Spiel. In der Nacht des Einsatzes lässt er sich noch zurücknehmen, in jeder anderen ist er gesperrt (grau, Schloss, „verbraucht in Nacht X“). *Rückgängig* im Menü geht weiterhin.
 

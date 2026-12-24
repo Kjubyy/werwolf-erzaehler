@@ -427,6 +427,7 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 #step-muted svg.art { color: var(--danger); }
 
 /* Sonderfälle: je Fall ein Knopf, gespielte Fälle markiert */
+#btn-finish { flex: none; }
 #cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); width: 100%; max-width: 520px; }
 #play .stage #cases { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 #cases button { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2); line-height: 1.2; }
@@ -927,6 +928,8 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   #step-cue { font-size: var(--text-m); }
   #cases { grid-template-columns: repeat(4, 1fr); }
   #cases button { min-height: var(--tap); padding: var(--space-1); }
+  /* Handy quer: unter der Steuerung in der freien rechten Spalte (app.js hängt den Knopf dorthin um) */
+  #play > #btn-finish { grid-area: ctrl; align-self: end; min-height: var(--tap); padding-inline: var(--space-2); font-size: var(--text-m); }
   dialog#menu .checklist, dialog#menu .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* schmales Seitenblatt */
 }
 

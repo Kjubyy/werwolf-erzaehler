@@ -70,6 +70,7 @@ Legende: ✅ stimmt · 🔧 korrigiert in Phase 1 · ⚠️ offen / unbelegt · 
 |---|---|
 | Schritte Flötenspieler + Verzauberte | ✅ |
 | Sieger „Flötenspieler gewinnt“ nur im Neumond-Modus | ✅ |
+| Sieg kommt mit Dashboard von selbst, auch durch einen Tod | ✅ |
 
 ## 3. Ereigniskarten (S. 4, 21, 22)
 
@@ -116,7 +117,7 @@ Die früher unbelegten Punkte B1–B6 sind jetzt mit dem Basisspiel-Heft belegt 
 | B3 | Liebende: stirbt einer, stirbt der andere sofort mit; Amor darf sich selbst wählen | S. 6, 15 | Hinweis bei Opfer, Amor-Tipp |
 | B4 | Hexe: je ein Trank pro Spiel, beide auch in derselben Nacht | S. 7 | Hexe-Tipp; Tränke-Zähler folgt in Phase 6 |
 | B5 | Dieb muss tauschen, wenn beide Restkarten Werwölfe sind | S. 9 | Dieb-Tipp |
-| B6 | Sieg Dorf / Werwölfe / Liebende | S. 18 | Sieger wählt weiterhin der Erzähler |
+| B6 | Sieg Dorf / Werwölfe / Liebende | S. 18 | Mit Dashboard und allen Rollen automatisch, sonst wählt der Erzähler. Dorf: alle Werwölfe tot. Werwölfe: alle anderen tot, Gleichstand genügt nicht. Gemischtes Liebespaar: nur noch die beiden leben ([Anleitung](http://www.asamnet.de/~hollwecm/marokko2006/Werwoelfe.pdf)) |
 | B7 | Mädchen darf bei den Werwölfen blinzeln | S. 8 | Werwolf-Tipp, wenn Mädchen im Spiel |
 | B8 | Gleichstand ohne Sündenbock: neu abstimmen, wieder Gleichstand: niemand stirbt | S. 17 | Abstimmungs-Tipp je nach Rollen |
 | B9 | Nachtreihenfolge Basisspiel | S. 13, 24 | ✅ stimmt mit `flow.js` überein |
