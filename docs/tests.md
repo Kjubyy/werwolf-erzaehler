@@ -31,6 +31,7 @@
 
 | Datei | Prüft |
 |---|---|
+| `playtest.cjs` | Befunde aus dem Spieltest: Dashboard-Schalter ohne Tagwechsel, eine Verurteilung, zwei Verzauberte je Nacht, Rettung ohne Namen, Mond bleibt stehen, „Voll“ trotz „Bewegung reduzieren“ |
 | `rewind.cjs` | Von Nacht 3 bis zum ersten Schritt zurück (Klick, ←, Bild↑), exakt rückwärts; Sperre verbrauchter Hexentränke über Nächte, Zurückblättern, Neuladen und Rückgängig |
 | `storage-matrix.cjs` | Speichern und Laden, Szenarien A–N (Tabelle unten) |
 | `second-game.cjs` | Zweites Spiel in derselben Sitzung: Effekt-Ebene ohne SVG-Dorf darüber |
@@ -41,7 +42,7 @@
 | `audio-pause.cjs` | Bleibt der Ton nach der Rückkehr aus dem Hintergrund angehalten, erscheint der Hinweis; sonst nicht |
 | `audio-mode.cjs` | Ohne-Ton-Modus und „Eigene Musik weiterlaufen lassen“ (Sitzung, Speicherung, gesperrte Knöpfe), Standardlautstärke, Hinweis bei der Probe während eines Rollen-Sounds, Taste T in der Hilfe |
 | `audio.cjs` | Messung über das Klang-Protokoll (`?audiolog`): Einblenden ab 0, höchstens zwei Quellen je Schleife, „Nochmal“ spielt dieselbe Datei, Pause im Hintergrund ohne Ereignisse, Probe gibt die Ereignisse wieder frei; Szenen und Stufen im Spiel, Musik-Probe ohne zweite Kopie, Hörprobe-Seite (`tools/hoerprobe.html`) mit allen Klängen, Szenen und Übergängen |
-| `design.cjs` | Darstellung der Oberfläche (Bühne, Effekte, Farben) in mehreren Bildschirmgrößen; Karten auf kleinen Bildschirmen (`W0`), Amor-Rechteck (`W1`), gesperrte Tote (`W2`) |
+| `design.cjs` | Darstellung der Oberfläche (Bühne, Effekte, Farben) in mehreren Bildschirmgrößen; Karten auf kleinen Bildschirmen (`W0`), Amor wie die anderen Schritte (`W1`), gesperrte Tote (`W2`) |
 
 ### Speicher-Szenarien (`storage-matrix.cjs`)
 

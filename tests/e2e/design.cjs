@@ -816,10 +816,8 @@ const checks = {
     if (card.height < 430) fails.push(`Tablet: Karte nur ${Math.round(card.height)} px hoch`);
     if (cue < 20) fails.push(`Tablet: Tipp nur ${cue} px`);
     await o.context.close();
-    // Desktop: Tipp nicht kleiner als Vorschau; Fallkarten nicht breiter als 520 px
+    // Desktop: Fallkarten nicht breiter als 520 px
     o = await play({ width: 1920, height: 1080 });
-    const [c, n] = await o.page.evaluate(() => ['#step-cue', '#up-next'].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
-    if (c < n) fails.push(`Desktop: Tipp ${c} px kleiner als „Als Nächstes“ ${n} px`);
     await toStep(o.page, 'Was ist heute passiert?');
     const cases = await box(o.page, '#cases');
     if (cases.width > 530) fails.push(`Desktop: Fallkarten ${Math.round(cases.width)} px breit`);
@@ -844,7 +842,7 @@ const checks = {
       }
     }
     // Review I2: Schmaler Desktop (1024×768), alle vier Fälle: Die rechte Spalte wäre nur ~300 px breit. Dort bleibt die
-    // liegende Karte, alle Fälle und „Als Nächstes“ stehen ohne Scrollen im Bild (nichts unter der Maske)
+    // liegende Karte, alle Fälle stehen ohne Scrollen im Bild (nichts unter der Maske)
     for (const viewport of [{ width: 1024, height: 768 }, { width: 1180, height: 820 }, { width: 1280, height: 720 }]) {
       o = await play(viewport, { mode: 'neumond', chosen: { neumond: ['werwolf', 'jaeger', 'suendenbock', 'dorfdepp', 'alter'] } });
       await toStep(o.page, 'Was ist heute passiert?');
@@ -852,9 +850,8 @@ const checks = {
       const r = await o.page.evaluate(() => {
         const st = document.querySelector('#play .stage').getBoundingClientRect();
         const last = [...document.querySelectorAll('#cases button')].pop().getBoundingClientRect();
-        const next = document.getElementById('up-next').getBoundingClientRect();
         const masked = [...document.querySelectorAll('#play .more-below')].length;
-        return { n: document.querySelectorAll('#cases button').length, cut: Math.round(Math.max(last.bottom, next.bottom) - st.bottom), masked };
+        return { n: document.querySelectorAll('#cases button').length, cut: Math.round(last.bottom - st.bottom), masked };
       });
       if (r.n !== 4) fails.push(`${viewport.width}: ${r.n} Fälle statt 4`);
       else if (r.cut > 0 || r.masked) fails.push(`${viewport.width}×${viewport.height}, 4 Fälle: ${r.cut} px unter dem Bühnenrand${r.masked ? ', Maske' : ''}`);
@@ -1086,10 +1083,9 @@ const checks = {
         const st = document.querySelector('#play .stage');
         const s = st.getBoundingClientRect();
         const c = document.getElementById('step-cue').getBoundingClientRect();
-        const n = document.getElementById('up-next').getBoundingClientRect();
         const m = getComputedStyle(st);
         const mask = (m.maskImage || m.webkitMaskImage || 'none') !== 'none';
-        return { below: Math.round(st.scrollHeight - st.clientHeight - st.scrollTop), cut: Math.round(Math.max(c.bottom, n.bottom) - s.bottom), mask };
+        return { below: Math.round(st.scrollHeight - st.clientHeight - st.scrollTop), cut: Math.round(c.bottom - s.bottom), mask };
       });
       const hexe = await measure();
       ok(hexe.below > 0 || !hexe.mask, `${viewport.width}px Hexe: Maske ohne Überlauf`);
@@ -1125,11 +1121,11 @@ const checks = {
     infos.push('844px quer: Ereignis antippbar');
     return { errors, info: infos.join('; ') };
   },
-  // 8.2-Review b: Die Maske greift schon ab 1 px Überlauf. Bei 1200×750 mit vier Fällen ragte „Als Nächstes“ 4 px unter den
+  // 8.2-Review b: Die Maske greift schon ab 1 px Überlauf. Bei 1200×750 mit vier Fällen ragte Text 4 px unter den
   // Rand der Eingabe-Spalte, ohne Hinweis (Schwelle lag bei über 4 px). Ganz unten gescrollt ist die Maske wieder weg.
   async P2b_maske_ab_1px(browser) {
     const errors = [];
-    const t = await open(browser, { viewport: { width: 1200, height: 560 }, setup: { mode: 'neumond', chosen: { neumond: ['werwolf', 'jaeger', 'suendenbock', 'dorfdepp', 'alter'] } } });
+    const t = await open(browser, { viewport: { width: 1200, height: 545 }, setup: { mode: 'neumond', chosen: { neumond: ['werwolf', 'jaeger', 'suendenbock', 'dorfdepp', 'alter'] } } });
     const p = t.page;
     await p.click('#btn-quick');
     await toStep(p, 'Was ist heute passiert?');
@@ -1139,15 +1135,15 @@ const checks = {
       .map((e) => ({ cls: e.className, over: e.scrollHeight - e.clientHeight - e.scrollTop, mask: (getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage || 'none') !== 'none' })));
     const before = await measure();
     const cut = before.filter((b) => b.over >= 1);
-    ok(cut.length > 0, `1200×560: Testlage passt ganz (${before.map((b) => `${b.cls} ${b.over}`).join(', ')}); der Check prüft nichts`);
-    for (const b of cut) ok(b.mask, `1200×560, 4 Fälle: ${b.cls} ragt ${b.over} px über den Rand, ohne Maske`);
+    ok(cut.length > 0, `1200×545: Testlage passt ganz (${before.map((b) => `${b.cls} ${b.over}`).join(', ')}); der Check prüft nichts`);
+    for (const b of cut) ok(b.mask, `1200×545, 4 Fälle: ${b.cls} ragt ${b.over} px über den Rand, ohne Maske`);
     await p.$$eval('#play .stage, #play .stage-text', (els) => els.forEach((e) => { e.scrollTop = e.scrollHeight; }));
     await p.waitForTimeout(100);
     const after = await measure();
-    for (const b of after) ok(!b.mask, `1200×560: Maske bleibt ganz unten stehen (${b.cls})`);
+    for (const b of after) ok(!b.mask, `1200×545: Maske bleibt ganz unten stehen (${b.cls})`);
     errors.push(...t.errors);
     await t.context.close();
-    return { errors, info: `1200×560: ${cut.map((b) => `${b.cls} ${b.over} px → Maske`).join(', ')}, unten frei` };
+    return { errors, info: `1200×545: ${cut.map((b) => `${b.cls} ${b.over} px → Maske`).join(', ')}, unten frei` };
   },
   // Polish 8.2 F3: Legt sich die Karte hin (Eingabe-Schritt) oder stellt sie sich auf, springt sie nicht:
   // Im ersten Bild steht sie noch an der alten Oberkante und gleitet dann (nur transform) an ihren Platz.
@@ -1706,35 +1702,28 @@ const checks = {
     ok(errors.length === 0, errors.join(' · '));
     return { errors, info: '7 Größen, alle Schritte der ersten Runde' };
   },
-  // Nur der Amor-Schritt zeigt ein kleines liegendes Rechteck, auf jedem Bildschirm, mit und ohne Spielerliste
-  async W1_amor_rechteck(browser) {
+  // Amor sieht aus wie jeder andere Schritt: breit steht die Karte links, Tipp und Auswahl rechts daneben (kein kleines Rechteck)
+  async W1_amor_wie_andere(browser) {
     const errors = [];
     const infos = [];
     for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 820, height: 1180 }, { width: 1024, height: 768 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
       for (const dashboard of [false, true]) {
         const at = `${viewport.width}×${viewport.height}${dashboard ? ' mit Spielern' : ''}`;
-        const t = await open(browser, { viewport, setup: { mode: 'standard', chosen: { standard: STD }, dashboard, names: NAMES } });
+        const t = await open(browser, { viewport, setup: { mode: 'neumond', chosen: { neumond: [...STD, 'heiler'] }, dashboard, names: NAMES } });
         const p = t.page;
         await p.click('#btn-quick');
         await toStep(p, 'Amor');
         await settled(p);
         const card = await box(p, '#step-card');
-        const stage = await box(p, '#play .stage');
-        ok(card.width > card.height * 2 && card.width <= 420 && card.height <= 120, `${at}: Amor-Karte ${Math.round(card.width)}×${Math.round(card.height)}`);
-        ok(card.y >= stage.y - 1, `${at}: Amor-Karte oben abgeschnitten`);
-        const name = await p.$eval('#step-label', (e) => e.scrollWidth <= e.clientWidth + 1);
-        ok(name, `${at}: Name abgeschnitten`);
-        const cue = await box(p, '#step-cue');
-        const panel = dashboard ? await box(p, '#track-panel') : cue;
-        ok(Math.min(cue.y, panel.y) >= card.y + card.height, `${at}: Tipp oder Auswahl nicht unter der Karte`);
-        await shot(p, `w1-amor-${viewport.width}${dashboard ? '-spieler' : ''}`);
-        if (!dashboard) {
-          await p.click('#btn-next'); // Liebende: wieder die stehende Karte
-          await settled(p);
-          const next = await box(p, '#step-card');
-          ok(next.height > next.width, `${at}: Liebende liegt ebenfalls`);
-          await shot(p, `w1-liebende-${viewport.width}`);
+        if (dashboard && viewport.width >= 1200) {
+          const panel = await box(p, '#track-panel');
+          ok(card.height > card.width && panel.x >= card.x + card.width, `${at}: Auswahl nicht rechts neben der stehenden Karte`);
         }
+        await shot(p, `w1-amor-${viewport.width}${dashboard ? '-spieler' : ''}`);
+        await toStep(p, 'Heiler');
+        await settled(p);
+        const other = await box(p, '#step-card');
+        ok(Math.abs(card.width - other.width) < 2 && Math.abs(card.height - other.height) < 2, `${at}: Amor ${Math.round(card.width)}×${Math.round(card.height)}, Heiler ${Math.round(other.width)}×${Math.round(other.height)}`);
         infos.push(`${at} ${Math.round(card.width)}×${Math.round(card.height)}`);
         errors.push(...t.errors);
         await t.context.close();

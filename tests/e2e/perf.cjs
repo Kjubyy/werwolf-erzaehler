@@ -314,7 +314,7 @@ const checks = {
   // ANIM-03: reduzierte Bewegung → Titel und Spiel im Leerlauf ≤ 1 Bild/s. Übergänge laufen trotzdem zu Ende und
   // landen im Endzustand (Nacht nach dem Start, danach Tag), dann ruht die Schleife wieder
   async ANIM03_reduziert(browser) {
-    const { context, page: p, cdp, errors } = await open(browser, { ctx: { reducedMotion: 'reduce' } });
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' }, ctx: { reducedMotion: 'reduce' } }) /* „Voll“ wäre eine ausdrückliche Wahl für Bewegung */;
     await p.waitForTimeout(1500);
     const title = await measure(p, cdp, 4000);
     await p.click('#btn-quick');
@@ -342,7 +342,7 @@ const checks = {
   // ANIM-03, Wechsel zur Laufzeit (Systemeinstellung ändert sich bei offener App), in beide Richtungen,
   // auf dem Titel und im Spiel: danach stimmt die Bildrate, und nach stop() ruht die Effekt-Ebene ganz
   async ANIM03b_wechsel(browser) {
-    const { context, page: p, cdp, errors } = await open(browser);
+    const { context, page: p, cdp, errors } = await open(browser, { setup: { fx: 'sparsam' } }); // Spiel: „sparsam“ ruht in beiden Fällen
     const rm = (on) => p.emulateMedia({ reducedMotion: on ? 'reduce' : 'no-preference' });
     await p.waitForTimeout(1500);
     await rm(true);
@@ -357,7 +357,7 @@ const checks = {
     await p.waitForTimeout(4500); // Neuaufbau spielt das Aufdecken nach: Funken (≈ 3 s) laufen flüssig aus
     const gRed = await measure(p, cdp, 3000);
     await rm(false);
-    await p.waitForTimeout(1500);
+    await p.waitForTimeout(4500);
     const gBack = await measure(p, cdp, 3000);
     await p.evaluate(() => window.__fx.stop());
     const rest = await measure(p, cdp, 2000);
@@ -366,7 +366,7 @@ const checks = {
     ok(tRed.frames <= 1, `Titel nach Wechsel auf reduziert: ${tRed.frames} Bilder/s`);
     ok(tBack.frames >= 5 && tBack.frames <= 38, `Titel nach Wechsel zurück: ${tBack.frames} Bilder/s (Ziel 30)`);
     ok(gRed.frames <= 1, `Spiel nach Wechsel auf reduziert: ${gRed.frames} Bilder/s`);
-    ok(gBack.frames >= 5 && gBack.frames <= 38, `Spiel nach Wechsel zurück: ${gBack.frames} Bilder/s (Ziel 30)`);
+    ok(gBack.frames <= 1, `Spiel nach Wechsel zurück: ${gBack.frames} Bilder/s (sparsam: 0)`);
     ok(rest.frames === 0 && rest.raf === 0, `nach stop(): ${rest.frames} Bilder/s, ${rest.raf} rAF/s`);
     ok(tBack.live <= 2 && gBack.live <= 2, `zu viele WebGL-Kontexte: Titel ${tBack.live}, Spiel ${gBack.live}`);
     return { errors, info: `Titel ${tRed.frames}/${tBack.frames}, Spiel ${gRed.frames}/${gBack.frames}, nach stop() ${rest.frames}` };
@@ -445,7 +445,10 @@ const checks = {
     const shown = await p.evaluate(() => { const c = document.getElementById('fx'); return !!c && getComputedStyle(c).display !== 'none'; });
     await context.close();
     console.log(`  ANIM05 Einrichtung: ${fmt(wiz)}\n  ANIM05 Titel: ${fmt(title)}`);
-    ok(wiz.frames <= 0.5, `Einrichtung nach Spiel ${wiz.frames} Bilder/s`);
+    // Seit 1.2.0 läuft in der Einrichtung die Titelszene; die Spielebene muss trotzdem stehen
+    ok(!(wiz.timers['fx.js'] > 0), `Einrichtung: ${wiz.timers['fx.js']} fx.js-Timer/s`);
+    ok(wiz.frames > 0 && wiz.frames <= 32, `Einrichtung nach Spiel ${wiz.frames} Bilder/s`);
+    ok(wiz.live === 1, `Einrichtung: ${wiz.live} WebGL-Kontexte`);
     ok(!(title.timers['fx.js'] > 0), `Titel: ${title.timers['fx.js']} fx.js-Timer/s`);
     ok(title.live === 1, `Titel: ${title.live} WebGL-Kontexte`);
     ok(!shown, 'Effekt-Ebene außerhalb des Spiels sichtbar');
@@ -587,7 +590,7 @@ const checks = {
   // ANIM-11: kein Misch-Korn über laufender Szene; IMP-AUDIT-11: Vignette liegt über dem Titel-Canvas
   async ANIM11_korn_vignette(browser) {
     // reduzierte Bewegung: die Titelszene steht still, zwei Aufnahmen unterscheiden sich nur in dem, was wir umschalten
-    const { context, page: p, errors } = await open(browser, { ctx: { reducedMotion: 'reduce' } });
+    const { context, page: p, errors } = await open(browser, { setup: { fx: 'sparsam' }, ctx: { reducedMotion: 'reduce' } });
     await p.waitForFunction(() => document.body.classList.contains('scene'));
     await p.waitForTimeout(1500);
     // Anteil der Bildpunkte, die b gegenüber a um mehr als 6 Stufen (Summe R+G+B) dunkler ist, im fertig zusammengesetzten Bild
@@ -626,7 +629,7 @@ const checks = {
     // Querformat: die Vignette legt keinen Schleier über den Mond (Mondhelligkeit mit / ohne Vignette)
     const moon = {};
     for (const [w, h] of [[960, 540], [844, 390]]) {
-      const q = await open(browser, { viewport: { width: w, height: h }, ctx: { reducedMotion: 'reduce' } });
+      const q = await open(browser, { viewport: { width: w, height: h }, setup: { fx: 'sparsam' }, ctx: { reducedMotion: 'reduce' } });
       await q.page.waitForFunction(() => document.body.classList.contains('scene'));
       await q.page.waitForTimeout(1500);
       // mittlere Luminanz 13×13 um den hellsten Punkt außerhalb von Titel und Knöpfen (das ist der Mond)

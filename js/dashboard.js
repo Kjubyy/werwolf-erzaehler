@@ -2,7 +2,8 @@
 // Alle Änderungen laufen über players.js; die App übergibt nur Zugriff auf den Spielstand.
 import {
   assignableRoles, alivePlayers, player, setRole, setPlayerDead, addPlayer, usePotion, potionLocked, protect, lastProtected,
-  setCard, revive, setMayor, toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
+  setCard, revive, setMayor, toggleLover, toggleCharmed, charmedTonight, CHARMS_PER_NIGHT,
+  setPotionTarget, savedBy, toggleSpared, killSpared, grievingLover, mayorDead, undo, history, withPlayerFields, uniqueNames, VILLAGER, publicLogText,
 } from './players.js';
 import { NIGHT } from './flow.js';
 
@@ -60,6 +61,14 @@ export function isSealed(g, id, stepId) {
   const death = lastDeaths(w).get(id);
   if (!death || death.round !== g.round) return true;
   return !!death.step && half(death.step) !== half(stepId);
+}
+
+// Bei der Abstimmung stirbt nur eine Person: Wer im Schritt dieser Runde schon als tot markiert ist, sperrt die anderen,
+// bis die Wahl zurückgenommen ist. Folgetode (Verliebte) markiert der Vorschlag darunter, weitere das Menü.
+export function condemned(g) {
+  const w = withPlayerFields(g);
+  const last = lastDeaths(w);
+  return w.players.filter((p) => p.dead && last.get(p.id)?.round === g.round && last.get(p.id).step === 'abstimmung');
 }
 
 // Morgen und Opfer zählen zur Nacht davor (wie in der Chronik)
@@ -182,6 +191,17 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
     $('players-dialog').showModal();
   }
 
+  // Beim Opfer schauen alle hin: nur sagen, dass jemand überlebt hat, nie wer.
+  function rescueHints(g, t) {
+    const spared = t.spared[g.round];
+    const kind = spared && !player(g, spared)?.dead ? savedBy(g, spared) : null;
+    const lines = []; // steht der Heiler-Hinweis da, ist er der erste
+    if (kind === 'protect') lines.push('Heute Nacht wurde jemand geschützt und lebt weiter.');
+    if (t.heal === g.round && !player(g, t.healTarget)?.dead) lines.push('Heute Nacht wurde jemand geheilt und lebt weiter.');
+    return lines.map((text, i) => el('div', { class: 'track-hint rescue', role: 'status' }, text,
+      kind && i === 0 ? el('button', { class: 'quiet', onclick: () => go(killSpared(getGame())) }, 'Doch gestorben (z. B. durch Gift)') : null));
+  }
+
   // --- Sonderaktionen im aktuellen Schritt ----------------------------------
   // Hexe ohne Namen nutzbar; die übrigen Helfer brauchen eingetragene Spieler.
   function renderTrack(step) {
@@ -199,6 +219,17 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
             el('span', {}, label), el('small', {}, locked ? art('i-lock') : null, used ? `verbraucht in Nacht ${used}` : 'noch da'));
         };
         parts.push(el('p', { class: 'track-q' }, 'Tränke'), el('div', { class: 'chips' }, potion('heal', 'Heiltrank'), potion('poison', 'Gifttrank')));
+        // Heute Nacht benutzt: festhalten, wen der Trank trifft (freiwillig, ohne Angabe geht es weiter)
+        const died = lastDeaths(withPlayerFields(g));
+        const target = (kind, question, list) => {
+          if (!has() || t[kind] !== g.round) return;
+          parts.push(el('p', { class: 'track-q' }, question), chips(list, {
+            pressed: (p) => t[`${kind}Target`] === p.id,
+            onPick: (p) => go(setPotionTarget(getGame(), kind, p.id)),
+          }));
+        };
+        target('heal', 'Wen heilt sie?', withPlayerFields(g).players.filter((p) => !p.dead || (died.get(p.id)?.round === g.round && !isSealed(g, p.id, step.id))));
+        target('poison', 'Wen vergiftet sie?', alive);
       }
       if (has() && step.id === 'heiler') {
         const last = lastProtected(g);
@@ -216,10 +247,15 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
         }));
       }
       if (has() && step.id === 'floetenspieler') {
-        parts.push(el('p', { class: 'track-q' }, 'Verzaubert'), chips(alive, {
-          pressed: (p) => t.charmed.includes(p.id),
-          disabled: (p) => p.role === 'floetenspieler' && !t.charmed.includes(p.id), // verzaubert sich nicht selbst
-          note: (p) => (p.role === 'floetenspieler' ? 'Flötenspieler' : null),
+        const now = charmedTonight(g);
+        const before = (p) => t.charmed.includes(p.id) && !now.includes(p.id);
+        const full = now.length >= CHARMS_PER_NIGHT;
+        parts.push(el('p', { class: 'track-q' }, `Heute Nacht verzaubert (${now.length}/${CHARMS_PER_NIGHT})`), chips(alive, {
+          cls: 'charm',
+          pressed: (p) => now.includes(p.id),
+          // verzaubert sich nicht selbst; frühere bleiben verzaubert; nach zweien ist Schluss, bis eine Wahl zurückgenommen ist
+          disabled: (p) => !now.includes(p.id) && (p.role === 'floetenspieler' || before(p) || full),
+          note: (p) => (p.role === 'floetenspieler' ? 'Flötenspieler' : before(p) ? 'schon verzaubert' : null),
           onPick: (p) => go(toggleCharmed(getGame(), p.id)),
         }));
       }
@@ -231,13 +267,24 @@ export function initDashboard({ getGame, go, art, onToggle = () => {} }) {
       }
       if (has() && (step.id === 'opfer' || step.id === 'abstimmung')) {
         const victims = victimChoices(g, step.id);
-        parts.push(el('p', { class: 'track-q' }, step.id === 'opfer' ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?'), chips(victims, {
+        const night = step.id === 'opfer';
+        const verdict = night ? [] : condemned(g);
+        const question = el('p', { class: 'track-q' }, night ? 'Wer ist heute Nacht gestorben?' : 'Wer wurde verurteilt?',
+          verdict.length ? el('small', {}, ' Zum Ändern erst die Auswahl zurücknehmen.') : null);
+        parts.push(question, chips(victims, {
           cls: 'death',
+          disabled: (p) => verdict.length > 0 && !p.dead,
           seal: (p) => (isSealed(g, p.id, step.id) ? art('totenkopf') : null),
           pressed: (p) => p.dead,
           note: (p) => stageNote(g, p),
-          onPick: (p) => go(p.dead ? revive(getGame(), p.id) : setPlayerDead(getGame(), p.id, true)),
+          onPick: (p) => {
+            const cur = getGame();
+            if (p.dead) go(revive(cur, p.id));
+            else if (night && savedBy(cur, p.id)) go(toggleSpared(cur, p.id));
+            else go(setPlayerDead(cur, p.id, true));
+          },
         }));
+        if (night) parts.push(...rescueHints(g, t));
         // Die Karte wird beim Tod aufgedeckt: Ohne diese Angabe riefe die App die tote Rolle weiter auf.
         // Über alle Toten, nicht nur die Liste: Eine übergangene Frage kommt so wieder.
         // Immer nur eine Frage; die nächste rückt nach der Antwort nach.

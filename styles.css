@@ -210,6 +210,13 @@ body.scene #title-canvas { display: block; }
 body.scene #horizon, body.scene #fx { display: none; }
 body.scene .title-view .cover-art { display: none; }
 body.scene:has(#start.active)::after { display: none; }
+/* Startseite im selben gedämpften Gold wie die Nacht im Spiel */
+body:has(#start.active) {
+  --accent: #cfa04f; --primary-bg: #2d2412; --primary-text: #e8cb86; --primary-line: #b8913f;
+}
+/* Einrichtung über der Szene: gleichmäßiger Schleier, damit Text und Felder lesbar bleiben */
+body.scene.wiz .wizard::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: rgb(8 11 22 / 0.62); }
+body.scene.wiz .wiz-nav { background: none; }
 /* weicher dunkler Verlauf über der Szene, unter Titel und Knöpfen: Text bleibt auf der bewegten Szene lesbar */
 body.scene .title-view::before {
   content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
@@ -428,9 +435,7 @@ body.optional #play .stage, body.gate #play .stage, body.track #play .stage { ov
 #cases button.played { border: var(--border-w-strong) solid var(--accent); }
 #cases button.played::after { content: 'gespielt'; font-size: var(--text-xs); color: var(--accent); font-variant: small-caps; letter-spacing: 0.06em; }
 
-#up-next, #end-recap { color: var(--muted); font-size: clamp(var(--text-m), 2.2vmin, var(--text-l)); font-family: var(--book); }
-#up-next { display: inline-flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; justify-content: center; }
-#up-next svg.art { width: 1.2em; height: 1.2em; }
+#end-recap { color: var(--muted); font-size: clamp(var(--text-m), 2.2vmin, var(--text-l)); font-family: var(--book); }
 #end-recap { line-height: 1.5; text-wrap: pretty; }
 #end-recap small { font-size: 0.85em; }
 
@@ -637,9 +642,8 @@ body.playing #step-icon { cursor: pointer; } /* Antippen stoppt den laufenden To
    stehen rechts (siehe unten); schmaler wäre die rechte Spalte zu eng für die Fall-Knöpfe. */
 @media not all and (min-width: 1200px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
   body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { flex-shrink: 0; overflow: visible; }
-  /* Abfrage-Schritt: erst die Frage, dann Tipp und Vorschau */
+  /* Abfrage-Schritt: erst die Frage, dann der Tipp */
   body.track #step-cue { order: 1; }
-  body.track #up-next { order: 2; }
 
   body.optional #step-card, body.gate #step-card, body.track #step-card { height: auto; aspect-ratio: auto; width: min(100%, 520px); }
   body.optional .card-inner, body.gate .card-inner, body.track .card-inner { height: auto; }
@@ -788,7 +792,7 @@ body.fx #play::before { display: none; }
   input[type="range"]:active::-webkit-slider-thumb { scale: none; }
   body.playing #step-card::after { animation: none; opacity: 1; } /* ruhiger Ring statt Glimmen */
   #play .stage.enter .card-inner, #play .stage.enter .stage-text,
-  body:is(.optional, .gate, .track, .amor) #play .stage.enter .card-inner { animation: fade 0.2s ease both; }
+  body:is(.optional, .gate, .track) #play .stage.enter .card-inner { animation: fade 0.2s ease both; }
   #phase-banner.show { animation: fade-banner 1.4s ease both; }
   @keyframes fade { from { opacity: 0; } }
   @keyframes fade-banner { 0%, 100% { opacity: 0; } 15%, 75% { opacity: 1; } }
@@ -920,7 +924,7 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   body.optional #step-icon, body.gate #step-icon, body.track #step-icon { width: 44px; }
   body.optional #step-label, body.gate #step-label, body.track #step-label { font-size: var(--text-xl); }
   body.optional .card-front, body.gate .card-front, body.track .card-front { padding: var(--space-2) var(--space-3); }
-  #step-cue, #up-next { font-size: var(--text-m); }
+  #step-cue { font-size: var(--text-m); }
   #cases { grid-template-columns: repeat(4, 1fr); }
   #cases button { min-height: var(--tap); padding: var(--space-1); }
   dialog#menu .checklist, dialog#menu .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* schmales Seitenblatt */
@@ -956,7 +960,6 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
   }
   /* Eingabe-Schritte: Die Karte bleibt stehen und an ihrem Platz, Tipp oben rechts, Eingaben darunter (kein Layoutsprung) */
   #step-cue { max-width: 46ch; }
-  #up-next { justify-content: flex-start; }
   /* Eingabe-Schritte: Spalte oben statt mittig (bis 10 % der Bühne über der Kartenoberkante), damit rechts unten der
      Horizont für die Sonne frei bleibt (DESIGN.md: möglichst knapp über den Hügeln); ab 1600 px bündig mit der Karte */
   body.optional #play .stage .stage-text, body.gate #play .stage .stage-text, body.track #play .stage .stage-text { align-self: flex-start; margin-top: calc((100cqh - min(100cqh, 620px)) / 2); }
@@ -979,6 +982,10 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 }
 
 /* Großer TV aus der Ferne: alles größer, Fokus deutlich sichtbar für die Fernbedienung */
+/* Neben der Textspalte bleibt ein Streifen Himmel frei: Dort steht der Mond die ganze Nacht, ohne auszuweichen (fx.js) */
+@media (min-width: 1200px) and (min-aspect-ratio: 1/1) and (min-height: 541px) {
+  body:not(.ended) #play .stage { padding-right: clamp(110px, 9vw, 170px); }
+}
 @media (min-width: 1600px) and (min-height: 800px) {
   html { font-size: 125%; }
   button:focus-visible { outline-width: 5px; outline-offset: 4px; }
@@ -1019,7 +1026,6 @@ dialog#menu[open] { animation: sheet-up 0.28s var(--ease-out); }
 @media (min-width: 700px) and (orientation: portrait) {
   #step-card { --card-h: calc(var(--card-scale) * min(52vh, 620px, 72cqh)); }
   #step-cue { font-size: var(--text-xl); max-width: 40ch; }
-  #up-next { font-size: var(--text-l); }
   #dots li { max-width: none; }
 }
 /* Spielende: Medaillon bleibt rund, auch in der kleinen Karte */
@@ -1040,19 +1046,7 @@ body.ended #step-icon { width: calc(var(--card-h) * 0.48); height: calc(var(--ca
 
 /* Kleine stehende Karte (schmales Handy, Handy quer): kleineres Medaillon, Name passt auch zweizeilig über die Eck-Raute */
 @media (max-width: 374px), (orientation: landscape) and (max-height: 540px) {
-  body:not(.optional, .gate, .track, .amor, .ended) .card-front { padding-block: 12% 14%; }
-  body:not(.optional, .gate, .track, .amor, .ended) #step-icon { width: 56%; }
-  body:not(.optional, .gate, .track, .amor, .ended) #step-label { padding-inline: 4%; font-size: var(--text-l); }
+  body:not(.optional, .gate, .track, .ended) .card-front { padding-block: 12% 14%; }
+  body:not(.optional, .gate, .track, .ended) #step-icon { width: 56%; }
+  body:not(.optional, .gate, .track, .ended) #step-label { padding-inline: 4%; font-size: var(--text-l); }
 }
-
-/* Amor: auf jedem Bildschirm ein kleines liegendes Rechteck statt der großen Karte, Tipp und Auswahl darunter.
-   Steht am Ende, damit es vor den Regeln der Layouts und Eingabe-Schritte gilt. */
-body.amor #play .stage { flex-direction: column; justify-content: safe center; gap: var(--space-4); overflow-y: auto; }
-body.amor #step-card { height: auto; aspect-ratio: auto; width: min(100%, 300px); }
-body.amor .card-inner { height: auto; }
-body.amor .card-front { position: relative; flex-direction: row; justify-content: center; padding: var(--space-2) var(--space-4); gap: var(--space-3); }
-body.amor .card-front::before, body.amor .card-front::after, body.amor .card-back { display: none; }
-body.amor #step-icon { width: 52px; }
-body.amor #step-label { width: auto; flex: none; padding: 0; background: none; border: 0; clip-path: none; font-size: var(--text-2xl); text-align: left; }
-body.amor #play .stage .stage-text { flex: none; align-self: center; align-items: center; text-align: center; width: 100%; max-width: 560px; max-height: none; margin-top: 0; overflow: visible; }
-@media (prefers-reduced-motion: no-preference) { body.amor #play .stage.enter .card-inner { animation: rise 0.35s var(--ease-out) both; } }

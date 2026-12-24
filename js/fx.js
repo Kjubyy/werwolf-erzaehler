@@ -3,8 +3,9 @@
 // der lebendige Hintergrund aus living.js (Mondlauf, Wetter, erlöschende Fenster, Himmel je Schritt)
 // und ein Partikel-Pool für Aufdecken, Ereigniskarte und Sieg.
 // Liest nur Ereignisse aus fxevents.js und den Zustand aus living.js, verändert nie den Spielzustand.
-// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so großer Partikelvorrat, Szene als Standbild.
-import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState, IDLE_MS, IDLE_FPS, planFor } from './title-scene.js';
+// Qualität: 'aus' | 'sparsam' | 'voll'. „Bewegung reduzieren“: halb so großer Partikelvorrat, Szene als Standbild,
+// außer der Nutzer hat ausdrücklich „Voll“ gewählt (standsStill).
+import { SCENE_VERT, sceneFrag, FLY_VERT, FLY_FRAG, fireflyData, fireflyDensity, FOCUS, adaptScale, adaptState, IDLE_MS, IDLE_FPS, planFor, standsStill, shootingStar, starUniform } from './title-scene.js';
 export { adaptScale, adaptState }; // Tests prüfen die Anpassung über fx.js
 
 export const QUALITIES = ['aus', 'sparsam', 'voll'];
@@ -171,6 +172,11 @@ export class FxLayer {
     this.onVisible = () => (document.hidden ? this.stop() : this.kick());
   }
 
+  // Standbild ohne Drift: „Bewegung reduzieren“ ohne ausdrückliche Wahl von „Voll“
+  get still() {
+    return standsStill(this.quality, this.reduced);
+  }
+
   get enabled() {
     return this.quality !== 'aus' && !this.failed;
   }
@@ -224,7 +230,7 @@ export class FxLayer {
         uTime: { value: 0 }, uFog: { value: 1 }, uFade: { value: 0 }, uHalf: { value: 0.5 },
         uScale: { value: 0.5 }, uNight: { value: 1 }, uDawn: { value: 0 }, uSunX: { value: 0.4 }, uSunDisc: { value: 1 }, uSunY: { value: 0.2 }, uSunR: { value: 0.055 }, uSunRise: { value: 0.3 }, uSunA: { value: 1 }, uMoonA: { value: 0 }, uMoonSet: { value: 0 },
         uDisc: { value: 1 }, uPhase: { value: 1 }, uMist: { value: 0 }, uRain: { value: 0 }, uRainLines: { value: 1 }, uGloom: { value: 0 },
-        uShift: { value: 0 }, uDark: { value: 0 }, uTintAmt: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) },
+        uShift: { value: 0 }, uDark: { value: 0 }, uTintAmt: { value: 0 }, uTint: { value: new T.Vector3(...PALETTE.night) }, uStar: { value: new Float32Array(4) },
       },
     });
     this.sky = new T.Mesh(new T.PlaneGeometry(2, 2), this.skyMat);
@@ -249,7 +255,7 @@ export class FxLayer {
     }
     // gespeicherter lebendiger Zustand gilt sofort (Neuladen, Effekte eingeschaltet): kein Überblenden
     if (this.living) {
-      Object.assign(this.state, livingTargets(this.living, this));
+      Object.assign(this.state, livingTargets(this.living, { quality: this.quality, reduced: this.still }));
       this.arc = this.living.moonArc;
     }
     { // bei „Bewegung reduzieren“ halb so großer Partikelvorrat (große Effekte fallen kleiner aus); Himmel wie immer, als Standbild
@@ -314,6 +320,14 @@ export class FxLayer {
     return out;
   }
 
+  // Karte und Textspalte über die volle Höhe der Bühne: Dort kann im nächsten Schritt Inhalt stehen (Tipp, Auswahl, Fälle)
+  stageColumns() {
+    const stage = document.querySelector('#play.active .stage')?.getBoundingClientRect();
+    if (!stage) return [];
+    return ['#step-card', '.stage-text'].map((sel) => document.querySelector(`#play ${sel}`).getBoundingClientRect())
+      .map((b) => ({ left: b.left, right: b.right, top: stage.top, bottom: stage.bottom }));
+  }
+
   // Freie Stelle für den Mond suchen: Kandidaten im oberen Teil gegen die Rechtecke der Inhalte prüfen.
   // Gibt es keine, bleibt nur der Schein am oberen Rand (ohne Mondscheibe).
   placeMoon() {
@@ -322,26 +336,34 @@ export class FxLayer {
     const r = Math.max(14, Math.min(60, Math.min(w, h) * 0.045));
     const gap = Math.max(10, r * 0.5); // Abstand der Scheibe zu jedem Inhalt
     const rects = this.obstacles();
-    const clear = (x, y, rad) => rects.every((b) => {
+    const free = (list, x, y, rad) => list.every((b) => {
       const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
       return dx * dx + dy * dy > rad * rad;
     });
-    const fits = (x, y) => x - r >= gap && x + r <= w - gap && y - r >= gap && y <= h * 0.55 && clear(x, y, r + gap);
+    const fits = (x, y) => x - r >= gap && x + r <= w - gap && y - r >= gap && y <= h * 0.55 && free(rects, x, y, r + gap);
     let pick = null;
+    const roomy = [...rects, ...this.stageColumns()];
+    const calm = (x, y) => fits(x, y) && free(roomy, x, y, r + gap);
     const cur = this.moon;
     const arc = this.arc ?? 0.35;
     if (cur?.disc && Math.abs(cur.r - r) < 1 && this.placedArc === arc && fits(cur.x, cur.y)) pick = [cur.x, cur.y]; // nicht unnötig umziehen
     else {
       // möglichst nah an der Stelle der Mondbahn für diese Runde (living.js), sonst die nächste freie
-      const t = arcTarget(arc);
+      // Zuerst eine Stelle, die in jedem Schritt frei bleibt (neben den Spalten der Bühne), dann springt er die ganze Nacht nicht.
+      // Gibt es die nicht (Handy), bleibt er innerhalb der Nacht so nah wie möglich an seiner letzten Stelle.
+      const t = this.placedArc === arc && this.moonHome ? { x: this.moonHome[0] / w, y: this.moonHome[1] / h } : arcTarget(arc);
       const step = Math.max(12, r * 0.6);
-      let best = Infinity;
-      for (let y = r + gap; y <= h * 0.55; y += step) {
-        for (let x = r + gap; x <= w - r - gap; x += step) {
-          const score = Math.abs(y / h - t.y) + Math.abs(x / w - t.x) * 0.6;
-          if (score < best && fits(x, y)) { best = score; pick = [x, y]; }
+      for (const test of [calm, fits]) {
+        let best = Infinity;
+        for (let y = r + gap; y <= h * 0.55; y += step) {
+          for (let x = r + gap; x <= w - r - gap; x += step) {
+            const score = Math.abs(y / h - t.y) + Math.abs(x / w - t.x) * 0.6;
+            if (score < best && test(x, y)) { best = score; pick = [x, y]; }
+          }
         }
+        if (pick) break;
       }
+      if (pick) this.moonHome = pick;
     }
     this.placedArc = arc;
     const big = Math.max(30, r * 1.4);
@@ -598,7 +620,7 @@ export class FxLayer {
   // Wird bei jedem Rendern aufgerufen: gleicher Zustand kostet nichts. Ohne Szene nur merken.
   setLiving(l) {
     if (!l) return;
-    const t = livingTargets(l, this);
+    const t = livingTargets(l, { quality: this.quality, reduced: this.still });
     const key = [t.phase, t.rain, t.mist, t.gloom.toFixed(3), t.shift.toFixed(3), t.dark, t.rainLines, l.moonArc].join('|');
     if (key === this.livingKey) return;
     this.livingKey = key;
@@ -635,10 +657,15 @@ export class FxLayer {
     this.timer = setTimeout(() => { this.timer = 0; this.raf = requestAnimationFrame((t) => this.frame(t)); }, wait);
   }
 
+  // Sternschnuppe des Augenblicks: nur nachts, nur bei „voll“ („sparsam“ ruht, sie bliebe als Strich stehen)
+  star() {
+    return this.quality === 'voll' && !this.still && !this.dialog && this.state.night > 0.9 ? shootingStar(this.sceneTime) : null;
+  }
+
   gap(now = performance.now()) {
     return frameGap({
       quality: this.quality, sparks: this.clock < this.alive, busy: this.tweens.length > 0,
-      idle: now - this.activeAt, rain: this.state.rain > 0.01, dialog: this.dialog, reduced: this.reduced,
+      idle: this.star() ? 0 : now - this.activeAt, rain: this.state.rain > 0.01, dialog: this.dialog, reduced: this.still,
     });
   }
 
@@ -661,7 +688,7 @@ export class FxLayer {
     const s = adaptScale(this.ad, real, this.planned, now);
     if (s !== this.scale) { this.scale = s; this.size(); }
     this.clock += dt;
-    if (!this.reduced) this.sceneTime += dt; // „Bewegung reduzieren“: Wolken, Nebel und Funkeln stehen still
+    if (!this.still) this.sceneTime += dt; // Standbild: Wolken, Nebel und Funkeln stehen still
     const finished = [];
     this.tweens = this.tweens.filter((t) => {
       const k = (this.clock - t.start) / t.secs;
@@ -696,12 +723,14 @@ export class FxLayer {
     if (this.tweens.some((t) => t.key === 'sunY')) { u.uSunX.value = s.sunX; u.uSunY.value = s.sunY; } // kleiner Umzug: gleiten
     u.uSunA.value = 1 - s.sunSwap; // Umzug: die ganze Sonne kurz weg
     u.uSunDisc.value = s.sunDisc * (1 - s.sunSwap);
-    u.uFog.value = 0.45 + s.fog + 0.7 * s.gloom; // Grundnebel, nachts dichter, mit jedem Toten dichter
+    const byDay = 0.3 + 0.7 * s.night; // am Morgen lichtet sich der Nebel deutlich, auch bei Nebelwetter und vielen Toten
+    u.uFog.value = (0.45 + s.fog + 0.7 * s.gloom) * byDay; // Grundnebel, nachts dichter, mit jedem Toten dichter
     u.uTintAmt.value = s.tintAmt;
     u.uTint.value.set(...s.tint);
     u.uPhase.value = s.phase;
     u.uRain.value = s.rain;
-    u.uMist.value = s.mist;
+    u.uMist.value = s.mist * byDay;
+    starUniform(u.uStar.value, this.star(), u.uHalf.value);
     u.uRainLines.value = s.rainLines ?? 1;
     u.uGloom.value = s.gloom;
     u.uShift.value = s.shift;

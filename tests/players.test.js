@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, next, prev, confirmEvent, currentStep, setDead } from '../js/game.js';
 import { parseGame, serializeGame } from '../js/storage.js';
 import {
+  setPotionTarget, savedBy, toggleSpared, killSpared, charmedTonight,
   setPlayers, addPlayer, setRole, setPlayerDead, usePotion, protect, lastProtected, setMayor,
   toggleLover, toggleCharmed, grievingLover, mayorDead, undo, history, assignableRoles, withPlayerFields,
   cleanName, uniqueNames, setCard, revive, publicLogText, potionLocked,
@@ -325,4 +326,51 @@ test('Verlauf im Menü mit Hausregel: auch bei Toten keine Rolle', () => {
   let g = setRole({ ...base(), callDead: true }, 'p2', 'hexe');
   g = setPlayerDead(g, 'p2', true);
   assert.deepEqual(history(g).map((e) => publicLogText(g, e.text)), ['Ben ist tot', 'Ben: Karte vergeben']);
+});
+
+test('Flötenspieler: zwei neue je Nacht, frühere bleiben verzaubert und gesperrt', () => {
+  let g = toggleCharmed(toggleCharmed(base(), 'p1'), 'p2');
+  assert.equal(toggleCharmed(g, 'p3'), g, 'dritte Person in derselben Nacht');
+  assert.deepEqual(toggleCharmed(toggleCharmed(g, 'p2'), 'p3').track.charmed, ['p1', 'p3'], 'zurücknehmen, dann neu wählen');
+  g = toRound(g, 2);
+  assert.deepEqual(charmedTonight(g), []);
+  assert.equal(toggleCharmed(g, 'p1'), g, 'aus Nacht 1: gesperrt');
+  g = toggleCharmed(g, 'p3');
+  assert.deepEqual(g.track.charmed, ['p1', 'p2', 'p3']);
+  // Spielstand ohne charmedAt: gilt als früher verzaubert
+  const old = { ...g, track: { ...g.track, charmedAt: undefined } };
+  assert.equal(toggleCharmed(parseGame(serializeGame(old)), 'p1').track.charmed.length, 3);
+  assert.deepEqual(parseGame(serializeGame(g)).track.charmedAt, g.track.charmedAt);
+});
+
+test('Hexe: Heiltrank merkt sich, wen er rettet; ein schon markierter Toter lebt wieder', () => {
+  let g = base();
+  assert.equal(setPotionTarget(g, 'heal', 'p1'), g, 'ohne Trank kein Ziel');
+  g = setPotionTarget(usePotion(setPlayerDead(setRole(g, 'p1', 'seherin'), 'p1', true), 'heal', true), 'heal', 'p1');
+  assert.equal(g.players[0].dead, false);
+  assert.deepEqual(g.dead, []);
+  assert.equal(savedBy(g, 'p1'), 'heal');
+  assert.equal(savedBy(parseGame(serializeGame(g)), 'p1'), 'heal');
+  assert.equal(savedBy(toRound(g, 2), 'p1'), null, 'gilt nur für diese Nacht');
+  assert.equal(usePotion(g, 'heal', false).track.healTarget, null);
+  assert.equal(publicLogText(g, g.log.at(-1).text), 'Hexe hat jemanden geheilt');
+});
+
+test('Heiler: schützt vor den Werwölfen, nicht vor Gift und nicht das Mädchen', () => {
+  let g = protect(base(), 'p2');
+  assert.equal(savedBy(g, 'p2'), 'protect');
+  assert.equal(savedBy(g, 'p1'), null);
+  assert.equal(toggleSpared(g, 'p1'), g);
+  const spared = toggleSpared(g, 'p2');
+  assert.equal(spared.track.spared[1], 'p2');
+  assert.equal(spared.players[1].dead, false);
+  assert.ok(!spared.log.at(-1).text.includes('Ben'), 'Verlauf nennt keinen Namen');
+  assert.deepEqual(toggleSpared(spared, 'p2').track.spared, {});
+  const killed = killSpared(spared);
+  assert.equal(killed.players[1].dead, true);
+  assert.deepEqual(killed.track.spared, {});
+  assert.equal(undo(killed).track.spared[1], 'p2');
+  assert.equal(savedBy(setPotionTarget(usePotion(g, 'poison', true), 'poison', 'p2'), 'p2'), null, 'Gift tötet trotzdem');
+  const girl = { ...g, players: g.players.map((p) => (p.id === 'p2' ? { ...p, role: 'maedchen' } : p)) };
+  assert.equal(savedBy(girl, 'p2'), null);
 });

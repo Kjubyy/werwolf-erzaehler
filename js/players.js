@@ -2,8 +2,10 @@
 // Rein und unveränderlich wie game.js. Der Erzähler entscheidet; die App schlägt Folgen nur vor.
 //
 // game.players: [{ id, name, role, dead }]          role: Rollen-ID, 'dorf' (Dorfbewohner) oder null
-// game.track:   { heal, poison, protect, mayor, lovers, charmed }
-//               heal/poison: Runde des Einsatzes oder null; protect: { [runde]: spielerId }
+// game.track:   { heal, poison, healTarget, poisonTarget, protect, spared, mayor, lovers, charmed, charmedAt }
+//               heal/poison: Runde des Einsatzes oder null; healTarget/poisonTarget: wen der Trank traf (oder null);
+//               protect: { [runde]: spielerId }; spared: { [runde]: spielerId } beim Opfer angetippt, aber geschützt oder geheilt;
+//               charmedAt: { [spielerId]: runde } (fehlt in älteren Spielständen: gilt als früher verzaubert)
 // game.log:     [{ n, round, phase, step, text, before }] – before erlaubt das Rückgängigmachen;
 //               step: Schritt-ID beim Eintrag; roleOf: Spieler, dessen Rolle gesetzt wurde; card: über die
 //               Kartenfrage (alle drei fehlen in älteren Spielständen)
@@ -15,7 +17,7 @@ const TITLE_ROLES = new Set(['hauptmann']); // Bürgermeister ist ein Titel, kei
 const MAX_NAME = 24;
 const MAX_PLAYERS = 40;
 
-export const emptyTrack = () => ({ heal: null, poison: null, protect: {}, mayor: null, lovers: [], charmed: [] });
+export const emptyTrack = () => ({ heal: null, poison: null, healTarget: null, poisonTarget: null, protect: {}, spared: {}, mayor: null, lovers: [], charmed: [], charmedAt: {} });
 
 export function withPlayerFields(g) {
   return {
@@ -170,7 +172,53 @@ export function usePotion(g, kind, used) {
   const t = withPlayerFields(g).track;
   if (!!t[kind] === used || potionLocked(g, kind)) return g;
   const name = kind === 'heal' ? 'Heiltrank' : 'Gifttrank';
-  return act(g, used ? `Hexe: ${name} benutzt` : `Hexe: ${name} wieder verfügbar`, (x) => ({ ...x, track: { ...x.track, [kind]: used ? g.round : null } }));
+  return act(g, used ? `Hexe: ${name} benutzt` : `Hexe: ${name} wieder verfügbar`, (x) => ({ ...x, track: { ...x.track, [kind]: used ? g.round : null, [`${kind}Target`]: null } }));
+}
+
+// Wen der Trank dieser Nacht trifft; erneutes Antippen nimmt die Wahl zurück. Wer heute Nacht schon als tot
+// markiert war und geheilt wird, lebt sofort wieder.
+export function setPotionTarget(g, kind, id) {
+  const t = withPlayerFields(g).track;
+  const p = player(g, id);
+  if (!p || (kind !== 'heal' && kind !== 'poison') || t[kind] !== g.round) return g;
+  const key = `${kind}Target`;
+  if (t[key] === id) return act(g, `Hexe: Wahl für ${kind === 'heal' ? 'Heiltrank' : 'Gifttrank'} zurückgenommen`, (x) => ({ ...x, track: { ...x.track, [key]: null } }));
+  if (kind === 'poison' && p.dead) return g;
+  return act(g, kind === 'heal' ? `Hexe heilt ${p.name}` : `Hexe vergiftet ${p.name}`, (x) => {
+    const next = { ...x, track: { ...x.track, [key]: id } };
+    if (kind !== 'heal' || !p.dead) return next;
+    return syncRoles({ ...next, players: next.players.map((q) => (q.id === id ? { ...q, dead: false } : q)) }, id, p.role);
+  });
+}
+
+// Überlebt dieser Spieler den Angriff der Nacht? 'heal' (Hexe), 'protect' (Heiler) oder null.
+// Der Gifttrank tötet trotzdem; der Heiler schützt das Kleine Mädchen nicht (docs/regeln.md).
+export function savedBy(g, id) {
+  const t = withPlayerFields(g).track;
+  if (t.poison === g.round && t.poisonTarget === id) return null;
+  if (t.heal === g.round && t.healTarget === id) return 'heal';
+  return t.protect[g.round] === id && player(g, id)?.role !== 'maedchen' ? 'protect' : null;
+}
+
+// Beim Opfer angetippt, aber gerettet: Die Person bleibt am Leben, gemerkt wird nur, dass es sie gab.
+export function toggleSpared(g, id) {
+  const p = player(g, id);
+  const t = withPlayerFields(g).track;
+  if (!p || p.dead) return g;
+  const on = t.spared[g.round] === id;
+  if (!on && !savedBy(g, id)) return g;
+  const { [g.round]: _, ...rest } = t.spared;
+  return act(g, on ? 'Rettung zurückgenommen' : 'Jemand hat die Nacht überlebt', (x) => ({ ...x, track: { ...x.track, spared: on ? rest : { ...rest, [g.round]: id } } }));
+}
+
+// Doch gestorben (z. B. Gifttrank ohne eingetragenes Ziel): Rettung aufheben und als tot markieren, ein Eintrag im Verlauf
+export function killSpared(g) {
+  const { [g.round]: id, ...rest } = withPlayerFields(g).track.spared;
+  const p = player(g, id);
+  if (!p || p.dead) return g;
+  return act(g, `${nameOf(g, id)} ist tot`, (x) => syncRoles({
+    ...x, track: { ...x.track, spared: rest }, players: x.players.map((q) => (q.id === id ? { ...q, dead: true } : q)),
+  }, id, p.role));
 }
 
 // Heiler: nicht zweimal hintereinander dieselbe Person (Neumond S. 27)
@@ -199,15 +247,23 @@ export function toggleLover(g, id) {
   return act(g, on ? `${p.name} nicht mehr verliebt` : `${p.name} ist verliebt`, (x) => ({ ...x, track: { ...x.track, lovers: next } }));
 }
 
+// Zwei neue Spieler je Nacht (Neumond S. 28); wer in einer anderen Nacht verzaubert wurde, bleibt es bis zum Spielende.
+export const CHARMS_PER_NIGHT = 2;
+export function charmedTonight(g) {
+  const t = withPlayerFields(g).track;
+  return t.charmed.filter((id) => t.charmedAt[id] === g.round);
+}
 export function toggleCharmed(g, id) {
   const p = player(g, id);
-  const charmed = withPlayerFields(g).track.charmed;
+  const { charmed, charmedAt } = withPlayerFields(g).track;
   if (!p) return g;
   const on = charmed.includes(id);
   // Neumond S. 28: Der Flötenspieler verzaubert sich nicht selbst; Tote werden nicht mehr verzaubert
-  if (!on && (p.dead || p.role === 'floetenspieler')) return g;
+  if (!on && (p.dead || p.role === 'floetenspieler' || charmedTonight(g).length >= CHARMS_PER_NIGHT)) return g;
+  if (on && charmedAt[id] !== g.round) return g; // aus einer früheren Nacht: gesperrt, Korrektur nur über „Rückgängig“
+  const { [id]: _, ...rest } = charmedAt;
   const next = on ? charmed.filter((x) => x !== id) : [...charmed, id];
-  return act(g, on ? `${p.name} nicht mehr verzaubert` : `${p.name} ist verzaubert`, (x) => ({ ...x, track: { ...x.track, charmed: next } }));
+  return act(g, on ? `${p.name} nicht mehr verzaubert` : `${p.name} ist verzaubert`, (x) => ({ ...x, track: { ...x.track, charmed: next, charmedAt: on ? rest : { ...rest, [id]: g.round } } }));
 }
 
 // --- Folgen als Vorschlag (die App markiert nichts von selbst) ----------
@@ -258,6 +314,8 @@ const SECRETS = [
   [/^(.*) ist verzaubert$/, 'Flötenspieler hat jemanden verzaubert'],
   [/^(.*) nicht mehr verzaubert$/, 'Flötenspieler: Verzauberung zurückgenommen'],
   [/^Heiler schützt (.*)$/, 'Heiler hat jemanden geschützt'],
+  [/^Hexe heilt (.*)$/, 'Hexe hat jemanden geheilt'],
+  [/^Hexe vergiftet (.*)$/, 'Hexe hat jemanden vergiftet'],
 ];
 export function publicLogText(g, text) {
   const dead = new Set(withPlayerFields(g).players.filter((p) => p.dead).map((p) => p.name));

@@ -7,7 +7,7 @@ Alles hier ist **optional** und per Schalter *Spieler-Dashboard* (Start-Bildschi
 | Feld | Inhalt |
 |---|---|
 | `game.players` | `[{id, name, role, dead}]`, Rolle `dorf` = Dorfbewohner |
-| `game.track` | `heal`, `poison` (Runde des Einsatzes), `protect {runde: id}`, `mayor`, `lovers[2]`, `charmed[]` |
+| `game.track` | `heal`, `poison` (Runde des Einsatzes), `healTarget`, `poisonTarget` (wen der Trank traf), `protect {runde: id}`, `spared {runde: id}` (beim Opfer angetippt, aber gerettet), `mayor`, `lovers[2]`, `charmed[]`, `charmedAt {id: runde}` |
 | `game.log` | Verlauf, jeder Eintrag mit Zustand **davor** → `undo()` stellt ihn wieder her |
 
 ## Regeln, die die App übernimmt
@@ -15,6 +15,9 @@ Alles hier ist **optional** und per Schalter *Spieler-Dashboard* (Start-Bildschi
 - Eine Rolle gilt als tot, wenn **alle** Spieler mit dieser Rolle tot sind (Werwölfe erst, wenn alle tot sind). Rollen ohne zugeordnete Spieler bleiben manuell.
 - Heiler: Die Person der letzten Nacht ist gesperrt (Regel: nicht zweimal hintereinander).
 - Tote sind auf der Bühne nur in derselben Runde und Hälfte (Nacht oder Tag) änderbar. *Morgen* und *Opfer verkünden* zählen zur Nacht. Danach stehen sie bei der Abstimmung gesperrt mit Totenkopf; Korrekturen gehen über das Menü.
+- Heiler und Hexe retten: Wer in dieser Nacht geschützt oder geheilt wurde, wird beim Opfer nicht als tot markiert; ein Hinweis sagt nur, dass jemand überlebt hat, nie wer. Der Gifttrank tötet trotzdem, das Kleine Mädchen schützt der Heiler nicht. „Doch gestorben“ hebt die Rettung auf.
+- Flötenspieler: zwei neue je Nacht, frühere gesperrt („schon verzaubert“).
+- Abstimmung: eine Person; ein Wechsel geht nur über das Zurücknehmen. Weitere Tote des Tages (Jägerschuss) über das Menü.
 - Hexe: je Trank einmal pro Spiel. In der Nacht des Einsatzes lässt er sich noch zurücknehmen, in jeder anderen ist er gesperrt (grau, Schloss, „verbraucht in Nacht X“). *Rückgängig* im Menü geht weiterhin.
 
 ## Was die App **nicht** tut
