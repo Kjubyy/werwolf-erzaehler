@@ -3,6 +3,20 @@
 // Bei einer neuen Veröffentlichung oben einen Eintrag ergänzen; index.html und package.json ziehen mit (tests/pwa.test.js).
 export const CHANGELOG = [
   {
+    version: '1.2.1',
+    date: '2026-12',
+    title: 'Ruhigere Nacht',
+    groups: [
+      {
+        title: 'Aussehen',
+        items: [
+          'Das Licht in den Häusern flackert viel sanfter und geht seltener an und aus.',
+          'Die Glühwürmchen ziehen gemächlicher und auf kleineren Bahnen.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12',
     title: 'Nach dem Spieltest',
