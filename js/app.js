@@ -1048,7 +1048,7 @@ document.querySelectorAll('button[data-fx]').forEach((b) => b.addEventListener('
     // nur echte Scroll-Bereiche: Ragt Inhalt sichtbar über den Rand (overflow: visible), bliebe er unter der Maske unsichtbar
     for (const el of [stage, text]) {
       const scrolls = /auto|scroll/.test(getComputedStyle(el).overflowY);
-      el.classList.toggle('more-below', scrolls && el.scrollHeight - el.clientHeight - el.scrollTop > 4);
+      el.classList.toggle('more-below', scrolls && el.scrollHeight - el.clientHeight - el.scrollTop >= 1); // ab 1 px: Bruchteile von scrollTop zählen nicht
     }
   };
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };

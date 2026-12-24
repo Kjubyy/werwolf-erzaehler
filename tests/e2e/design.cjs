@@ -1123,6 +1123,30 @@ const checks = {
     infos.push('844px quer: Ereignis antippbar');
     return { errors, info: infos.join('; ') };
   },
+  // 8.2-Review b: Die Maske greift schon ab 1 px Überlauf. Bei 1200×750 mit vier Fällen ragte „Als Nächstes“ 4 px unter den
+  // Rand der Eingabe-Spalte, ohne Hinweis (Schwelle lag bei über 4 px). Ganz unten gescrollt ist die Maske wieder weg.
+  async P2b_maske_ab_1px(browser) {
+    const errors = [];
+    const t = await open(browser, { viewport: { width: 1200, height: 750 }, setup: { mode: 'neumond', chosen: { neumond: ['werwolf', 'jaeger', 'suendenbock', 'dorfdepp', 'alter'] } } });
+    const p = t.page;
+    await p.click('#btn-quick');
+    await toStep(p, 'Was ist heute passiert?');
+    await settled(p);
+    const measure = () => p.evaluate(() => [...document.querySelectorAll('#play .stage, #play .stage-text')]
+      .filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY))
+      .map((e) => ({ cls: e.className, over: e.scrollHeight - e.clientHeight - e.scrollTop, mask: (getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage || 'none') !== 'none' })));
+    const before = await measure();
+    const cut = before.filter((b) => b.over >= 1);
+    ok(cut.length > 0, `1200×750: Testlage passt ganz (${before.map((b) => `${b.cls} ${b.over}`).join(', ')}); der Check prüft nichts`);
+    for (const b of cut) ok(b.mask, `1200×750, 4 Fälle: ${b.cls} ragt ${b.over} px über den Rand, ohne Maske`);
+    await p.$$eval('#play .stage, #play .stage-text', (els) => els.forEach((e) => { e.scrollTop = e.scrollHeight; }));
+    await p.waitForTimeout(100);
+    const after = await measure();
+    for (const b of after) ok(!b.mask, `1200×750: Maske bleibt ganz unten stehen (${b.cls})`);
+    errors.push(...t.errors);
+    await t.context.close();
+    return { errors, info: `1200×750: ${cut.map((b) => `${b.cls} ${b.over} px → Maske`).join(', ')}, unten frei` };
+  },
   // Polish 8.2 F3: Legt sich die Karte hin (Eingabe-Schritt) oder stellt sie sich auf, springt sie nicht:
   // Im ersten Bild steht sie noch an der alten Oberkante und gleitet dann (nur transform) an ihren Platz.
   // Breit und quer bleibt die Karte stehen, Tipp und Eingaben stehen rechts daneben (kein Sprung, F12).
@@ -1159,23 +1183,35 @@ const checks = {
       await settled(p);
       const up = await rect(p);
       ok(Math.abs(back.y - lie.y) <= 12, `${viewport.width}px: stehende Karte springt von y=${lie.y} sofort auf y=${back.y} (Ziel ${up.y})`);
-      // schnelles Weiter/Zurück (→ ← im 60-ms-Takt, Review I1): Die Karte gleitet von ihrer sichtbaren Lage weiter,
-      // kein Bild springt mehr als 40 px (die Gleitbewegung selbst schafft höchstens etwa 30 px je Bild)
+      // schnelles Weiter/Zurück (→ ← im 60-ms-Takt, Review I1): Die Karte gleitet von ihrer sichtbaren Lage weiter.
+      // Gemessen wird je Tastendruck das erste Bild danach gegen die zuletzt gemalte Lage (Review 8.2: ein Bild-zu-Bild-
+      // Vergleich schlug unter Last fehl, weil ausgelassene Bilder den Schritt verdoppeln). Zwischen zwei Bildern steht
+      // die Zeitleiste still, die Lage beim Tastendruck ist also die zuletzt gemalte; ohne Abbruch der alten Bewegung
+      // springt die Karte im ersten Bild um die halbe Strecke.
       if (viewport.width === 820) {
         for (let i = 0; i < 4 && (await label(p)) !== 'Werwölfe'; i++) await p.click('#btn-prev'); // Morgen → Hexe → Werwölfe
         await settled(p);
-        await p.evaluate(() => {
-          window.__ys = [];
+        const steps = await p.evaluate(async (keys) => {
           // nach dem Bild messen (rAF, dann Task): alle rAF-Rückrufe des Bildes, auch der Gleitstart, sind dann gelaufen
-          const loop = () => setTimeout(() => { if (!window.__on) return; window.__ys.push(document.getElementById('step-card').getBoundingClientRect().y); requestAnimationFrame(loop); }, 0);
-          window.__on = true; requestAnimationFrame(loop);
-        });
-        for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']) { await p.keyboard.press(k); await p.waitForTimeout(60); }
-        await p.waitForTimeout(600);
-        const ys = await p.evaluate(() => { window.__on = false; return window.__ys; });
-        const jump = Math.max(...ys.slice(1).map((y, i) => Math.abs(y - ys[i])));
-        ok(jump <= 40, `${viewport.width}px → ← im 60-ms-Takt: Karte springt ${Math.round(jump)} px in einem Bild (${ys.map(Math.round).join(" ")})`);
-        infos.push(`${viewport.width}px schnell → ←: höchstens ${Math.round(jump)} px je Bild`);
+          const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+          const y = () => document.getElementById('step-card').getBoundingClientRect().y;
+          const out = [];
+          await frame();
+          for (const key of keys) {
+            const last = y();
+            const t0 = performance.now();
+            document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+            await frame();
+            out.push({ last, first: y() });
+            await new Promise((r) => setTimeout(r, Math.max(0, 60 - (performance.now() - t0))));
+          }
+          return out;
+        }, ['ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight']);
+        await settled(p);
+        const jumps = steps.map((s) => Math.abs(s.first - s.last));
+        const jump = Math.max(...jumps);
+        ok(jump <= 30, `${viewport.width}px → ← im 60-ms-Takt: Karte springt im ersten Bild ${Math.round(jump)} px (${jumps.map(Math.round).join(' ')})`);
+        infos.push(`${viewport.width}px schnell → ←: erstes Bild höchstens ${Math.round(jump)} px`);
       }
       errors.push(...t.errors);
       await t.context.close();
